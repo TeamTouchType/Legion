@@ -1,11 +1,9 @@
 class_name BotDrafter
 extends RefCounted
-## The bot's choices outside a game: deck choice, draft, draft bonus, basic unit, rewards, upgrades and
-## who goes first. Split out of BotBrain (8 Dec 2026) so the play logic and the deck building can grow
-## apart. Owner, 8 Dec 2026 ("an oppressive bot"): every deck decision is made by one deck score
-## (BotDeckScore), built from public card data and the bot's own memory of the opponent's cards
-## (Series.seen_cards[me]); it never reads the opponent's deck or draft (one exception: a Versus Bot series matches
-## the player's deck's strength once, before the series starts, matched_starter).
+## The bot's choices outside a game: deck choice, draft, draft bonus, basic unit, rewards, upgrades and who goes first.
+## Every deck decision is made by one deck score (BotDeckScore), built from public card data and the bot's own memory of
+## the opponent's cards (Series.seen_cards[me]); it never reads the opponent's deck or draft (one exception: a Versus Bot
+## series matches the player's deck's strength once, before the series starts, matched_starter).
 ##
 ## Draft (a small state machine: series_command returns one command per call): it opens every
 ## category that still has picks and no offer yet (draft_category; a human can do the same on the
@@ -16,15 +14,8 @@ extends RefCounted
 ##
 ## The drafter's rng is only used to break exact ties, so a seeded bot is deterministic.
 
-## Smallest Main Deck the bot thins its deck down to with "remove a card" rewards (a thinner deck
-## draws its best cards more often, but too thin a deck runs out of cards to draw).
-const MIN_MAIN := 10
 ## Size of a random tie-break added to a choice's score (far below any real difference).
 const TIE := 0.001
-## Options of each reward kind kept for the reward plan (the best few by gain).
-const PLAN_TOP := 3
-## Each repeat of the same "Draft a card" type in a plan is worth this fraction of the previous one.
-const DRAFT_REPEAT := 0.85
 ## Order in which a reward plan is carried out: rewards with a random offer first, so the rest of the
 ## points are planned again knowing what the offer gave.
 const PLAN_ORDER := ["reward_upgrade", "reward_type", "reward_choose", "reward_duplicate", "reward_basic",
@@ -34,14 +25,39 @@ const PLAN_ORDER := ["reward_upgrade", "reward_type", "reward_choose", "reward_d
 var me: int = 1
 ## Random source (the brain's, so a seeded bot stays deterministic). Tie-breaks only.
 var rng: RandomNumberGenerator
+var w: BotWeights
+## How strong a deck is, and (its `cards`) what each card is and wants.
+var decks: BotDeckScore
 ## The draft pick chosen for the current draft step ({step, category, index}), kept while the bot
 ## switches to its category so a tie-break never changes the plan half-way.
 var _planned := {}
 
 
-func _init(seat: int = 1, random: RandomNumberGenerator = null) -> void:
+func _init(seat: int = 1, random: RandomNumberGenerator = null, weights: BotWeights = null) -> void:
 	me = seat
 	rng = random if random != null else RandomNumberGenerator.new()
+	w = weights if weights != null else BotWeights.new()
+	decks = BotDeckScore.new(w)
+
+
+## A copy of what series_command reads of series `s` (made on the main thread), so the choice can be made on a worker
+## thread while the live series goes on.
+static func snapshot(s: Series) -> Series:
+	var out := Series.new()
+	out.stage = s.stage
+	out.cfg = s.cfg.duplicate(true)
+	out.campaign = s.campaign.duplicate(true)
+	out.starters = s.starters.duplicate(true)
+	out.decks = s.decks.duplicate(true)
+	out.deck_upgrades = s.deck_upgrades.duplicate(true)
+	out.deck_ready = s.deck_ready.duplicate()
+	out.duel_ready = s.duel_ready.duplicate()
+	out.seen_cards = s.seen_cards.duplicate(true)
+	out.drafting.seats = s.draft.duplicate(true)
+	out.rewarding.seats = s.rewards.duplicate(true)
+	out.last_loser = s.last_loser
+	out.first_chosen = s.first_chosen
+	return out
 
 
 ## Command for a non-game series stage (deck choice, draft, rewards, first player), or {}.
@@ -53,10 +69,10 @@ func series_command(s: Series) -> Dictionary:
 			if s.seat_deck_mode(me) == "draft":
 				return _draft_command(s)
 			if s.bot_deck_pick():
-				return {}   # J24: the player chooses this seat's deck (LocalHost "bot_deck")
+				return {}   # the player chooses this seat's deck (LocalHost "bot_deck")
 			if matches_opponent(s, me):
-				# Owner, 10 Dec 2026, batch b (#19): versus the bot, it brings a deck of comparable strength to the
-				# player's, so it waits for the player's deck and then matches it.
+				# Versus the bot, it brings a deck of comparable strength to the player's, so it waits for the player's
+				# deck and then matches it.
 				if not s.deck_ready[1 - me]:
 					return {}
 				return {"t": "pick_starter", "index": matched_starter(s.starters, s.decks[1 - me])}
@@ -67,9 +83,8 @@ func series_command(s: Series) -> Dictionary:
 				return {}
 			return _reward_command(s, r)
 		Series.STAGE_FIRST:
-			# G05: choose (when the bot lost), then press Start next duel at once, so the bot
-			# never keeps the player waiting. It goes first itself (L27 arena: neither seat has a
-			# real edge between equal bots, and this bot does better going first).
+			# Choose (when the bot lost), then press Start next duel at once, so the bot never keeps the player
+			# waiting. It goes first itself (in the arena it does better going first).
 			if s.last_loser == me and not s.first_chosen:
 				return {"t": "first_player", "who": me}
 			if not s.duel_ready[me]:
@@ -84,15 +99,14 @@ func best_starter(starters: Array) -> int:
 	var best := 0
 	var best_v := -INF
 	for i in starters.size():
-		var v := BotDeckScore.score(starters[i]["main"] + starters[i]["extra"]) + TIE * rng.randf()
+		var v := decks.score(starters[i]["main"] + starters[i]["extra"]) + TIE * rng.randf()
 		if v > best_v:
 			best_v = v
 			best = i
 	return best
 
 
-## Owner, 10 Dec 2026, batch b (#19): "if they don't pick that option we should make sure the bot picks a matching
-## deck". In a Versus Bot series (cfg mode "bot") where the player brings a deck, the bot picks the Structure deck whose
+## In a Versus Bot series (cfg mode "bot") where the player brings a deck, the bot picks the Structure deck whose
 ## score (BotDeckScore) is closest to the player's deck's: a fair, paying match (SeriesGems). A draft is matched by
 ## drafting (seat_deck_mode). This is the one place the drafter reads the opponent's deck, and only as one number for
 ## matchmaking before the series starts; the play and the draft never see it. Only the bot's seat (1) of the series
@@ -101,18 +115,13 @@ static func matches_opponent(s: Series, seat: int) -> bool:
 	return String(s.cfg.get("mode", "")) == "bot" and not s.is_campaign() and seat == 1
 
 
-## Structure decks whose score is within this fraction of the player's deck's score count as a match (the bot picks
-## one of them at random, so the same deck does not always meet the same bot deck); with none that close, the closest.
-const MATCH_TOLERANCE := 0.06
-
-
 ## Index of the Structure deck in `starters` of comparable strength to `target` (a deck's card ids): one within
-## MATCH_TOLERANCE of its score (by the rng), else the closest. The very same deck list is skipped when another
-## exists (a Structure deck the player chose is not mirrored).
+## `match_tolerance` of its score, picked by the rng so the same deck does not always meet the same bot deck, else the
+## closest. The very same deck list is skipped when another exists (a Structure deck the player chose is not mirrored).
 func matched_starter(starters: Array, target: Array) -> int:
 	if starters.is_empty():
 		return 0
-	var want := BotDeckScore.score(target)
+	var want := decks.score(target)
 	var sorted_target := target.duplicate()
 	sorted_target.sort()
 	var close: Array[int] = []
@@ -124,8 +133,8 @@ func matched_starter(starters: Array, target: Array) -> int:
 		sorted_ids.sort()
 		if sorted_ids == sorted_target and starters.size() > 1:
 			continue
-		var d := absf(BotDeckScore.score(ids) - want)
-		if d <= absf(want) * MATCH_TOLERANCE:
+		var d := absf(decks.score(ids) - want)
+		if d <= absf(want) * w.match_tolerance:
 			close.append(i)
 		if d < best_d:
 			best_d = d
@@ -141,7 +150,7 @@ func _draft_command(s: Series) -> Dictionary:
 	var st: Dictionary = s.draft[me]
 	var copies := int(s.cfg["draft"]["basic_copies"])
 	if s.draft_complete(me):
-		# J30: every card is drafted: the bonus card and the basic unit that fit the picks, then confirm.
+		# Every card is drafted: the bonus card and the basic unit that fit the picks, then confirm.
 		var opts: Array = s.draft_bonus_options()
 		var build := best_build(st["picked"], opts, copies, int(st["basic"]))
 		if not opts.is_empty() and int(st.get("bonus", -1)) != int(build["bonus"]):
@@ -189,23 +198,23 @@ func best_pick(st: Dictionary, bonus_opts: Array, copies: int) -> Dictionary:
 	return best
 
 
-## Stand-ins for the draft picks still to come after one pick from `cat` (BotDeckScore.FILLER_*):
+## Stand-ins for the draft picks still to come after one pick from `cat`:
 ## a typical Unit per Unit pick, a typical Spell / Trap / Power per other Main Deck pick.
-static func _fillers(left: Dictionary, cat: String) -> Array:
+func _fillers(left: Dictionary, cat: String) -> Array:
 	var out := []
 	for c in left:
 		var n := int(left[c]) - (1 if String(c) == cat else 0)
 		if String(c) == "extra":
 			continue
 		for i in maxi(0, n):
-			out.append(BotDeckScore.FILLER_UNIT if String(c) == "unit" else BotDeckScore.FILLER_OTHER)
+			out.append(w.filler_unit if String(c) == "unit" else w.filler_other)
 	return out
 
 
 ## The best finished draft deck from the drafted `cards`: which bonus card (of `bonus_opts`, -1 when
 ## there is none) and which basic unit (`copies` copies; `current` is kept on a tie). Returns
 ## {basic, bonus, score}.
-static func best_build(cards: Array, bonus_opts: Array, copies: int, current: int, fillers: Array = []) -> Dictionary:
+func best_build(cards: Array, bonus_opts: Array, copies: int, current: int, fillers: Array = []) -> Dictionary:
 	var basics := basic_candidates(cards, current) if copies > 0 else [current]
 	var bonuses: Array = bonus_opts if not bonus_opts.is_empty() else [-1]
 	var best := {"basic": current, "bonus": int(bonuses[0]), "score": -INF}
@@ -217,7 +226,7 @@ static func best_build(cards: Array, bonus_opts: Array, copies: int, current: in
 			deck.append_array(cards)
 			if int(bonus) != -1:
 				deck.append(int(bonus))
-			var v := BotDeckScore.score(deck, [], {}, fillers)
+			var v := decks.score(deck, [], {}, fillers)
 			if v > float(best["score"]):
 				best = {"basic": int(b), "bonus": int(bonus), "score": v}
 	return best
@@ -225,11 +234,11 @@ static func best_build(cards: Array, bonus_opts: Array, copies: int, current: in
 
 ## Basic units worth trying for `cards`: `current` first, then every Type x Race among the Races and
 ## Types the cards care about (Fusion materials, Race / Type payoffs), up to three of each.
-static func basic_candidates(cards: Array, current: int) -> Array:
+func basic_candidates(cards: Array, current: int) -> Array:
 	var races := {}
 	var types := {}
 	for id in cards:
-		var p := BotSynergy.profile(int(id))
+		var p := decks.cards.profile(int(id))
 		for r in p["wants_race"]:
 			races[r] = float(races.get(r, 0.0)) + 1.0
 		for t in p["wants_type"]:
@@ -260,7 +269,7 @@ static func basic_candidates(cards: Array, current: int) -> Array:
 	return out
 
 
-## The `n` keys of `tally` with the highest counts (in Race / Type order on ties), plus `always`.
+## The `n` keys of `tally` with the highest counts (in alphabetical order on ties), plus `always`.
 static func _top(tally: Dictionary, n: int, always: String) -> Array:
 	var keys := tally.keys().filter(func(k): return String(k) != "" and (String(k) in CardDB.RACES or String(k) in CardDB.ELEMENTS))
 	keys.sort_custom(func(a, b): return float(tally[a]) > float(tally[b]) if float(tally[a]) != float(tally[b]) else String(a) < String(b))
@@ -279,7 +288,7 @@ static func _top(tally: Dictionary, n: int, always: String) -> Array:
 func _reward_command(s: Series, r: Dictionary) -> Dictionary:
 	var deck: Array = s.decks[me]
 	var ups: Array = s.deck_upgrades[me]
-	var opp := BotDeckScore.opponent_profile(s.seen_cards[me])
+	var opp := decks.opponent_profile(s.seen_cards[me])
 	var kind := String(r.get("pending_kind", "draft" if r.get("pending", false) else ""))
 	if kind == "draft":
 		return {"t": "reward_add", "index": _best_offer_card(r["offer"], deck, ups, opp)}
@@ -297,7 +306,7 @@ func _best_offer_card(offer: Array, deck: Array, ups: Array, opp: Dictionary) ->
 	var best := 0
 	var best_v := -INF
 	for i in offer.size():
-		var v := BotDeckScore.score(deck + [int(offer[i])], ups + [[]], opp) + TIE * rng.randf()
+		var v := decks.score(deck + [int(offer[i])], ups + [[]], opp) + TIE * rng.randf()
 		if v > best_v:
 			best_v = v
 			best = i
@@ -313,7 +322,7 @@ func _best_upgrade_key(offer: Array, ti: int, deck: Array, ups: Array, opp: Dict
 		var u2 := ups.duplicate(true)
 		if ti >= 0 and ti < u2.size():
 			u2[ti] = u2[ti] + [key]
-		var v := BotDeckScore.score(deck, u2, opp) + TIE * rng.randf()
+		var v := decks.score(deck, u2, opp) + TIE * rng.randf()
 		if v > best_v:
 			best_v = v
 			best = i
@@ -322,30 +331,30 @@ func _best_upgrade_key(offer: Array, ti: int, deck: Array, ups: Array, opp: Dict
 
 ## Every affordable reward with `left` points, scored: [{cmd, cost, gain, target}] where gain is the
 ## deck score it adds (expected, for a random offer) and target the deck copy it uses (-1: none).
-## Only the PLAN_TOP best of each kind are kept.
+## Only the `plan_top` best of each kind are kept.
 func reward_options(s: Series, deck: Array, ups: Array, opp: Dictionary, left: int) -> Array:
 	var costs: Dictionary = s.reward_costs()
-	var base := BotDeckScore.score(deck, ups, opp)
+	var base := decks.score(deck, ups, opp)
 	var by_kind := {}
-	var main_size := deck.filter(func(id): return not BotSynergy.profile(int(id))["extra"]).size()
+	var main_size := deck.filter(func(id): return not decks.cards.profile(int(id))["extra"]).size()
 	# Card gains for Add a card and Draft a card (every offerable card once).
 	var gains := {}
 	if left >= int(costs["add"]) or left >= int(costs["draft"]):
-		for id in Series.choose_pool():
-			gains[int(id)] = BotDeckScore.score(deck + [int(id)], ups + [[]], opp) - base
+		for id in CardOffers.choose_pool():
+			gains[int(id)] = decks.score(deck + [int(id)], ups + [[]], opp) - base
 	if left >= int(costs["add"]):
 		for id in gains:
 			_keep(by_kind, "reward_choose", {"cmd": {"t": "reward_choose", "card_id": int(id)}, "cost": int(costs["add"]), "gain": float(gains[id]), "target": -1})
 	if left >= int(costs["draft"]):
 		var n := int(s.cfg.get("reward_add_offer_count", 3))
 		for cat in Series.REWARD_TYPES:
-			var pool := Series.reward_pool(cat)
+			var pool := CardOffers.pool(cat)
 			if pool.is_empty():
 				continue
 			var e := 0.0
 			if cat == "extra":
 				var groups := []
-				var pools := Series.extra_pools()
+				var pools := CardOffers.extra_pools()
 				for k in Series.EXTRA_CATEGORIES:
 					groups.append(pools[k].map(func(id): return float(gains.get(int(id), 0.0))))
 				e = BotDeckScore.expected_best_groups(groups)
@@ -361,7 +370,7 @@ func reward_options(s: Series, deck: Array, ups: Array, opp: Dictionary, left: i
 			continue
 		seen[sig] = true
 		if left >= int(costs["duplicate"]):
-			var g := BotDeckScore.score(deck + [int(deck[i])], ups + [have.duplicate()], opp) - base
+			var g := decks.score(deck + [int(deck[i])], ups + [have.duplicate()], opp) - base
 			_keep(by_kind, "reward_duplicate", {"cmd": {"t": "reward_duplicate", "deck_index": i}, "cost": int(costs["duplicate"]), "gain": g, "target": i})
 		var avail := CardUpgrades.available(int(deck[i]), have, s.is_campaign())
 		if left >= int(costs["upgrade"]) and not avail.is_empty():
@@ -369,38 +378,38 @@ func reward_options(s: Series, deck: Array, ups: Array, opp: Dictionary, left: i
 			for key in avail:
 				var u2 := ups.duplicate(true)
 				u2[i] = have + [key]
-				kg.append(BotDeckScore.score(deck, u2, opp) - base)
+				kg.append(decks.score(deck, u2, opp) - base)
 			var eu := BotDeckScore.expected_best(kg, CardUpgrades.offer_count())
 			_keep(by_kind, "reward_upgrade", {"cmd": {"t": "reward_upgrade", "deck_index": i}, "cost": int(costs["upgrade"]), "gain": eu, "target": i})
-		var extra := bool(BotSynergy.profile(int(deck[i]))["extra"])
-		if left >= int(costs["remove"]) and deck.size() > 1 and (extra or main_size > MIN_MAIN):
+		var extra := bool(decks.cards.profile(int(deck[i]))["extra"])
+		if left >= int(costs["remove"]) and deck.size() > 1 and (extra or main_size > w.min_main):
 			var d2 := deck.duplicate()
 			var u3 := ups.duplicate(true)
 			d2.remove_at(i)
 			if i < u3.size():
 				u3.remove_at(i)
-			_keep(by_kind, "reward_remove", {"cmd": {"t": "reward_remove", "deck_index": i}, "cost": int(costs["remove"]), "gain": BotDeckScore.score(d2, u3, opp) - base, "target": i})
+			_keep(by_kind, "reward_remove", {"cmd": {"t": "reward_remove", "deck_index": i}, "cost": int(costs["remove"]), "gain": decks.score(d2, u3, opp) - base, "target": i})
 	# Basic units: change them all, or add one more.
 	var basic := Series.deck_basic(deck)
 	if basic != -1:
 		if left >= int(costs["basic"]):
 			for d in Series.basic_options():
 				var to := int(d["id"])
-				if deck.all(func(id): return int(id) == to or not BotSynergy.profile(int(id))["basic"]):
+				if deck.all(func(id): return int(id) == to or not decks.cards.profile(int(id))["basic"]):
 					continue
-				var d3 := deck.map(func(id): return to if BotSynergy.profile(int(id))["basic"] else int(id))
+				var d3 := deck.map(func(id): return to if decks.cards.profile(int(id))["basic"] else int(id))
 				_keep(by_kind, "reward_basic", {"cmd": {"t": "reward_basic", "to_type": String(d["type"]), "to_race": String(d["race"])},
-					"cost": int(costs["basic"]), "gain": BotDeckScore.score(d3, ups, opp) - base, "target": -2})
+					"cost": int(costs["basic"]), "gain": decks.score(d3, ups, opp) - base, "target": -2})
 		if left >= int(costs["extra_basic"]):
 			_keep(by_kind, "reward_extra_basic", {"cmd": {"t": "reward_extra_basic"}, "cost": int(costs["extra_basic"]),
-				"gain": BotDeckScore.score(deck + [basic], ups + [[]], opp) - base, "target": -1})
+				"gain": decks.score(deck + [basic], ups + [[]], opp) - base, "target": -1})
 	var out := []
 	for k in PLAN_ORDER:
 		out.append_array(by_kind.get(k, []))
 	return out
 
 
-## Keeps option `o` among the PLAN_TOP best of its kind (only options that improve the deck).
+## Keeps option `o` among the `plan_top` best of its kind (only options that improve the deck).
 func _keep(by_kind: Dictionary, kind: String, o: Dictionary) -> void:
 	if float(o["gain"]) <= 0.0:
 		return
@@ -408,16 +417,16 @@ func _keep(by_kind: Dictionary, kind: String, o: Dictionary) -> void:
 	var arr: Array = by_kind.get(kind, [])
 	arr.append(o)
 	arr.sort_custom(func(a, b): return float(a["gain"]) > float(b["gain"]))
-	if arr.size() > PLAN_TOP:
-		arr.resize(PLAN_TOP)
+	if arr.size() > w.plan_top:
+		arr.resize(w.plan_top)
 	by_kind[kind] = arr
 
 
 ## The set of `options` (reward_options) with the most total gain that fits `left` points, in the order
 ## to carry it out (PLAN_ORDER, then by gain). Each option is used once, except a Draft a card type,
-## which may repeat (each repeat worth DRAFT_REPEAT of the last); two options never use the same copy,
+## which may repeat (each repeat worth `draft_repeat` of the last); two options never use the same copy,
 ## and only one Change basic units is taken. [] when nothing improves the deck.
-static func best_plan(options: Array, left: int) -> Array:
+func best_plan(options: Array, left: int) -> Array:
 	var best := {"gain": 0.0, "plan": []}
 	_plan_search(options, 0, left, [], 0.0, {}, {}, best)
 	var plan: Array = best["plan"]
@@ -428,7 +437,7 @@ static func best_plan(options: Array, left: int) -> Array:
 	return plan
 
 
-static func _plan_search(options: Array, from: int, left: int, plan: Array, gain: float, used: Dictionary,
+func _plan_search(options: Array, from: int, left: int, plan: Array, gain: float, used: Dictionary,
 		repeats: Dictionary, best: Dictionary) -> void:
 	if gain > float(best["gain"]):
 		best["gain"] = gain
@@ -446,7 +455,7 @@ static func _plan_search(options: Array, from: int, left: int, plan: Array, gain
 		var again := i if t == "reward_type" and int(o["cost"]) > 0 else i + 1
 		if t == "reward_type":
 			var cat := String(o["cmd"]["category"])
-			g *= pow(DRAFT_REPEAT, float(repeats.get(cat, 0)))
+			g *= pow(w.draft_repeat, float(repeats.get(cat, 0)))
 			repeats[cat] = int(repeats.get(cat, 0)) + 1
 		if target != -1:
 			used[target] = true
@@ -460,13 +469,15 @@ static func _plan_search(options: Array, from: int, left: int, plan: Array, gain
 
 
 ## Rewards v2: the deck index of the copy whose best available upgrade adds the most to the deck score
-## (BotDeckScore.upgrade_value); -1 when no copy can gain an upgrade.
+## (BotDeckScore.upgrade_value); -1 when no copy can gain an upgrade. Not used in play: reward_options weighs upgrades
+## against every other reward. The frozen bot of the arena (tests/perf/bot_baseline_v2) names it.
 static func upgrade_target(deck: Array, ups: Array) -> int:
-	var ev := BotDeckScore.evaluate(deck, ups)
+	var score := BotDeckScore.new(BotWeights.new())
+	var ev := score.evaluate(deck, ups)
 	var mean_v := 0.0
 	var n := 0
 	for id in deck:
-		var p := BotSynergy.profile(int(id))
+		var p := score.cards.profile(int(id))
 		if not p["extra"]:
 			mean_v += float(p["value"])
 			n += 1
@@ -476,7 +487,7 @@ static func upgrade_target(deck: Array, ups: Array) -> int:
 	for i in deck.size():
 		var have: Array = ups[i] if i < ups.size() else []
 		for key in CardUpgrades.available(int(deck[i]), have):
-			var v := BotDeckScore.upgrade_value(int(deck[i]), String(key), ev, mean_v)
+			var v := score.upgrade_value(int(deck[i]), String(key), ev, mean_v)
 			if v > best_v:
 				best_v = v
 				best = i

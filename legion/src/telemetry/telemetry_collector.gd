@@ -16,9 +16,6 @@ extends RefCounted
 ## Turn durations kept per duel (schema v2); longer duels count the rest in turn_times_truncated.
 const MAX_TURN_TIMES := 600
 
-const PLAY_KINDS := ["normal_summon", "cast_spell", "set_spell", "set_trap", "power",
-	"special_arcane", "special_spirit", "special_fusion", "special_effect"]
-
 var emit_item: Callable
 var now_ms: Callable = func() -> int: return int(Time.get_unix_time_from_system() * 1000.0)
 var max_events: int = 3000
@@ -658,11 +655,7 @@ func on_client_view(v: Dictionary, transport: String) -> void:
 		return
 	var cmode := "steam" if transport == "steam" else "lan"
 	if v.get("deck") is Array:
-		client_deck = []
-		for c in v["deck"]:
-			var cid = c.get("id", -1) if c is Dictionary else c
-			if cid is int or cid is float:
-				client_deck.append(int(cid))
+		client_deck = StatsObserver.deck_of(v)
 	var gid := String(gid_v)
 	if String(v.get("stage", "")) == "game" and gid != "" and String(client.get("game_id", "")) != gid:
 		if not client.is_empty() and not client.get("done", false):
@@ -671,9 +664,9 @@ func on_client_view(v: Dictionary, transport: String) -> void:
 		var main := []
 		var extra := []
 		for id in client_deck:
-			if id >= 0 and CardDB.has(id) and CardDB.is_extra_category(CardDB.get_def(id)["category"]):
+			if CardDB.has(id) and CardDB.is_extra_category(CardDB.get_def(id)["category"]):
 				extra.append(id)
-			elif id >= 0:
+			else:
 				main.append(id)
 		client = {"game_id": gid, "series_id": String(tel.get("series", "")), "duel_index": _num(v.get("game_no", 0)),
 			"seat": _num(v.get("you", 1)), "mode": cmode, "started_at": now_ms.call(), "first_player": -1,

@@ -13,6 +13,9 @@ extends GiltPanel
 
 ## Width inside the panel's padding at its page size (340 px, place_right).
 const INNER_W := 340.0 - 56.0
+## The compact header's dial and gap (make_compact): more room for the cards under it.
+const COMPACT_DIAL := 78.0
+const COMPACT_GAP := 8
 
 var box: VBoxContainer
 var dial: SeriesDial
@@ -45,12 +48,6 @@ func _init(best_of: int = 3, orbit: bool = true, gap: int = 22) -> void:
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.visible = false
 	box.add_child(bottom)
-
-
-## Owner, 8 Dec 2026: the draft's series header takes less height (a smaller dial and player rows), so the drafted
-## cards under it get more room. 10 Dec 2026: smaller still, and on the rewards page too.
-const COMPACT_DIAL := 78.0
-const COMPACT_GAP := 8
 
 
 ## The compact header (COMPACT_DIAL, SeriesPlayerRow.compact) for the draft and rewards pages; call after adding

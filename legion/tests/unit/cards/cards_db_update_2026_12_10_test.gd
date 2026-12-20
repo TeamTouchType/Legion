@@ -24,13 +24,6 @@ const IMPALE := 251
 const CRUSH := 252
 
 
-func _answer_all(m: MatchEngine, n: int = 12) -> void:
-	for i in n:
-		if m.pending.is_empty():
-			return
-		m.submit(m.pending["player"], {"t": "choose", "id": m.pending["id"], "indices": [0]})
-
-
 ## Every Power zone of player p (GameCore.POWER_SLOTS) filled: zone i holds ids[i], the last id repeating. Their uids.
 func _fill_powers(m: MatchEngine, p: int, ids: Array) -> Array:
 	var out := []
@@ -104,7 +97,7 @@ func test_c251_impale_one_opponent_unit_loses_8_atk_and_def() -> void:
 	assert_bool(CF.labels(m).has("Skip")).is_false()
 	assert_bool(mine in CF.offered(m)).is_false()
 	assert_str(TB.choose_uids(m, [foe])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.atk_of(foe)).is_equal(12)
 	assert_int(m.def_of(foe)).is_equal(10)
 	assert_int(CF.ap(m, 0)).is_equal(19)                        # cost 1
@@ -117,9 +110,9 @@ func test_c251_impale_lasts_while_the_unit_stays_on_the_field() -> void:
 	var foe := TB.unit(m, 1, MAGE_WATER, 1, "atk", 20, 18)
 	TB.cast(m, 0, IMPALE)
 	TB.choose_uids(m, [foe])
-	_answer_all(m)
+	TB.answer_all(m)
 	CF.end_turn(m)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.atk_of(foe)).is_equal(12)                      # no "until the end of this turn"
 
 
@@ -142,7 +135,7 @@ func test_c252_crush_only_targets_an_opponent_unit_with_20_atk_or_more() -> void
 	TB.cast(m, 0, CRUSH)
 	assert_array(CF.offered(m)).contains_exactly([big])
 	TB.choose_uids(m, [big])
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.atk_of(big)).is_equal(16)
 	assert_int(m.def_of(big)).is_equal(10)                      # ATK only
 	assert_int(m.atk_of(small)).is_equal(8)
@@ -175,7 +168,7 @@ func test_c252_bot_uses_crush_to_win_a_battle() -> void:
 			break
 		var who: int = int(m.pending["player"]) if not m.pending.is_empty() else m.active
 		if who != 1:
-			_answer_all(m, 1)
+			TB.answer_all(m, 1)
 			continue
 		assert_str(m.submit(1, bot.decide(m))).is_equal("")
 	assert_str(CF.zone(m, s)).is_equal("spent")
@@ -191,7 +184,7 @@ func test_c228_a_set_copy_destroyed_while_set_deals_its_ten_damage() -> void:
 	var s := TB.set_card(m, 0, INSTANT, 0)
 	assert_int(CF.hp(m, 0)).is_equal(60)
 	TB.kill(m, s, 1)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, s)).is_equal("spent")
 	assert_int(CF.hp(m, 0)).is_equal(50)
 	assert_int(CF.hp(m, 1)).is_equal(60)
@@ -203,14 +196,14 @@ func test_c228_an_activated_set_copy_deals_its_damage_once_as_it_leaves() -> voi
 	var s := TB.set_card(m, 0, INSTANT, 0)
 	var ap := CF.ap(m, 0)
 	assert_str(m.submit(0, {"t": "activate_set", "uid": s})).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, s)).is_equal("spent")
 	assert_int(CF.hp(m, 0)).is_equal(50)
 	assert_int(CF.ap(m, 0)).is_equal(ap + 2)
 	CF.end_turn(m)
-	_answer_all(m)
+	TB.answer_all(m)
 	CF.end_turn(m)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(CF.hp(m, 0)).is_equal(50)                        # nothing more next turn
 	assert_int(CF.ap(m, 0)).is_equal(GameCore.BASE_AP - 2)
 
@@ -247,7 +240,7 @@ func test_c229_an_earlier_shameful_regret_cannot_be_picked() -> void:
 	var u := TB.cast(m, 0, OBSESSIVE)
 	assert_array(CF.offered(m)).contains_exactly_in_any_order([pws[0]] + pws.slice(2))
 	TB.choose_uids(m, [pws[2]])
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, pws[2])).is_equal("spent")
 	assert_str(CF.zone(m, pws[1])).is_equal("power")
 	assert_int(int(m.cards[u]["id"])).is_equal(REGRET)
@@ -262,7 +255,7 @@ func test_c229_with_only_shameful_regrets_it_stays_a_spell() -> void:
 	_fill_powers(m, 0, [REGRET, REGRET, REGRET])
 	var h := TB.card(m, 0, TACTICAL)
 	var u := TB.cast(m, 0, OBSESSIVE)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(int(m.cards[u]["id"])).is_equal(OBSESSIVE)
 	assert_str(CF.zone(m, u)).is_equal("spent")
 	assert_int(m.current_cost(h)).is_equal(0)
@@ -279,7 +272,7 @@ func test_c229_powers_that_cannot_be_destroyed_can_still_be_replaced() -> void:
 	var pws := _fill_powers(m, 0, [TACTICAL, ELEMENTAL, TACTICAL])
 	var u := TB.cast(m, 0, OBSESSIVE)
 	TB.choose_uids(m, [pws[0]])
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, pws[0])).is_equal("spent")
 	assert_int(int(m.players[0]["powers"][0])).is_equal(u)
 
@@ -295,7 +288,7 @@ func test_c229_replacing_a_power_is_not_a_destroy() -> void:
 	TB.cast(m, 0, OBSESSIVE)
 	TB.choose_uids(m, [pws[1]])
 	assert_str(TB.pend_kind(m)).is_equal("slot")                # straight on to the zone: no Trap window
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, pws[1])).is_equal("spent")
 	assert_bool(m.unit_on_field(foe)).is_true()
 	assert_bool(TB.log_text(m).contains("destroyed")).is_false()
@@ -404,7 +397,7 @@ func test_c141_bahatia_blocks_summoning_its_type_from_hand() -> void:
 	assert_bool(MatchView.build(m, 1)["players"][0].has("hand_blocked")).is_false()
 	# Bahatia gone: nothing blocked.
 	TB.kill(m, bah, 0)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(m.effect_block_reason(0, phys)).is_equal("")
 
 

@@ -40,16 +40,16 @@ func after_test() -> void:
 
 func _settle() -> bool:
 	var t := 0
-	while main._fader.busy and t < 400:
+	while UiProbe.fading(main) and t < 400:
 		await await_millis(10)
 		t += 1
 	await await_idle_frame()
-	return not main._fader.busy
+	return not UiProbe.fading(main)
 
 
 ## Shows screen `fn` (a Main builder) and waits for its fade.
 func _go_to(fn: Callable) -> void:
-	main._go(fn, true)
+	main.go(fn, true)
 	await _settle()
 
 
@@ -111,7 +111,7 @@ func test_main_menu_from_the_card_list_goes_to_the_main_menus_front_page() -> vo
 	cog.toggle_menu()
 	# Act
 	_row(cog.dropdown, "main_menu").pressed.emit()
-	assert_bool(main._fader.busy and main._fader.quick).is_true()   # the collection's quick fade, as its Back
+	assert_bool(UiProbe.fading_quick(main)).is_true()   # the collection's quick fade, as its Back
 	assert_bool(await _settle()).is_true()
 	# Assert
 	assert_object(main.menu).is_instanceof(MainMenu)
@@ -131,7 +131,7 @@ func test_main_menu_from_the_deck_builder_asks_about_unsaved_changes_first() -> 
 	# Assert 1: the question; nothing moved
 	var dlg := db.find_child("ConfirmDialog", true, false) as ConfirmDialog
 	assert_object(dlg).is_not_null()
-	assert_bool(main._fader.busy).is_false()
+	assert_bool(UiProbe.fading(main)).is_false()
 	# Act 2: Cancel keeps the builder
 	dlg.press("Cancel")
 	await _settle()
@@ -151,7 +151,7 @@ func test_main_menu_from_the_campaign_map_keeps_the_run() -> void:
 	run.state = "map"
 	run.deck = [1, 2, 3, 4, 5]
 	run.upgrades = [[], [], [], [], []]
-	await _go_to(func(): main._show_campaign_map(run))
+	await _go_to(func(): main.campaign_flow.show_map(run))
 	assert_object(main.menu).is_instanceof(CampaignMapScreen)
 	# Act: Main's way back from the map
 	main.return_to_menu()
@@ -166,21 +166,21 @@ func test_main_menu_from_the_campaign_map_keeps_the_run() -> void:
 func test_settings_credits_opens_credits_on_the_main_menu_and_closing_returns_to_settings() -> void:
 	# Arrange
 	var mm := main.menu as MainMenu
-	mm.open_settings()
+	mm.pick("settings")
 	var btn := mm.find_child(MenuCog.CREDITS_BUTTON, true, false) as GiltButton
 	assert_object(btn).is_not_null()
 	# Act 1
 	btn.pressed.emit()
 	# Assert 1: Credits in Settings' place, over the dimmed menu
-	assert_str(mm._menu_leaf).is_equal("credits")
-	assert_object(mm._menu_center.find_child("Leaf_credits", true, false)).is_not_null()
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("credits")
+	assert_object(UiProbe.menu_center(mm).find_child("Leaf_credits", true, false)).is_not_null()
 	assert_bool(mm._scrim.visible).is_true()
 	# Act 2: its close (the x, Esc)
 	mm.step_back()
 	# Assert 2: Settings again; a second close leaves the menu clear
-	assert_str(mm._menu_leaf).is_equal("settings")
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("settings")
 	mm.step_back()
-	assert_str(mm._menu_leaf).is_equal("")
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("")
 
 
 func test_settings_credits_opens_credits_over_a_sub_screen_and_esc_returns_to_settings() -> void:
@@ -221,6 +221,6 @@ func test_main_menu_over_a_series_asks_the_in_game_menus_question() -> void:
 	main.return_to_menu()
 	await await_idle_frame()
 	# Assert: the in-game menu's leave question; the series stays
-	assert_object((main.screen.menu as GameMenu).dialog()).is_not_null()
+	assert_object((main.screen.leave as GameLeave).dialog()).is_not_null()
 	assert_object(main.screen).is_not_null()
-	assert_bool(main._fader.busy).is_false()
+	assert_bool(UiProbe.fading(main)).is_false()

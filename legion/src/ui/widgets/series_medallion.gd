@@ -81,7 +81,7 @@ func setup(n: int, res: Array, cur: int) -> SeriesMedallion:
 	best_of = maxi(1, n)
 	results = res.duplicate()
 	current = cur
-	tooltip_text = "Best of %d: first to %d wins the series" % [best_of, best_of / 2 + 1]
+	tooltip_text = "Best of %d: first to %d wins the series" % [best_of, int(best_of / 2.0) + 1]
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	queue_redraw()
 	_breath.queue_redraw()
@@ -139,7 +139,6 @@ func _draw() -> void:
 	_draw_coin(Vector2(size.x / 2.0, COIN_R + 8.0))
 	var mine: Color = colors[0] if colors.size() == 2 else Gilt.GOLD
 	var theirs: Color = colors[1] if colors.size() == 2 else EMBER
-	var dark := Color("2a221a")
 	var d := socket_r() * 1.4
 	for i in best_of:
 		var p := socket_pos(i)
@@ -149,7 +148,7 @@ func _draw() -> void:
 			"lost":
 				GiltDraw.diamond(self, p, d, d, 1.0, [theirs.lightened(0.3), theirs, theirs.darkened(0.45)])
 			_:
-				GiltDraw.diamond(self, p, d, d, 1.0, [dark, dark, dark], Gilt.GOLD_D)   # "next" breathes on Breath
+				GiltDraw.empty_pip(self, p, d)   # "next" breathes on Breath
 
 
 ## The dial: a dark disc in a 2 px gold ring (pale gold at the top shading to bronze), a faint inner ring,
@@ -159,12 +158,7 @@ func _draw_coin(c: Vector2) -> void:
 	for i in 5:
 		draw_circle(c + Vector2(0, 3), r + 1.0 + i * 2.5, Color(0, 0, 0, 0.08), true, -1.0, true)
 	draw_circle(c, r, Color(0.043, 0.035, 0.031, 0.94), true, -1.0, true)
-	var n := 96
-	for i in n:
-		var a0 := TAU * float(i) / n
-		var a1 := TAU * float(i + 1) / n
-		var col := Gilt.GOLD_L.lerp(Color("8a6230"), clampf((sin((a0 + a1) / 2.0) + 1.0) / 2.0, 0.0, 1.0))
-		draw_arc(c, r - 1.0, a0, a1 + 0.002, 2, col, 2.0, true)
+	GiltDraw.dial_ring(self, c, r, 96)
 	draw_arc(c, r - 9.0, 0, TAU, 96, Color(0.788, 0.631, 0.369, 0.25), 1.0, true)
 	var lf := Gilt.label_font(3.0)
 	var lw := lf.get_string_size("BEST OF", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x

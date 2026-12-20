@@ -168,23 +168,16 @@ func _draw_art() -> void:
 	var face := Rect2(Vector2.ZERO, ps)
 	var pts := CardGeometry.round_rect_pts(face, rad, GiltCardFace.corner_seg(rad))
 	var t := CardArt.texture_for(view)
-	var uvs := PackedVector2Array()
 	if t != null:
-		var fit := CardCosmetics.art_fit(Vector2(t.get_size()), ps)
-		var off: Vector2 = fit[0]
-		var vis: Vector2 = fit[1]
-		for p in pts:
-			uvs.append(off + (p / ps) * vis)
-		finish_mat.set_shader_parameter("art_off", off)
-		finish_mat.set_shader_parameter("art_vis", vis)
-		art.draw_colored_polygon(pts, Color.WHITE, uvs, t)
+		var uv := CardGeometry.cover_uv(t.get_size(), ps)
+		finish_mat.set_shader_parameter("art_off", uv.position)
+		finish_mat.set_shader_parameter("art_vis", uv.size)
+		art.draw_colored_polygon(pts, Color.WHITE, CardGeometry.uvs_in(pts, face, uv), t)
 	else:
 		# No art: the face's dark type-tinted field, under the finish all the same.
-		for p in pts:
-			uvs.append(p / ps)
 		finish_mat.set_shader_parameter("art_off", Vector2.ZERO)
 		finish_mat.set_shader_parameter("art_vis", Vector2.ONE)
-		art.draw_colored_polygon(pts, Color("0f0c0b"), uvs)
+		art.draw_colored_polygon(pts, Color("0f0c0b"), CardGeometry.uvs_in(pts, face))
 		var tc := Gilt.type_color(String(view.get("type", "")))
 		art.draw_circle(face.get_center() - Vector2(0, face.size.y * 0.1), face.size.x * 0.42, Color(tc, 0.12))
 

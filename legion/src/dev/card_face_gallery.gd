@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://src/dev/dev_driver.gd"
 ## Dev-only windowed gallery of every card face kind (21 Oct owner batch, H10 / H12 / H14 / H16 / H17 /
 ## H19 / H20 / H21): field units, Defense, field Power / Trap, own set card, back, the tall hand / mini
 ## / big layouts of every category, the 64x96 left-pane subject card with long rules text, and a
@@ -7,16 +7,14 @@ extends SceneTree
 ##   godot --path legion -s res://src/dev/card_face_gallery.gd -- <absolute output dir>
 
 const BG := Color("17130f")
-var out_dir := ""
 
 
-func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
+func _configure(args: PackedStringArray) -> void:
 	out_dir = args[0] if args.size() > 0 else "user://card_face_gallery"
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-	DisplayServer.window_set_size(Vector2i(1600, 1000))
-	root.size = Vector2i(1600, 1000)
+
+
+func _prepare() -> void:
 	run.call_deferred()
 
 

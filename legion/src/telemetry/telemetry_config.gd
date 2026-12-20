@@ -23,7 +23,6 @@ const SCHEMA_VERSION := 2
 var enabled: bool = true
 var environment: String = "dev"
 var target: String = "none"
-var build: String = "0.0.0"
 var project_id: String = ""
 var api_key: String = ""
 var database: String = "(default)"
@@ -100,20 +99,14 @@ static func is_dev_executable(path: String) -> bool:
 static func resolve_environment(req: String, args: PackedStringArray, all_args: PackedStringArray, editor: bool) -> String:
 	if req in ENVIRONMENTS:
 		return req
-	for a in all_args:
-		# Every `-s` script run (dev drivers, tools, GdUnit) is a test run, whatever its arguments.
-		if a.contains("GdUnitCmdTool") or a.contains("gdUnit4") or a == "-s" or a == "--script":
-			return "test"
-	for a in args:
-		if a.contains("shots") or a.contains("driver"):
-			return "test"
+	if RunMode.telemetry_test(all_args, args):
+		return "test"
 	return "dev" if editor else "playtest"
 
 
 ## Copies known keys from a parsed config Dictionary.
 func apply_dict(d: Dictionary) -> void:
 	enabled = bool(d.get("enabled", true))
-	build = String(d.get("build", build)).substr(0, 40)
 	var fb: Dictionary = d.get("firebase", {})
 	project_id = String(fb.get("project_id", ""))
 	api_key = String(fb.get("api_key", ""))
@@ -130,9 +123,9 @@ func apply_dict(d: Dictionary) -> void:
 	cloud_profile.merge(d.get("cloud_profile", {}), true)
 
 
-## Build label stamped on every record ("-editor" for editor runs).
+## Build label stamped on every record: the project's version ("-editor" for editor runs).
 func build_label() -> String:
-	return (build + ("-editor" if OS.has_feature("editor") else "")).substr(0, 48)
+	return (SteamBridge.build_version() + ("-editor" if OS.has_feature("editor") else "")).substr(0, 48)
 
 
 ## The Firestore collection of players' cloud profiles for this environment: the base name for playtest and

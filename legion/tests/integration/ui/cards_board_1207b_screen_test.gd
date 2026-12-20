@@ -4,6 +4,8 @@ extends GdUnitTestSuite
 ## when the hover ends; a card selected with its action row open keeps the hand spread; the grown card stays whole
 ## inside the hand's room.
 
+const FastWait := preload("res://tests/helpers/fast_wait.gd")
+
 const DIR := "user://test_saves_cards_board_1207b"
 
 
@@ -47,7 +49,7 @@ func test_hovering_a_hand_card_spreads_the_others_and_ending_it_closes_them() ->
 	var h := n / 2
 	# Act
 	gs.hover.debug_hover_hand(h)
-	await get_tree().create_timer(0.6).timeout
+	await FastWait.settle(0.6)
 	var spread := _xs(gs)
 	# Assert: the hovered card stays; the others moved away from it.
 	assert_int(gs.hand.lifted_uid()).is_equal(int(gs.hand.order[h]))
@@ -61,7 +63,7 @@ func test_hovering_a_hand_card_spreads_the_others_and_ending_it_closes_them() ->
 	assert_vector(w.size).is_equal_approx(FieldGeo.HAND_HOVER, Vector2(0.5, 0.5))
 	# Act: the hover ends.
 	gs.hover.debug_clear()
-	await get_tree().create_timer(0.6).timeout
+	await FastWait.settle(0.6)
 	# Assert: back together, at rest size.
 	assert_int(gs.hand.lifted_uid()).is_equal(-1)
 	var back := _xs(gs)
@@ -76,13 +78,13 @@ func test_a_selected_hand_card_keeps_the_hand_spread_until_deselected() -> void:
 	var uid: int = gs.hand.order[0]
 	# Act
 	gs.selection.select(uid)
-	await get_tree().create_timer(0.6).timeout
+	await FastWait.settle(0.6)
 	# Assert
 	assert_int(gs.hand.lifted_uid()).is_equal(uid)
 	assert_float(float(_xs(gs)[1])).is_greater(float(rest[1]) + 1.0)
 	# Act: deselect.
 	gs.selection.deselect()
-	await get_tree().create_timer(0.6).timeout
+	await FastWait.settle(0.6)
 	assert_int(gs.hand.lifted_uid()).is_equal(-1)
 	assert_float(float(_xs(gs)[1])).is_equal_approx(float(rest[1]), 0.5)
 
@@ -92,7 +94,7 @@ func test_a_lifted_end_card_stays_inside_the_hand_room() -> void:
 	var room := gs.hand.room_x()
 	for i in [0, gs.hand.order.size() - 1]:
 		gs.hover.debug_hover_hand(i)
-		await get_tree().create_timer(0.6).timeout
+		await FastWait.settle(0.6)
 		var tr := gs.hover.target_rect(gs.hover.hv)
 		assert_float(tr.position.x).is_greater_equal(room.x - 0.5)
 		assert_float(tr.end.x).is_less_equal(room.y + 0.5)

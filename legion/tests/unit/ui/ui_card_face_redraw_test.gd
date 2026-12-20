@@ -92,8 +92,8 @@ func test_hover_change_repaints_the_face() -> void:
 	assert_int(w.face_draws).is_equal(before + 1)
 
 
-func test_empty_zone_dim_repaints_its_face() -> void:
-	# Arrange: an empty zone's recess mesh is keyed on its dim (ZoneMesh)
+func test_dimming_an_empty_zone_reaches_its_face_without_a_redraw() -> void:
+	# Arrange
 	var w: CardWidget = auto_free(CardWidget.new())
 	w.setup(null, "board")
 	add_child(w)
@@ -102,10 +102,9 @@ func test_empty_zone_dim_repaints_its_face() -> void:
 	# Act
 	w.set_marks(false, false, true)
 	await _settle()
-	w.set_marks(false, false, true)
-	await _settle()
 	# Assert
-	assert_int(w.face_draws).is_equal(before + 1)
+	assert_that(w._face.self_modulate).is_equal(Color(0.55, 0.55, 0.55, 1.0))
+	assert_int(w.face_draws).is_equal(before)
 
 
 func test_face_epoch_bump_repaints_on_the_next_request() -> void:

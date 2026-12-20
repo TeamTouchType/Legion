@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## K1 (owner feedback 2026-10-23): "playing a trap/spell fullscreen should have a sound effect".
 ## The Spell/Trap spotlight plays one cue per presentation as the card lands (an arcane cast for a
 ## Spell, a snap for a Trap), through Sfx (so mute and volume apply), and nothing else in its batch
@@ -8,17 +8,10 @@ const SPELL_ID := 41   # any card id with a summary works for the big card
 const TRAP_ID := 46
 
 
-func _screen() -> GameScreen:
-	var gs: GameScreen = auto_free(GameScreen.new())
-	gs.size = Vector2(1600, 1000)
-	add_child(gs)
-	return gs
-
-
 ## Swaps the spotlight's sound player for a recorder; returns the list it fills with [name, dB].
 func _record(gs: GameScreen) -> Array:
 	var calls := []
-	gs.fx._spotlight.play_sfx = func(n: String, db: float, _from: float) -> void: calls.append([n, db])
+	gs.fx.spotlight.play_sfx = func(n: String, db: float, _from: float) -> void: calls.append([n, db])
 	return calls
 
 
@@ -27,6 +20,7 @@ func _spot(how: String, id: int) -> Dictionary:
 
 
 func after() -> void:
+	super()
 	UIStyle.reduce_motion = false
 
 
@@ -39,7 +33,7 @@ func test_trap_spotlight_snaps_and_spell_spotlights_cast() -> void:
 
 func test_each_spotlight_plays_its_cue_once_as_the_card_lands() -> void:
 	# Arrange
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var calls := _record(gs)
 	# Act: a Trap, then a Spell, queued in one batch
@@ -55,7 +49,7 @@ func test_each_spotlight_plays_its_cue_once_as_the_card_lands() -> void:
 
 
 func test_skipped_spotlight_plays_no_late_cue() -> void:
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var calls := _record(gs)
 	gs.fx.play([_spot("trap", TRAP_ID)], {})
@@ -65,7 +59,7 @@ func test_skipped_spotlight_plays_no_late_cue() -> void:
 
 
 func test_reduced_motion_plays_the_calm_cue_once() -> void:
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	UIStyle.reduce_motion = true
 	var calls := _record(gs)
@@ -111,7 +105,7 @@ func _assert_alone(spot: float, sounds: Array) -> void:
 
 func test_cast_spell_cue_is_the_only_sound_while_the_card_is_shown() -> void:
 	# Arrange: a real cast from the hand, read from the engine as each seat sees it
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var m := TB.make()
 	var keep := TB.card(m, 0, TB.FILLER)   # the card in the Hand the Spell gives Retain to
@@ -128,7 +122,7 @@ func test_cast_spell_cue_is_the_only_sound_while_the_card_is_shown() -> void:
 
 func test_sprung_trap_cue_is_the_only_sound_while_the_card_is_shown() -> void:
 	# Arrange: an attack into a set Mirror Force, the attacking side controlling four cards
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var m := TB.make()
 	TB.p1_battle(m)

@@ -75,7 +75,7 @@ func test_rules_back_text_carries_its_marks_and_still_fits() -> void:
 	assert_int(id).is_greater(-1)
 	var v := MatchView.def_view(id)
 	var ps := Vector2(240, 339.3)
-	var plan := GiltCardFace.back_plan(v, ps)
+	var plan := CardRulesBack.plan(v, ps)
 	var texts: Array = (plan["lay"]["items"] as Array).filter(func(it): return it["kind"] == "text")
 	assert_bool(texts.is_empty()).is_false()
 	var kinds := {}

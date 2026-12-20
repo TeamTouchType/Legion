@@ -7,6 +7,8 @@ extends GdUnitTestSuite
 ## Reduce motion keeps the clink and only fades the open lock and the dim.
 ## Tests run without Steam, on their own collection, deck and settings files.
 
+const FastWait := preload("res://tests/helpers/fast_wait.gd")
+
 const SETTINGS := "user://test_card_unlock_anim.cfg"
 var _steam_was := false
 var _reduce_was := false
@@ -123,7 +125,7 @@ func test_a_first_copy_plays_the_clink_as_the_lock_opens_and_the_lock_animates_a
 	assert_float(badge.alpha).is_less(0.5)
 	assert_float(w.modulate.r).is_equal_approx(1.0, 0.001)
 	# Act: let it play out
-	await get_tree().create_timer(OwnershipUi.UNLOCK_TIME + 0.2).timeout
+	await FastWait.settle(OwnershipUi.UNLOCK_TIME + 0.2)
 	# Assert: the lock and the piece are gone, the card at full brightness, one clink in all
 	assert_object(w.get_node_or_null("LockBadgeGone")).is_null()
 	assert_object(w.get_node_or_null("LockBadge")).is_null()
@@ -143,7 +145,7 @@ func test_the_deck_builder_unlocks_a_card_the_same_way() -> void:
 	await get_tree().create_timer(OwnershipUi.FLY_TIME + 0.05).timeout
 	assert_int(_clinks()).is_equal(1)
 	assert_object(_fx(w)).is_not_null()
-	await get_tree().create_timer(OwnershipUi.UNLOCK_TIME + 0.2).timeout
+	await FastWait.settle(OwnershipUi.UNLOCK_TIME + 0.2)
 	assert_object(w.get_node_or_null("LockBadgeGone")).is_null()
 	assert_object(_fx(w)).is_null()
 	assert_that(w.modulate).is_equal(Color.WHITE)
@@ -169,7 +171,7 @@ func test_a_second_copy_is_no_unlock() -> void:
 	var w := db.cell_widget(id)
 	# Act
 	assert_dict(db.buy_card(id)).is_not_empty()
-	await get_tree().create_timer(OwnershipUi.FLY_TIME + 0.2).timeout
+	await FastWait.settle(OwnershipUi.FLY_TIME + 0.2)
 	# Assert: the gem sound, no clink, no unlock piece
 	assert_int(CardCollection.owned_count(id)).is_equal(2)
 	assert_bool(Sfx.debug_ui.has(OwnershipUi.BUY_SFX)).is_true()
@@ -203,7 +205,7 @@ func test_reduce_motion_fades_the_open_lock_without_movement() -> void:
 	assert_that(badge.position).is_equal(base_pos)
 	assert_float(badge.glint).is_equal(0.0)
 	assert_float(badge.alpha).is_equal_approx(0.5, 0.01)
-	await get_tree().create_timer(OwnershipUi.UNLOCK_FADE + 0.15).timeout
+	await FastWait.settle(OwnershipUi.UNLOCK_FADE + 0.15)
 	assert_object(w.get_node_or_null("LockBadgeGone")).is_null()
 	assert_object(_fx(w)).is_null()
 	assert_that(w.modulate).is_equal(Color.WHITE)
@@ -223,7 +225,7 @@ func test_the_spring_starts_shut_ends_open_and_overshoots_between() -> void:
 ## face) and waits for the turn to finish.
 func _hover(w: CardWidget) -> void:
 	w.mouse_entered.emit()
-	await get_tree().create_timer(0.45).timeout
+	await FastWait.settle(0.45)
 
 
 ## Follows the unlock of `w` frame by frame until its seal is gone (or `limit` s): the most the seal showed and the
@@ -272,7 +274,7 @@ func test_a_hovered_card_brings_its_lock_and_dim_back_before_it_opens() -> void:
 	assert_int(_clinks()).is_equal(1)
 	# The card keeps its hover: still lifted, and back on its rules once the unlock is over.
 	assert_bool(w.pointer_inside()).is_true()
-	await get_tree().create_timer(0.45).timeout
+	await FastWait.settle(0.45)
 	assert_float(w.flip_t).is_equal(1.0)
 	w.mouse_exited.emit()
 
@@ -321,3 +323,40 @@ func test_reduce_motion_a_hovered_card_fades_its_lock_in_and_out_without_movemen
 	assert_float(w.flip_t).is_equal(1.0)   # back on its rules, still hovered
 	assert_int(_clinks()).is_equal(1)
 	w.mouse_exited.emit()
+
+
+# ---------------------------------------------------------------- nothing in the engine's log
+
+const EngineErrors := preload("res://tests/helpers/engine_errors.gd")
+
+
+## A card the pointer never turned unlocks under Reduced motion without an engine error each frame.
+func test_a_card_never_turned_unlocks_without_engine_errors_under_reduced_motion() -> void:
+	UIStyle.reduce_motion = true
+	var w := CardWidget.new().setup(MatchView.summary_view(Series.card_summary(_card())), "big")
+	await _host(w)
+	OwnershipUi.set_locked(w, true)
+	var b := w.get_node("LockBadge") as OwnershipUi.LockBadge
+	w.flip_t = 1.0   # turned by something else than its own hover
+	var errors := EngineErrors.start()
+	OwnershipUi.UnlockFx.start(w, b, Color.WHITE)
+	await FastWait.settle(0.6)
+	assert_array(errors.stop()).is_empty()
+
+
+## The screen closes while a purchase's gems still fly: nothing is left that reaches for the freed card.
+func test_a_screen_closed_while_the_gems_fly_logs_no_error() -> void:
+	var id := _card()
+	GemBank.set_total(1000)
+	var host: Control = Control.new()
+	host.size = Vector2(1600, 1000)
+	add_child(host)
+	var w := CardWidget.new().setup(MatchView.summary_view(Series.card_summary(id)), "big")
+	host.add_child(w)
+	OwnershipUi.set_locked(w, true)
+	await get_tree().process_frame
+	var errors := EngineErrors.start()
+	assert_dict(OwnershipUi.buy(id, host, w)).is_not_empty()
+	host.free()
+	await FastWait.settle(1.2)
+	assert_array(errors.stop()).is_empty()

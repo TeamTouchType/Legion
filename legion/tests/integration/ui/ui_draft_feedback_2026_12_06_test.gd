@@ -246,7 +246,7 @@ func test_p10_bonus_offer_opens_from_your_deck_and_back_returns() -> void:
 	assert_object(_find(gs, "DraftComplete")).is_not_null()
 	assert_int(int(host.series.draft[0].get("bonus", -1))).is_equal(-1)
 	# Act: the slot opens it again; a claimed card is the bonus
-	(_find(gs, "BonusSlot") as DeckSelectView.BonusSlot).pressed.emit()
+	(_find(gs, "BonusSlot") as DraftView.BonusSlot).pressed.emit()
 	await await_idle_frame()
 	(_find(gs, "BonusOffer") as SpoilsOffer).card_claimed.emit(0)
 	for i in 3:

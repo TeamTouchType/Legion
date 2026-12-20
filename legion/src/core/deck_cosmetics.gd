@@ -40,7 +40,7 @@ static func reset_cache() -> void:
 
 
 ## {"table", "back"} of `c` when it is a Dictionary of short strings, else {} (never trusts outside data).
-static func sanitize(c) -> Dictionary:
+static func sanitize(c: Variant) -> Dictionary:
 	if not (c is Dictionary):
 		return {}
 	var out := {}

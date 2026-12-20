@@ -1,29 +1,21 @@
 class_name SeriesGems
 extends RefCounted
-## The gems a series pays per game (owner, 9 Dec 2026, batch 4: "a multiplayer match should give you 100 for a win, and
-## 40 for a loss ... each game in a series should add the 100 or 40 to your total, then at the end of the series award
-## them the total amount"; owner, 14 Dec 2026: "Double all gem rewards", so 200 and 80). Amounts: GemBank.amount("mp_win")
-## / ("mp_loss").
+## The gems a series pays, per game: GemBank.amount("mp_win") for a win and "mp_loss" for a loss (their names are from the
+## time online series paid too). They are added up game by game and awarded at the end of the series.
 ##
-## Which series pay (owner, 10 Dec 2026, batch b, #6 and #19): a series against the bot whose deck the bot picked
-## itself (it matches the player's method: a draft for a draft, a deck of comparable strength for a deck; BotDrafter)
-## pays exactly as an online series paid before; a series against a friend (LAN or Steam, the join / host lobby) pays
-## nothing ("games you play against a friend ... should not award you gems"), and neither does a bot series where the
-## player chose the bot's deck ("You will not earn gems from this duel"), the tutorial or the campaign (the
-## campaign pays its run, main.gd). Only the player's seat (0) of a bot series is paid.
+## Only a series against the bot pays, and only when the bot picked its own deck to match the player's (BotDrafter), so the
+## player can not choose an easy opponent. Series against a friend (LAN, Steam), the tutorial and the campaign's rooms pay
+## nothing here (a campaign pays its run: CampaignRun). Only the player's seat is paid.
 ##
 ## The running total is the series' own game history (Series.history: one entry per finished game, saved with the
 ## series), so it accumulates game by game and survives a save and resume. Rules:
 ## - a game the opponent forfeits (they left mid-game) counts as a win for the player who stayed;
-## - owner, 10 Dec 2026 ("make sure gems are awarded even if they don't click claim, if they quit a series ... it should
-##   still award them gems they have accumulated before they do so"): every finished game is banked on any way out
-##   (`bank`: the game screen closing, leaving or quitting mid-series, Save and quit, closing the window), the game the
-##   leaver walked out of excepted; the end of the series shows the post-game screen for what is still owed;
+## - every finished game is banked on any way out (`bank`: the game screen closing, leaving or quitting mid-series, Save and
+##   quit, closing the window), the game the leaver walked out of excepted; the end of the series shows the post-game
+##   screen for what is still owed;
 ## - each game is paid once per seat (payout key = save id + seat + game, GemBank.add_once_many), however often it is
 ##   banked or its end shown; a series paid whole under the older one-key rule (`key`) pays nothing more.
 
-## The series modes that pay gems: versus the bot (owner, 10 Dec 2026, batch b: not LAN or Steam any more, #6).
-const PAYING_MODES := ["bot"]
 ## The seat a bot series pays: the player's (the bot plays seat 1).
 const BOT_PLAYER_SEAT := 0
 ## The warning of the Versus Bot panel while "Choose the bot's deck" is on (owner's words, 10 Dec 2026, #19; owner,
@@ -35,19 +27,11 @@ const WIN_FALLBACK := 200
 const LOSS_FALLBACK := 80
 
 
-## True when a series of `mode` (Series.cfg "mode") can pay gems (see pays_view for the whole rule).
-static func pays(mode: String) -> bool:
-	return mode in PAYING_MODES
-
-
-## True when series view `view` (Series.view_for of the local seat) pays that seat: a paying mode, not the campaign,
-## not a spectator, a bot series whose deck the bot picked itself ("bot_deck_pick" false) and the player's own seat.
+## True when series view `view` (Series.view_for of the local seat) pays that seat: a series against the bot, whose deck
+## the bot picked itself, seen from the player's own seat (not a campaign room, not a spectator).
 static func pays_view(view: Dictionary) -> bool:
-	if bool(view.get("spectator", false)) or view.has("campaign") or not pays(String(view.get("mode", ""))):
-		return false
-	if String(view.get("mode", "")) == "bot":
-		return not bool(view.get("bot_deck_pick", false)) and int(view.get("you", -1)) == BOT_PLAYER_SEAT
-	return true
+	return String(view.get("mode", "")) == "bot" and not bool(view.get("bot_deck_pick", false)) \
+		and int(view.get("you", -1)) == BOT_PLAYER_SEAT and not view.has("campaign") and not bool(view.get("spectator", false))
 
 
 ## Gems of one finished game: a win or a loss.
@@ -66,7 +50,7 @@ static func earned(history: Array, seat: int) -> int:
 
 
 ## True when history entry `h` pays seat `seat`: a finished game it did not walk out of.
-static func _counts(h, seat: int) -> bool:
+static func _counts(h: Variant, seat: int) -> bool:
 	if not (h is Dictionary and h.has("winner")):
 		return false
 	return not (bool(h.get("forfeit", false)) and int(h["winner"]) != seat)
@@ -85,7 +69,10 @@ static func owed(view: Dictionary) -> Dictionary:
 		return {}
 	var me := int(view.get("you", -1))
 	var sid := String(view.get("save_id", ""))
-	if me < 0 or me > 1 or sid == "" or GemBank.was_paid(key(sid, me)):
+	if me < 0 or me > 1 or sid == "":
+		return {}
+	var paid := GemBank.paid_keys()
+	if paid.has(key(sid, me)):
 		return {}
 	var out := {}
 	var history: Array = view.get("history", [])
@@ -93,7 +80,7 @@ static func owed(view: Dictionary) -> Dictionary:
 		if not _counts(history[i], me):
 			continue
 		var k := game_key(sid, me, i)
-		if not GemBank.was_paid(k):
+		if not paid.has(k):
 			out[k] = for_game(int(history[i]["winner"]) == me)
 	return out
 

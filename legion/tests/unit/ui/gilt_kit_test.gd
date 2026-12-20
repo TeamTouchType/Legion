@@ -30,25 +30,8 @@ func test_select_single_choice_emits_and_shows_the_item() -> void:
 	s.item_selected.connect(func(i): got.append(i))
 	s._on_index(1)
 	assert_int(s.selected).is_equal(1)
-	assert_int(s.get_selected_id()).is_equal(1)
 	assert_array(got).is_equal([1])
 	assert_str(s._value_text()).is_equal("Windowed")
-
-
-func test_select_multi_choice_toggles_ticks() -> void:
-	var s: GiltSelect = auto_free(GiltSelect.new())
-	s.multi = true
-	s.summary = "All Categories"
-	s.add_item("Unit", 10)
-	s.add_item("Spell", 11)
-	var got := []
-	s.items_changed.connect(func(ids): got.append(ids))
-	s._on_index(1)
-	assert_array(s.checked_ids()).is_equal([11])
-	s._on_index(0)
-	assert_array(s.checked_ids()).is_equal([10, 11])
-	assert_int(got.size()).is_equal(2)
-	assert_str(s._value_text()).is_equal("All Categories")
 
 
 func test_segment_button_toggles_and_sizes_to_its_label() -> void:
@@ -115,8 +98,7 @@ func test_tag_sizes_to_text_and_icon() -> void:
 
 
 func test_profile_placeholders() -> void:
-	# Owner, 5 Dec 2026: rank and collection shown with placeholder values (owner, 9 Dec 2026, batch 4: the
+	# Owner, 5 Dec 2026: the rank shown with a placeholder value (owner, 9 Dec 2026, batch 4: the
 	# placeholder coins became the real gem count, GemBank).
 	assert_str(PlayerProfile.RANK_TEXT).is_not_empty()
-	assert_int(PlayerProfile.COLLECTED).is_greater(0)
 	assert_str(PlayerProfile.display_name()).is_not_empty()

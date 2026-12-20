@@ -10,7 +10,7 @@ extends VBoxContainer
 ##
 ## Hovering a tile floats its rules back (`preview`, a big card turned to its back) beside `preview_anchor`, on
 ## `preview_layer` (attach_preview); without a layer nothing floats. Tiles emit through the grid:
-## `tile_entered` / `tile_exited` (hover), `tile_pressed` (left click) and `tile_right_pressed` (details).
+## `tile_entered` (hover), `tile_pressed` (left click) and `tile_right_pressed` (details).
 ##
 ##     var grid := DeckCardGrid.new()
 ##     grid.attach_preview(fx_layer, panel)
@@ -18,7 +18,6 @@ extends VBoxContainer
 ##     grid.sync({36: 2, 56: 1})
 
 signal tile_entered(tile: Tile)
-signal tile_exited(tile: Tile)
 signal tile_pressed(tile: Tile)
 signal tile_right_pressed(tile: Tile)
 
@@ -68,7 +67,7 @@ func _init(p_columns: int = COLS, p_gap: int = GAP, header_px: int = 12) -> void
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 14)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_order = CardBrowser.catalogue_index()
+	_order = CardQuery.catalogue_index()
 	for key in KEYS:
 		var box := VBoxContainer.new()
 		box.name = "MainDeck" if key == "main" else "ExtraDeck"
@@ -204,8 +203,7 @@ func _make_tile(id: int) -> Tile:
 		show_preview(t)
 		tile_entered.emit(t))
 	t.mouse_exited.connect(func():
-		release_preview(t)
-		tile_exited.emit(t))
+		release_preview(t))
 	t.pressed.connect(func(_w): tile_pressed.emit(t))
 	t.right_pressed.connect(func(_w): tile_right_pressed.emit(t))
 	return t

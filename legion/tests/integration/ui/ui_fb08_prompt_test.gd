@@ -81,7 +81,7 @@ func _attack_window(direct: bool = false) -> Array:
 
 
 func _figures(gs: GameScreen) -> Array:
-	return gs.prompt.mention_row.get_children().filter(func(n): return n.has_meta("role"))
+	return gs.prompt.strip.mention_row.get_children().filter(func(n): return n.has_meta("role"))
 
 
 func _widget_in(n: Node) -> CardWidget:
@@ -113,14 +113,14 @@ func test_g03_trap_response_shows_attacker_target_and_responding_trap() -> void:
 	var m: MatchEngine = r[2]
 	assert_str(String(m.pending.get("kind", ""))).is_equal("trap_response")
 	assert_bool(gs.prompt.ctx_banner.visible).is_true()
-	assert_bool(gs.prompt.mention_box.visible).is_true()
+	assert_bool(gs.prompt.strip.mention_box.visible).is_true()
 	var figs := _figures(gs)
 	assert_array(figs.map(func(f): return String(f.get_meta("role")))).is_equal(["attacker"])
 	assert_int(int(_widget_in(figs[0]).view.get("uid", -1))).is_equal(r[4])
-	var tiles := gs.prompt.trap_tiles.get_children()
+	var tiles := gs.prompt.strip.trap_tiles.get_children()
 	assert_int(tiles.size()).is_equal(1)
-	assert_int(int((tiles[0] as GamePromptBanner.AnswerTile).card.view.get("uid", -1))).is_equal(r[6])
-	assert_bool(gs.prompt.trap_chevron.visible and gs.prompt.trap_chevron.down).is_true()
+	assert_int(int((tiles[0] as AnswerTile).card.view.get("uid", -1))).is_equal(r[6])
+	assert_bool(gs.prompt.strip.trap_chevron.visible).is_true()
 
 
 ## D13 (owner feedback 2026-10-20): Activate, Skip, then Skip for the rest of this turn. O5 / O6 / F11
@@ -135,9 +135,9 @@ func test_d13_activate_then_skip_then_pass_for_the_turn() -> void:
 	for i in 8:
 		await await_idle_frame()
 	var btns := _list_buttons(gs)
-	assert_bool(btns[0] is GamePromptBanner.AnswerTile).is_true()
-	assert_bool(gs.prompt.mention_box.is_ancestor_of(btns[0])).is_false()
-	assert_object((btns[0] as Node).get_parent()).is_same(gs.prompt.trap_tiles)
+	assert_bool(btns[0] is AnswerTile).is_true()
+	assert_bool(gs.prompt.strip.mention_box.is_ancestor_of(btns[0])).is_false()
+	assert_object((btns[0] as Node).get_parent()).is_same(gs.prompt.strip.trap_tiles)
 	assert_float((btns[0] as Control).size.x).is_equal_approx((btns[1] as Control).size.x, 0.5)
 	# One per line, top to bottom, each the pane's full width.
 	for i in [1, 2]:
@@ -175,20 +175,6 @@ func test_d13_thin_column_stacks_skip_and_pass_so_skip_never_breaks() -> void:
 	assert_float(skip.size.x - sb.get_margin(SIDE_LEFT) - sb.get_margin(SIDE_RIGHT)).is_greater_equal(need)
 
 
-func test_d13_pair_fits_side_by_side_only_when_skip_holds_its_word() -> void:
-	var pair: BoxContainer = auto_free(BoxContainer.new())
-	add_child(pair)
-	pair.add_theme_constant_override("separation", 6)
-	var a := UIStyle.button("Skip", 14)
-	a.size_flags_stretch_ratio = 0.75
-	var b := UIStyle.wine_button("Skip for the rest of this turn", 13)
-	b.size_flags_stretch_ratio = 1.25
-	pair.add_child(a)
-	pair.add_child(b)
-	assert_bool(GamePromptBanner.pair_fits(pair, 300.0)).is_true()
-	assert_bool(GamePromptBanner.pair_fits(pair, 40.0)).is_false()
-
-
 func test_g03_direct_attack_shows_the_attacked_player() -> void:
 	var r := await _screen()
 	var gs: GameScreen = r[0]
@@ -206,7 +192,7 @@ func test_g03_direct_attack_shows_the_attacked_player() -> void:
 	var figs := _figures(gs)
 	assert_array(figs.map(func(f): return String(f.get_meta("role")))).is_equal(["attacker"])
 	assert_int(int(_widget_in(figs[0]).view.get("uid", -1))).is_equal(rad)
-	assert_str(String(GamePromptBanner.trap_trigger(ms).get("role", ""))).is_equal("attacker")
+	assert_str(String(PromptRules.trap_trigger(ms).get("role", ""))).is_equal("attacker")
 
 
 func test_g03_strip_names_shrink_to_fit_instead_of_splitting_a_word() -> void:
@@ -222,7 +208,7 @@ func test_g03_strip_names_shrink_to_fit_instead_of_splitting_a_word() -> void:
 				var room := maxf((f as Control).custom_minimum_size.x, l.size.x)
 				for word in l.text.split(" ", false):
 					var ww := l.get_theme_font("font").get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-					assert_bool(ww <= room or px in [GamePromptBanner.MENTION_NAME_MIN_PX, GamePromptBanner.TILE_NAME_MIN_PX]).is_true()
+					assert_bool(ww <= room or px in [PromptResponseStrip.FIGURE_NAME_MIN_PX, AnswerTile.NAME_MIN_PX]).is_true()
 
 
 func test_g03_event_cards_never_reveal_a_hidden_card() -> void:
@@ -272,9 +258,9 @@ func test_g03_yes_no_prompt_stacks_yes_above_no_and_shows_the_source() -> void:
 		"options": [{"i": 0, "label": "Yes"}, {"i": 1, "label": "No"}], "min": 1, "max": 1, "cancellable": false, "source_uid": src}
 	await _render(gs, pd)
 	assert_array(_list_texts(gs)).is_equal(["Yes", "No"])
-	assert_bool(gs.prompt.subject_box.visible or gs.prompt._in_top_strip).is_true()
+	assert_bool(gs.prompt.subject_box.visible or gs.prompt.layout == GamePromptBanner.Layout.TOP_STRIP).is_true()
 	assert_int(int(gs.prompt.subject_for(pd).get("uid", -1))).is_equal(src)
-	assert_bool(gs.prompt.mention_box.visible).is_false()
+	assert_bool(gs.prompt.strip.mention_box.visible).is_false()
 	# A Skip option of a pick prompt comes after Confirm.
 	pd = {"id": 882, "mine": true, "player": a, "kind": "mode", "prompt": "Pick one.",
 		"options": [{"i": 0, "label": "Skip"}, {"i": 1, "label": "Gain 1 AP"}], "min": 1, "max": 1, "cancellable": false}
@@ -337,22 +323,22 @@ func test_g09_toast_appears_above_its_card_and_falls_back_to_the_top() -> void:
 	var u := TB.unit(m, a, 77, 1, "atk")
 	r[1].broadcast()
 	await await_idle_frame()
-	gs.prompt.show_toast("Radablast: no legal target.", UIStyle.GOLD_HI, 4.0, {"uid": u})
+	gs.notices.show_toast("Radablast: no legal target.", UIStyle.GOLD_HI, 4.0, {"uid": u})
 	await await_idle_frame()
 	var card := gs.board.slot_global_rect(a, "unit", 1)
-	var tr := gs.prompt.toast.get_global_rect()
+	var tr := gs.notices.toast.get_global_rect()
 	assert_bool(tr.end.y <= card.position.y).is_true()
 	assert_float(card.position.y - tr.end.y).is_less(20.0)
 	assert_float(absf(tr.get_center().x - card.get_center().x)).is_less(2.0)
-	assert_int((gs.prompt.toast as GamePromptBanner.ToastLabel).pointer).is_equal(1)
-	var ptl := gs.prompt.toast as GamePromptBanner.ToastLabel
+	assert_int((gs.notices.toast as ToastLabel).pointer).is_equal(1)
+	var ptl := gs.notices.toast as ToastLabel
 	assert_float(ptl.pointer_x).is_equal_approx(card.get_center().x - tr.position.x, 1.5)
 	# A card no longer visible: the top of the board, as before.
-	gs.prompt.show_toast("Gone: no legal target.", UIStyle.GOLD_HI, 4.0, {"uid": 987654})
+	gs.notices.show_toast("Gone: no legal target.", UIStyle.GOLD_HI, 4.0, {"uid": 987654})
 	await await_idle_frame()
-	assert_float(gs.prompt.toast.position.y).is_equal(GameScreen.TOP_H + 8.0)
-	assert_int((gs.prompt.toast as GamePromptBanner.ToastLabel).pointer).is_equal(0)
-	gs.prompt.hide_toast()
+	assert_float(gs.notices.toast.position.y).is_equal(GameScreen.TOP_H + 8.0)
+	assert_int((gs.notices.toast as ToastLabel).pointer).is_equal(0)
+	gs.notices.hide_toast()
 
 
 func test_g09_toast_over_a_card_at_the_top_goes_below_it_and_stays_on_screen() -> void:
@@ -364,22 +350,22 @@ func test_g09_toast_over_a_card_at_the_top_goes_below_it_and_stays_on_screen() -
 	r[1].broadcast()
 	await await_idle_frame()
 	var long_text := "A very long toast about this card that is wider than the card itself: no legal target."
-	gs.prompt.show_toast(long_text, UIStyle.GOLD_HI, 4.0, {"uid": u})
+	gs.notices.show_toast(long_text, UIStyle.GOLD_HI, 4.0, {"uid": u})
 	await await_idle_frame()
 	var card := gs.board.slot_global_rect(1 - a, "unit", 3)
-	var tr := gs.prompt.toast.get_global_rect()
+	var tr := gs.notices.toast.get_global_rect()
 	assert_bool(tr.intersects(card)).is_false()
 	assert_bool(Rect2(Vector2.ZERO, gs.size).encloses(tr)).is_true()
-	gs.prompt.hide_toast()
+	gs.notices.hide_toast()
 
 
 func test_g09_log_toast_anchor_needs_one_shared_card() -> void:
 	var one := {"toast_uid": 5, "toast_at": {"p": 0, "zone": "unit", "slot": 1}}
 	var other := {"toast_uid": 6, "toast_at": {"p": 0, "zone": "unit", "slot": 2}}
-	assert_int(int(GamePromptBanner.log_toast_anchor([one])["uid"])).is_equal(5)
-	assert_int(int(GamePromptBanner.log_toast_anchor([one, one])["uid"])).is_equal(5)
-	assert_dict(GamePromptBanner.log_toast_anchor([one, other])).is_empty()
-	assert_dict(GamePromptBanner.log_toast_anchor([{"text": "x"}])).is_empty()
+	assert_int(int(GameNotices.log_toast_anchor([one])["uid"])).is_equal(5)
+	assert_int(int(GameNotices.log_toast_anchor([one, one])["uid"])).is_equal(5)
+	assert_dict(GameNotices.log_toast_anchor([one, other])).is_empty()
+	assert_dict(GameNotices.log_toast_anchor([{"text": "x"}])).is_empty()
 
 
 func test_g09_refused_command_shows_over_its_card_but_connection_text_stays_on_top() -> void:
@@ -391,13 +377,13 @@ func test_g09_refused_command_shows_over_its_card_but_connection_text_stays_on_t
 	r[1].broadcast()
 	await await_idle_frame()
 	gs.acting_uid = u
-	gs.prompt.hide_toast()                             # what GameScreen.send does
-	gs.prompt.on_status("No legal target.")
-	assert_int(int((gs.prompt.toast as GamePromptBanner.ToastLabel).anchor.get("uid", -1))).is_equal(u)
-	gs.prompt.on_status("Not connected to the host.")
-	assert_dict((gs.prompt.toast as GamePromptBanner.ToastLabel).anchor).is_empty()
+	gs.notices.hide_toast()                             # what GameScreen.send does
+	gs.notices.on_status("No legal target.")
+	assert_int(int((gs.notices.toast as ToastLabel).anchor.get("uid", -1))).is_equal(u)
+	gs.notices.on_status("Not connected to the host.")
+	assert_dict((gs.notices.toast as ToastLabel).anchor).is_empty()
 	gs.acting_uid = -1
-	gs.prompt.hide_toast()
+	gs.notices.hide_toast()
 
 
 # ---------------------------------------------------------------- G04

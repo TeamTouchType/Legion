@@ -1,5 +1,5 @@
 class_name GameScreen
-extends Control
+extends FxHost
 ## Match UI for one seat (design/ux/match-board.md). Renders the redacted series view from a
 ## SeatClient and sends commands; it never computes rules itself. All legality, costs,
 ## damage and statuses come from the authority's view. Effects (FxPlayer) are presentation
@@ -8,14 +8,19 @@ extends Control
 ## This node is the coordinator: it owns the view, the shared selection state and the
 ## layers, and delegates building, layout and rendering to the components in src/ui/game/.
 
-## Emitted to return to the main menu (the menu confirms a live series).
+## Return to the main menu (the menu confirms a live series). Emitted by the components in src/ui/game.
+@warning_ignore("unused_signal")
 signal back_to_menu
-## Leave without the main menu's own confirmation (the in-game menu already warned).
+## Leave without the main menu's own confirmation (the in-game menu already warned). Emitted by the components in
+## src/ui/game and the tutorial.
+@warning_ignore("unused_signal")
 signal leave_to_menu
-## The series result's Try again (owner, 14 Dec 2026, #18): back to the lobby the series came from (Main: the Versus Bot
-## page, or the online lobby with the same opponent when they are still there).
+## The series result's Try again: back to the lobby the series came from. Emitted by the series overlay.
+@warning_ignore("unused_signal")
 signal try_again_requested
-## A campaign room's rewards asked to view the run's map (owner, 9 Dec 2026, batch 4; Main shows it read-only).
+## A campaign room's rewards ask to view the run's map (the main scene shows it read-only). Emitted by the series
+## overlay.
+@warning_ignore("unused_signal")
 signal view_map_requested
 
 ## Width the sidebar takes from the window's right edge (owner 7 Dec F6: the panels start at x 1244 on the
@@ -31,29 +36,21 @@ const VERDICT_COLORS := {"good": Color("5fd068"), "bad": Color("e5534b"), "neutr
 
 ## Seat client this screen renders.
 var client: SeatClient
-## Latest redacted series view.
-var view: Dictionary = {}
 ## Records this screen's series in the game history (owner, 10 Dec 2026 b, #13; RunHistory.Tracker).
 var history_tracker := RunHistory.Tracker.new()
-## Match view (may be the finished game between games).
-var mv: Dictionary = {}
 ## Match view before the latest update.
 var prev_mv: Dictionary = {}
 ## Effect player.
 var fx: FxPlayer
 ## Owner (10 Dec 2026): the ticking clock after 15 s without a click on the player's move.
 var idle_clock := IdleClock.new()
-## Layer effects are drawn on.
-var fx_layer: Control
-## Layer of phase banners.
-var banner_layer: Control
 ## Layer of the hovered card.
 var hover_layer: Control
 ## Targeting arrow layer.
 var arrow: ArrowLayer
 ## Red screen-edge pulse on the struck plate's side for a big hit (D4, HpVial.big_hit).
 var hit_vignette: HpVial.HitVignette
-## Commands sent by this screen (dev/QA: proves hover and previews send nothing).
+## Test seam. Commands sent by this screen: proves that hover and previews send nothing.
 var debug_sent: int = 0
 
 # Shared selection state (read and written by the components).
@@ -67,8 +64,6 @@ var row_open: bool = false
 var acting_uid: int = -1
 
 # Layout (set by _relayout).
-## The play field rect (set by layout).
-var play_area: Rect2 = Rect2()
 ## Effective sidebar width in screen units.
 var sidebar_w: float = SIDEBAR_W
 ## Sidebar scale on wide windows.
@@ -88,6 +83,8 @@ var selection: GameSelection
 var keyboard: GameKeyboard
 ## Prompt banner component.
 var prompt: GamePromptBanner
+## The toast and the opponent-is-choosing notice.
+var notices: GameNotices
 ## Combat preview component.
 var preview: GameCombatPreview
 ## Targeting component.
@@ -96,12 +93,16 @@ var targeting: GameTargeting
 var cursor: GameCursor
 ## Sidebar component.
 var sidebar: GameSidebar
-## Details component.
+## Details component, and the pile or draft list that takes its place.
 var details: GameDetails
+var piles: GamePileList
+## Fusion Summon from the Extra Deck list.
+var fusion: GameFusionPicker
 ## Log component.
 var game_log: GameLog
-## In-game menu component.
+## In-game menu component, and leaving the match.
 var menu: GameMenu
+var leave: GameLeave
 ## Series overlay component.
 var overlays: GameSeriesOverlay
 ## Right-click card inspection and pile browser component (F03-01 / F03-02).
@@ -114,8 +115,10 @@ var appendix: GameAppendix
 var spectate: GameSpectate
 ## L5: sacrifice mode (the Sacrifice button toggles it).
 var sacrifice: GameSacrificeMode
-## Owner, 10 Dec 2026 (b #5): the dev window (backtick, developer build only).
+## The dev window (backtick, developer build only).
 var dev: GameDevWindow
+## The coin flip, the call to battle and the opening deal.
+var opening: GameOpening
 
 var _fx_seq: int = -1
 var _fx_game: int = -99
@@ -130,21 +133,6 @@ var _phase_jump_until: int = 0
 ## How long a pressed phase change waits for its answer before the normal queue applies again (ms).
 const PHASE_JUMP_MS := 4000
 var _held_gen: int = 0
-## Series whose game-1 coin flip has been shown (static: it survives a screen being rebuilt for the same series).
-static var _coin_shown: Dictionary = {}
-## L1: games (series key # game number) whose opening shuffle and call to battle have played (static,
-## like _coin_shown, so a rebuilt screen does not repeat them).
-static var _start_heard: Dictionary = {}
-## The game-1 coin flip while it plays (null otherwise).
-var _coin: CoinFlip
-## L14: games ("<save id>#<game no>") whose opening deal this screen has played.
-var _deal_shown: Dictionary = {}
-## L14: seconds from a game 2+ first view to its opening deal (the series modal leaves meanwhile).
-const OPENING_DEAL_DELAY := 0.3
-## M batch: the shuffle cue's head start on the opening deal (s), so the deck is heard shuffling first.
-const SHUFFLE_LEAD := 0.45
-## M batch: true while the opening shuffle plays before the deal (the hands are still hidden).
-var _shuffling: bool = false
 
 
 func _init() -> void:
@@ -155,20 +143,26 @@ func _init() -> void:
 	selection = GameSelection.new(self)
 	keyboard = GameKeyboard.new(self)
 	prompt = GamePromptBanner.new(self)
+	notices = GameNotices.new(self)
 	preview = GameCombatPreview.new(self)
 	targeting = GameTargeting.new(self)
 	cursor = GameCursor.new(self)
 	sidebar = GameSidebar.new(self)
 	details = GameDetails.new(self)
+	piles = GamePileList.new(self)
+	fusion = GameFusionPicker.new(self)
 	game_log = GameLog.new(self)
 	menu = GameMenu.new(self)
+	leave = GameLeave.new(self)
 	overlays = GameSeriesOverlay.new(self)
 	inspect = GameInspect.new(self)
 	chat = GameChat.new(self)
 	appendix = GameAppendix.new(self)
 	spectate = GameSpectate.new(self)
 	sacrifice = GameSacrificeMode.new(self)
+	sacrifice.changed.connect(cursor.on_sacrifice_changed)
 	dev = GameDevWindow.new(self)
+	opening = GameOpening.new(self)
 
 
 ## Owner, 10 Dec 2026: an online series' finished games are banked as gems on every way out (leaving, quitting, Save
@@ -208,10 +202,10 @@ func _ready() -> void:
 		var plate: PlayerPlate = pl
 		plate.hp_bar.big_hit.connect(func(_amount: int) -> void:
 			hit_vignette.pulse(plate.get_global_rect().get_center().x < get_global_rect().get_center().x))
-	overlays.build_pause()
+	overlays.pause.build()
 	overlays.build_modals()
 	menu.build_popups()
-	prompt.build_notices()
+	notices.build()
 	banner_layer = passive_layer()
 	fx = FxPlayer.new()
 	fx.screen = self
@@ -234,11 +228,11 @@ func attach(c: SeatClient) -> void:
 	spectate.attach(c)
 	inspect.close_all()
 	selected_uid = -1
-	keyboard.kb_uid = -1
+	keyboard.drop_focus()
 	row_open = false
 	acting_uid = -1
 	sacrifice.reset()   # L5: a new seat or game starts outside sacrifice mode
-	prompt.seen_toast_seq = -1
+	notices.seen_toast_seq = -1
 	preview.reset()
 	action_row.clear()
 	overlays.overlay_sig = 0
@@ -265,7 +259,6 @@ func attach(c: SeatClient) -> void:
 		_on_view(c.last_view)
 
 
-## A full-rect click-through layer added on top of the current children.
 ## The nodes a camera move (FxPlayer.camera_shake) moves: the table and board, the hand, the arrows
 ## and the effects. Never the sidebar, the top strip, the input panel or the modals.
 func camera_nodes() -> Array:
@@ -276,6 +269,7 @@ func camera_nodes() -> Array:
 	return out
 
 
+## A full-rect click-through layer added on top of the current children.
 func passive_layer() -> Control:
 	var c := Control.new()
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -298,9 +292,8 @@ func _relayout() -> void:
 	board.layout(w, h)
 	sidebar.layout(w, h)
 	menu.layout(w)
-	prompt.place_banner()
-	prompt.place_tray()
-	overlays.layout_pause(w, h)
+	prompt.relayout()
+	overlays.pause.layout()
 	menu.layout_popups(w)
 	chat.layout(w)
 	appendix.layout(w)
@@ -309,13 +302,13 @@ func _relayout() -> void:
 	hand.layout([], true)
 	board.place_opp_hand()
 	overlays.place_modals()
-	_place_coin()
+	opening.place_coin()
 
 
 # ---------------------------------------------------------------- view handling
 
 func _on_status(text: String) -> void:
-	prompt.on_status(text)
+	notices.on_status(text)
 
 
 ## A new view from the seat client. L4 (owner feedback 2026-11-05): while earlier effects still play,
@@ -428,10 +421,8 @@ func _apply_view(v: Dictionary, quiet: bool = false) -> void:
 		return
 	_claim_ap_sounds(events)
 	render_all()
-	prompt.show_log_toasts()
-	_maybe_coin_flip()
-	_maybe_game_start()
-	_maybe_opening_deal()
+	notices.show_log_toasts()
+	opening.play()
 	if not events.is_empty():
 		fx.play(events, prev_mv)
 
@@ -482,7 +473,7 @@ func _release_held() -> void:
 	prev_mv = h["prev"]
 	_claim_ap_sounds(h["events"])
 	render_all()
-	prompt.show_log_toasts()
+	notices.show_log_toasts()
 	if not (h["events"] as Array).is_empty():
 		fx.play(h["events"], h["prev"])
 
@@ -495,110 +486,6 @@ func _claim_ap_sounds(events: Array) -> void:
 	for e in events:
 		if String(e.get("k", "")) == "ap" and int(e.get("p", -1)) in [0, 1]:
 			plate_of(int(e["p"])).claim_ap_sound()
-
-
-## Game 1 of a series starts with a coin flip naming who goes first (once per series).
-func _maybe_coin_flip() -> void:
-	if mv.is_empty() or view.get("stage", "") != "game" or int(view.get("game_no", 0)) != 1 or int(mv.get("turn", 0)) != 1:
-		return
-	var key := String(view.get("save_id", "local"))
-	if _coin_shown.has(key):
-		return
-	_coin_shown[key] = true
-	var first: int = int(mv["active"])
-	var coin := CoinFlip.new()
-	_coin = coin
-	add_child(coin)
-	_place_coin()
-	# K3 (owner, 23 Oct): the coin's dim fills the window, so the top strip (Menu, Chat) is raised
-	# above it while it plays, as over the series modal (J15).
-	menu.raise_top_strip(true)
-	coin.tree_exiting.connect(_coin_gone)
-	# Owner feedback 2026-10-18: the opening hands are dealt after the coin flip, not under it.
-	hand.layer.modulate.a = 0.0
-	board.opp_hand_box.modulate.a = 0.0
-	coin.finished.connect(_deal_after_coin)
-	coin.tree_exiting.connect(_deal_after_coin)   # backstop: the coin removed early
-	coin.play(String(pv(first)["name"]), String(pv(1 - first)["name"]), first == me() and not is_spectator(), first)
-
-
-## L1: game 2 on of a series opens with the call to battle (game_start); game 1 plays it as its coin
-## lands. The deck shuffle sounds with the opening deal (_deal_after_coin) in every game.
-func _maybe_game_start() -> void:
-	if mv.is_empty() or view.get("stage", "") != "game" or int(view.get("game_no", 0)) < 2 or int(mv.get("turn", 0)) != 1:
-		return
-	var key := "%s#%d" % [String(view.get("save_id", "local")), int(view.get("game_no", 0))]
-	if _start_heard.has(key):
-		return
-	_start_heard[key] = true
-	Sfx.play("game_start", 0.0, 0.0)
-
-
-## K3 (owner, 23 Oct): the coin flip covers the whole window (its dim fills every edge, like the
-## series modal's, J15). Owner, 9 Dec 2026: the coin and its title are centred on the screen, not the field
-## (an empty focus_rect: the whole control, i.e. the window).
-func _place_coin() -> void:
-	if _coin == null or not is_instance_valid(_coin):
-		return
-	_coin.position = Vector2.ZERO
-	_coin.size = size
-	_coin.focus_rect = Rect2()
-
-
-## True while the game-1 coin flip plays (the top strip stays raised above its dim).
-func coin_playing() -> bool:
-	return _coin != null and is_instance_valid(_coin) and not _coin.is_queued_for_deletion()
-
-
-## The coin flip has left: the top strip returns to its in-game layer (unless a series modal,
-## which raises it too, is up by then).
-func _coin_gone() -> void:
-	_coin = null
-	if String(view.get("stage", "")) == "game" or String(view.get("stage", "")) == "":
-		menu.raise_top_strip(false)
-
-
-## L14 (owner, 5 Nov): games 2+ of a series open like game 1. The first view of a new game skips its
-## effects (_collect_fx), so the opening draw was never animated; game 1's coin flip deals the hands
-## in afterwards, but later games have no coin and the player going first saw their hand simply
-## appear. Now the hands wait hidden while the series modal leaves, then are dealt exactly as after
-## the coin (_deal_after_coin). Once per game (a re-render or reconnect never deals again), for the
-## player going first, the one going second (their hand is still empty; the opponent's fades in)
-## and spectators alike.
-func _maybe_opening_deal() -> void:
-	if mv.is_empty() or view.get("stage", "") != "game" or int(view.get("game_no", 0)) < 2 or int(mv.get("turn", 0)) != 1:
-		return
-	if coin_playing():
-		return
-	var key := "%s#%d" % [String(view.get("save_id", "local")), int(view.get("game_no", 0))]
-	if _deal_shown.has(key):
-		return
-	_deal_shown[key] = true
-	if UIStyle.reduce_motion:
-		return
-	hand.layer.modulate.a = 0.0
-	board.opp_hand_box.modulate.a = 0.0
-	get_tree().create_timer(UIStyle.dur(OPENING_DEAL_DELAY)).timeout.connect(func():
-		if is_instance_valid(self) and is_inside_tree():
-			_deal_after_coin(), CONNECT_ONE_SHOT)
-
-
-## Shows the hands once the coin flip is done: mine dealt in from the draw pile, the opponent's
-## faded in. Runs once per coin (finished, or the coin leaving early).
-func _deal_after_coin() -> void:
-	if hand.layer.modulate.a >= 1.0 or _shuffling:
-		return
-	# M batch (owner, 10 Nov): the deck is shuffled (the owner's wash shuffle) while the hand stays
-	# hidden, then the hand shows as it is dealt with the normal card_draw per card. (The old shuffle cue
-	# played over the deal and sounded like an extra draw.)
-	_shuffling = true
-	Sfx.play("card_shuffle", 0.0, 0.0)
-	get_tree().create_timer(UIStyle.dur(SHUFFLE_LEAD)).timeout.connect(func():
-		_shuffling = false
-		if is_instance_valid(self) and is_inside_tree():
-			hand.layer.modulate.a = 1.0
-			hand.deal_all()
-			create_tween().tween_property(board.opp_hand_box, "modulate:a", 1.0, UIStyle.dur(0.3)), CONNECT_ONE_SHOT)
 
 
 ## New presentation events since the last view; empty (skip animations) on first load,
@@ -641,18 +528,10 @@ func render_all() -> void:
 	game_log.render()
 	sidebar.render_series()
 	overlays.render()
-	overlays.render_pause()
+	overlays.pause.render()
 	action_row.refresh()
 	spectate.render()
-	if details.is_drafting():
-		details.show_draft()
-	elif details.pile_zone != "":
-		# P batch B3 (owner, 18 Nov): the draft list ends with the draft. When the game began in the
-		# same update that ended my draft, it was left holding the panel until a card was clicked.
-		if details.pile_zone == GameDetails.DRAFT_ZONE or not (view.get("stage", "") == "game" or reviewing()) or mv.is_empty():
-			details.close_pile()
-		else:
-			details.render_pile_list()
+	piles.sync()
 	inspect.refresh()
 	dev.refresh()
 
@@ -678,7 +557,7 @@ func pending() -> Dictionary:
 func send(cmd: Dictionary) -> void:
 	debug_sent += 1
 	history_tracker.sent(cmd)
-	prompt.hide_toast()
+	notices.hide_toast()
 	if client != null:
 		client.send(cmd)
 
@@ -702,7 +581,12 @@ func locked() -> bool:
 ## to be read (the game log, inspecting cards, the piles) but never acted on: locked() is true and the engine refuses
 ## every command after the series. The series result (GameSeriesOverlay) can be closed over it.
 func reviewing() -> bool:
-	return String(view.get("stage", "")) == Series.STAGE_OVER and not mv.is_empty() and not GameMenu.is_campaign(view)
+	return String(view.get("stage", "")) == Series.STAGE_OVER and not mv.is_empty() and not GameLeave.is_campaign(view)
+
+
+## True while a game's board is on screen to read: a game in progress, or the final board after the series.
+func board_shown() -> bool:
+	return String(view.get("stage", "")) == Series.STAGE_GAME or reviewing()
 
 
 ## J9 (owner, 22 Oct): true from the view that ends the game until its killing blow and victory / defeat
@@ -713,8 +597,8 @@ func game_ending() -> bool:
 
 ## True while a modal, popup, menu or pause covers the board, or the game is ending (no hover).
 func hover_blocked() -> bool:
-	return game_ending() or overlays.overlay.visible or overlays.pile_popup.visible or menu.settings_popup.visible or menu.game_menu.visible \
-		or overlays.pause_dim.visible or mv.is_empty() or inspect.is_open() or details.method_picker_open() or over_side_popover()
+	return game_ending() or mv.is_empty() or overlays.covers_board() or menu.covers_board() or inspect.is_open() \
+		or fusion.is_open() or over_side_popover()
 
 
 ## True in a networked (LAN / Steam) series.
@@ -792,7 +676,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	if event is InputEventMouseMotion and keyboard.kb_uid != -1 and (event as InputEventMouseMotion).relative.length() > 3.0:
-		keyboard.kb_uid = -1
+		keyboard.drop_focus()
 		if action_row.stack != null:
 			action_row.rebuild()
 	# L4 (owner feedback 2026-11-05): a click or key no longer skips the running effects or a spotlight;
@@ -824,7 +708,7 @@ func _process(_d: float) -> void:
 	preview.update()
 
 
-# ---------------------------------------------------------------- FxPlayer host contract
+# ---------------------------------------------------------------- what the effects need (FxHost)
 
 ## Slot item {zone_node, bg, holder, widget, ...} of player p's zone slot, or {}.
 func fx_slot_item(p: int, zone: String, slot: int) -> Dictionary:
@@ -854,6 +738,17 @@ func side_center(p: int) -> Vector2:
 ## Where cards fly to/from for a player's pile (draw animations).
 func pile_anchor(p: int, zone: String) -> Vector2:
 	return board.pile_anchor(p, zone)
+
+
+## The card back player p's face-down cards show.
+func card_back_of(p: int) -> String:
+	return board.back_of(p)
+
+
+## Shows the result held back for the victory / defeat presentation.
+func show_result() -> void:
+	if overlays != null:
+		overlays.render()
 
 
 ## Cards that left my hand in the last render, [{c: global centre, v: card view}] (discard fx).

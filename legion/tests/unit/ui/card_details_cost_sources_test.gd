@@ -13,13 +13,6 @@ const OBSESSIVE := 229           # your cards cost -1 AP this turn
 const KINGPIN := 218             # a 3 AP Unit
 
 
-func _answer_all(m: MatchEngine, n: int = 12) -> void:
-	for i in n:
-		if m.pending.is_empty():
-			return
-		m.submit(m.pending["player"], {"t": "choose", "id": m.pending["id"], "indices": [0]})
-
-
 ## The printed cost plus every listed change is the live cost (each line ends in its signed number of AP).
 func _assert_parts_add_up(m: MatchEngine, uid: int) -> void:
 	var total := int(CardDB.get_def(int(m.cards[uid]["id"]))["cost"])
@@ -50,10 +43,10 @@ func test_a_permanent_change_names_the_card_that_made_it() -> void:
 	var m := TB.make()
 	var c := TB.card(m, 0, LONE_WARRIOR)
 	var leah := TB.special(m, 0, LEAH, 0)
-	_answer_all(m)
+	TB.answer_all(m)
 	TB.ability(m, leah)
 	TB.choose_uids(m, [c])
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.current_cost(c)).is_equal(1)
 	assert_array(m.cost_parts(c)).contains_exactly(["Leah, Head Councillor of The Order -1 AP (permanent)"])
 	_assert_parts_add_up(m, c)
@@ -64,7 +57,7 @@ func test_a_this_turn_change_names_the_card_that_made_it() -> void:
 	var c := TB.card(m, 0, LONE_WARRIOR)
 	TB.special(m, 0, TYDE, 0)
 	TB.choose_uids(m, [c])
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.current_cost(c)).is_equal(1)
 	assert_array(m.cost_parts(c)).contains_exactly(["Tyde, Councillor of The Order -1 AP (this turn)"])
 	_assert_parts_add_up(m, c)
@@ -83,7 +76,7 @@ func test_a_this_turn_change_to_every_card_in_hand_is_named() -> void:
 	var m := TB.make()
 	var h := TB.card(m, 0, KINGPIN)
 	TB.cast(m, 0, OBSESSIVE)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.current_cost(h)).is_equal(2)
 	assert_array(m.cost_parts(h)).contains_exactly(["Obsessive Gratification -1 AP (this turn)"])
 	_assert_parts_add_up(m, h)
@@ -113,7 +106,6 @@ func test_the_details_pane_lists_a_spells_cost_sources_under_its_cost() -> void:
 	TB.power(m, 0, COUNCIL)
 	var v := MatchView.card_view(m, TB.card(m, 0, SWEEPER), 0)
 	var p: CardDetailsPanel = auto_free(CardDetailsPanel.new())
-	p.gilt = true
 	p.show_card(v)
 	assert_int(p.count_text("Magical Council -1 AP")).is_equal(1)
 	var names := p.get_children().map(func(n): return String(n.name))
@@ -124,11 +116,9 @@ func test_the_details_pane_lists_a_units_cost_sources_with_its_stat_changes() ->
 	var v := {"uid": 3, "id": 1, "name": "Basic Mage", "category": "basic_unit", "cost_kind": "ap", "cost": 0, "printed_cost": 1,
 		"zone": "hand", "face_up": true, "statuses": {}, "text": "", "support": "full", "race": "Mage", "type": "Water",
 		"printed_atk": 8, "printed_def": 8, "atk": 8, "def": 8, "cost_parts": ["Reinforcements -1 AP"]}
-	for gilt in [true, false]:
-		var p: CardDetailsPanel = auto_free(CardDetailsPanel.new())
-		p.gilt = gilt
-		p.show_card(v)
-		assert_int(p.count_text("Reinforcements -1 AP")).override_failure_message("gilt %s" % gilt).is_equal(1)
+	var p: CardDetailsPanel = auto_free(CardDetailsPanel.new())
+	p.show_card(v)
+	assert_int(p.count_text("Reinforcements -1 AP")).is_equal(1)
 	assert_array(CardDetailsPanel.change_parts(v)).contains_exactly(["Reinforcements -1 AP"])
 
 

@@ -3349,12 +3349,6 @@
 			"status": "covered",
 			"tests": [
 				{
-					"file": "res://tests/unit/cards/cards_db_update_2026_11_17_test.gd",
-					"tests": [
-						"test_c094_mirrorflesh_debilitates_only_a_stronger_unit"
-					]
-				},
-				{
 					"file": "res://tests/unit/cards/cards_db_update_2026_11_18_test.gd",
 					"tests": [
 						"test_c094_mirrorflesh_and_ultimate_dragon_set_their_base_stats"
@@ -3598,6 +3592,13 @@
 					"file": "res://tests/unit/cards/cards_spells_traps_test.gd",
 					"tests": [
 						"test_c101_into_the_void_exhausts_opponent_spent_card_and_itself"
+					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_forced_pile_view_test.gd",
+					"tests": [
+						"test_c101_a_card_of_the_opponents_pile_shows_its_owners_cost",
+						"test_c101_the_other_seats_learn_nothing_from_the_choice"
 					]
 				}
 			]
@@ -6097,6 +6098,7 @@
 						"test_c016_edwin_cannot_transform_on_a_later_turn_after_the_lantern",
 						"test_c016_edwin_transforms_while_your_tyrants_lantern_affects_it",
 						"test_c037_solomon_transforms_while_your_tyrants_lantern_affects_it",
+						"test_c179_tyrants_lantern_ends_as_the_unit_leaves_the_field",
 						"test_new_cards_have_stable_ids_and_transformation_chains",
 						"test_tyrants_lantern_burns_and_makes_the_unit_fire_this_turn"
 					]
@@ -7268,6 +7270,13 @@
 						"test_c212_a_new_declaration_next_turn_replaces_the_old_race",
 						"test_c212_a_unit_summoned_later_takes_the_declared_race",
 						"test_c212_races_revert_when_the_power_leaves_the_field"
+					]
+				},
+				{
+					"file": "res://tests/unit/rules/rules_mirror_declaration_order_test.gd",
+					"tests": [
+						"test_c212_a_declaration_in_a_look_ahead_copy_replaces_the_live_one",
+						"test_c212_the_last_of_two_declarations_holds"
 					]
 				}
 			]

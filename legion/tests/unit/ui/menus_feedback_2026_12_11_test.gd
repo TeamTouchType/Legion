@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## Owner feedback of 11 Dec 2026, group C (design/owner-feedback-2026-12-11.md):
 ##   #1  every top bar showing the gems opens the gem shop over its own screen, which closes back to it; the counts
 ##       follow a purchase.
@@ -63,11 +63,6 @@ func _show(scr: Control) -> Control:
 	return scr
 
 
-func _frames(n: int) -> void:
-	for i in n:
-		await get_tree().process_frame
-
-
 func _gems_of(n: Node) -> GiltTopBar.GemCount:
 	return n.find_child("Gems", true, false) as GiltTopBar.GemCount
 
@@ -95,10 +90,10 @@ func test_the_deck_list_gems_open_the_shop_over_it_and_back_returns_to_it() -> v
 	# Arrange
 	var dl := DeckListScreen.new()
 	_show(dl)
-	await _frames(1)
+	await settle(1)
 	# Act 1: a click on the bar's gems
 	var shop := _gems_of(dl.header).activate()
-	await _frames(1)
+	await settle(1)
 	# Assert 1: the shop shows over the deck list, which stays in place; its crumb names the deck list
 	assert_object(shop).is_not_null()
 	assert_object(shop.get_parent()).is_same(dl)
@@ -110,7 +105,7 @@ func test_the_deck_list_gems_open_the_shop_over_it_and_back_returns_to_it() -> v
 	var closed := [0]
 	shop.closed.connect(func(): closed[0] += 1)
 	shop.header.back_pressed.emit()
-	await _frames(2)
+	await settle(2)
 	# Assert 2: closed once, gone, and the deck list is as it was
 	assert_int(closed[0]).is_equal(1)
 	assert_array(_shops(dl)).is_empty()
@@ -122,14 +117,14 @@ func test_the_card_list_history_and_builder_gems_open_the_shop_too() -> void:
 		# Arrange
 		var scr: Control = make.call()
 		_show(scr)
-		await _frames(1)
+		await settle(1)
 		# Act
 		var shop := _gems_of(scr.header).activate()
 		# Assert
 		assert_object(shop).override_failure_message(scr.name).is_not_null()
 		assert_object(shop.get_parent()).override_failure_message(scr.name).is_same(scr)
-		shop._on_back()
-		await _frames(1)
+		shop.back()
+		await settle(1)
 		assert_array(_shops(scr)).override_failure_message(scr.name).is_empty()
 
 
@@ -137,9 +132,9 @@ func test_the_customise_card_screen_opens_the_shop_named_after_itself() -> void:
 	# Arrange: Customise Card over the card list (as the card list opens it)
 	var cl := CardListScreen.new()
 	_show(cl)
-	await _frames(1)
+	await settle(1)
 	var cc := CustomiseCardScreen.open(cl, 36)
-	await _frames(1)
+	await settle(1)
 	# Act
 	var shop := _gems_of(cc.header).activate()
 	# Assert: over both, the crumb back to Customise card
@@ -152,13 +147,13 @@ func test_a_purchase_in_the_shop_updates_the_screens_gem_count() -> void:
 	# Arrange
 	var dl := DeckListScreen.new()
 	_show(dl)
-	await _frames(1)
+	await settle(1)
 	var g := _gems_of(dl.header)
 	var before := GemBank.total()
 	var shop := g.activate()
 	# Act: buy the first pack, then close the success screen and the shop
 	shop.buy(0)
-	await _frames(2)
+	await settle(2)
 	# Assert: the gems are the player's and the deck list's count shows the new total
 	assert_int(GemBank.total()).is_equal(before + int(shop.cards[0].pack["gems"]))
 	assert_str(g.label.text).is_equal(GemBank.text(GemBank.total()))
@@ -168,9 +163,9 @@ func test_the_shops_own_count_does_nothing_and_its_menu_opens_inside_it() -> voi
 	# Arrange
 	var dl := DeckListScreen.new()
 	_show(dl)
-	await _frames(1)
+	await settle(1)
 	var shop := _gems_of(dl.header).activate()
-	await _frames(1)
+	await settle(1)
 	# Act 1 / Assert 1: the shop's own gems are not a button
 	var own := _gems_of(shop.header)
 	assert_bool(own.clickable).is_false()
@@ -202,7 +197,7 @@ func test_the_shop_has_the_modals_round_close_last_in_its_bar() -> void:
 	# Arrange
 	var s: GemShopScreen = auto_free(GemShopScreen.new())
 	_show(s)
-	await _frames(1)
+	await settle(1)
 	var closed := [0]
 	s.closed.connect(func(): closed[0] += 1)
 	# Assert 1: the round x after the menu button, named Close
@@ -237,7 +232,7 @@ func test_a_standalone_menu_button_offers_quit_and_quits() -> void:
 	# Arrange: the history page's menu button (a GiltTopBar's MenuCog)
 	var hs := HistoryScreen.new()
 	_show(hs)
-	await _frames(1)
+	await settle(1)
 	var cog := hs.header.cog
 	var quits := [0]
 	cog.quit_action = func(): quits[0] += 1
@@ -256,7 +251,7 @@ func test_quit_from_the_deck_builder_asks_about_unsaved_changes_first() -> void:
 	# Arrange: a builder with an edit not saved
 	var db := DeckBuilder.new()
 	_show(db)
-	await _frames(1)
+	await settle(1)
 	db.new_deck()
 	db.counts = {36: 1}   # a card in the deck, not saved
 	db.dirty = true
@@ -277,7 +272,7 @@ func test_quit_from_the_deck_builder_asks_about_unsaved_changes_first() -> void:
 func test_quit_with_nothing_unsaved_quits_at_once() -> void:
 	var db := DeckBuilder.new()
 	_show(db)
-	await _frames(1)
+	await settle(1)
 	db.new_deck()
 	var quits := [0]
 	db.header.cog.quit_action = func(): quits[0] += 1
@@ -309,7 +304,7 @@ func test_saved_games_rows_say_abandon() -> void:
 	mm.pick("saves")
 	# Assert: both rows' drop buttons are Abandon (tooltip and the in-game menu's flag), none says Delete
 	for row_name in ["SavedSeries", "SavedCampaign"]:
-		var row := mm._menu_center.find_child(row_name, true, false)
+		var row := UiProbe.menu_center(mm).find_child(row_name, true, false)
 		assert_object(row).override_failure_message(row_name).is_not_null()
 		var b := row.find_child("Abandon", true, false) as GiltButton
 		assert_object(b).override_failure_message(row_name).is_not_null()
@@ -325,9 +320,7 @@ func test_abandoning_a_saved_series_asks_abandon_series_and_keeps_the_list() -> 
 	var mm := MainMenu.new(SessionOptions.new())
 	_show(mm)
 	mm.pick("saves")
-	var told := []
-	mm.delete_save_requested.connect(func(i: String): told.append(i))
-	var row := mm._menu_center.find_child("SavedSeries", true, false)
+	var row := UiProbe.menu_center(mm).find_child("SavedSeries", true, false)
 	# Act 1: its Abandon
 	(row.find_child("Abandon", true, false) as GiltButton).pressed.emit()
 	# Assert 1: "Abandon series?" with Abandon and Cancel; nothing dropped yet
@@ -340,13 +333,12 @@ func test_abandoning_a_saved_series_asks_abandon_series_and_keeps_the_list() -> 
 	assert_bool(FileAccess.file_exists("%s/%s.json" % [SAVES, id])).is_true()
 	# Act 2: confirm
 	dlg.press("Abandon")
-	await _frames(2)
-	# Assert 2: the save is gone, Saved games stays open with the run only, Main is told
+	await settle(2)
+	# Assert 2: the save is gone, Saved games stays open with the run only
 	assert_bool(FileAccess.file_exists("%s/%s.json" % [SAVES, id])).is_false()
-	assert_str(mm._menu_leaf).is_equal("saves")
-	assert_object(mm._menu_center.find_child("SavedSeries", true, false)).is_null()
-	assert_object(mm._menu_center.find_child("SavedCampaign", true, false)).is_not_null()
-	assert_array(told).is_equal([id])
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("saves")
+	assert_object(UiProbe.menu_center(mm).find_child("SavedSeries", true, false)).is_null()
+	assert_object(UiProbe.menu_center(mm).find_child("SavedCampaign", true, false)).is_not_null()
 
 
 func test_abandoning_the_campaign_run_from_saved_games_confirms_with_abandon() -> void:
@@ -355,7 +347,7 @@ func test_abandoning_the_campaign_run_from_saved_games_confirms_with_abandon() -
 	var mm := MainMenu.new(SessionOptions.new())
 	_show(mm)
 	mm.pick("saves")
-	var row := mm._menu_center.find_child("SavedCampaign", true, false)
+	var row := UiProbe.menu_center(mm).find_child("SavedCampaign", true, false)
 	# Act
 	(row.find_child("Abandon", true, false) as GiltButton).pressed.emit()
 	# Assert

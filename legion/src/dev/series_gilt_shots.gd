@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://src/dev/dev_driver.gd"
 ## Dev-only windowed evidence of the Gilt series flow screens (UI redesign, owner 5 Dec 2026): deck choice,
 ## the pre-series draft, the rewards between games, the next game, the series result, the coin flip and the
 ## game end. Run NOT headless:
@@ -6,17 +6,19 @@ extends SceneTree
 ## `only` (optional): "starter" or "draft" runs one of the two series. Drives real series through the main
 ## scene (src/dev/series_gilt_driver.gd) and writes one PNG per screen and state.
 
-var out_dir := ""
+var _only := ""
 
 
-func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
+func _configure(args: PackedStringArray) -> void:
 	out_dir = args[0] if args.size() > 0 else "user://series_gilt"
+	_only = args[1] if args.size() > 1 else ""
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	root.size = Vector2i(1600, 1000)
+
+
+func _prepare() -> void:
 	SeriesStore.DIR = "user://dev_saves"
 	PlayerProgress.persist = false
-	run.call_deferred(args[1] if args.size() > 1 else "")
+	run.call_deferred(_only)
 
 
 func run(only: String) -> void:

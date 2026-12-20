@@ -23,7 +23,7 @@ func _initialize() -> void:
 	out_dir = args[0] if args.size() > 0 else "user://menus_feedback"
 	only = args[1] if args.size() > 1 and args[1] != "all" else ""
 	if not ("nosteam" in args):
-		SteamBridge.init()
+		SteamBridge.init(true)
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	root.size = Vector2i(1600, 1000)
 	run.call_deferred()
@@ -106,10 +106,10 @@ func _stats() -> void:
 ## deck, Ren online; ten more offline (3 of 14).
 static func design_friends() -> Array:
 	var out: Array = [
-		{"id": 101, "name": "Mira", "state": "hosting", "best_of": 3, "lobby_id": 90001, "avatar": MainMenu.card_art(146)},
-		{"id": 102, "name": "Old Tom", "state": "in_series", "game": 2, "best_of": 5, "avatar": MainMenu.card_art(64)},
-		{"id": 103, "name": "Sable", "state": "deck_building", "avatar": MainMenu.card_art(200)},
-		{"id": 104, "name": "Ren", "state": "online", "avatar": MainMenu.card_art(33)},
+		{"id": 101, "name": "Mira", "state": "hosting", "best_of": 3, "lobby_id": 90001, "avatar": CardArt.texture_for({"id": 146})},
+		{"id": 102, "name": "Old Tom", "state": "in_series", "game": 2, "best_of": 5, "avatar": CardArt.texture_for({"id": 64})},
+		{"id": 103, "name": "Sable", "state": "deck_building", "avatar": CardArt.texture_for({"id": 200})},
+		{"id": 104, "name": "Ren", "state": "online", "avatar": CardArt.texture_for({"id": 33})},
 	]
 	for i in 10:
 		out.append({"id": 200 + i, "name": "Friend %d" % i, "state": "offline"})
@@ -117,13 +117,13 @@ static func design_friends() -> Array:
 
 
 ## A lobby state as NetSession.lobby_state() gives it, for the host (`role` "host") or the guest.
-static func lobby_state(role: String, joined: bool, ready: bool, best_of: int = 3, deck_mode: String = "starter") -> Dictionary:
-	return {"role": role, "in_lobby": true, "best_of": best_of, "deck_mode": deck_mode,
+static func lobby_state(role: String, joined: bool, ready: bool, best_of: int = 3, deck_mode: String = "starter") -> LobbyState:
+	return LobbyState.from_dict({"role": role, "in_lobby": true, "best_of": best_of, "deck_mode": deck_mode,
 		"host_name": "Mira" if role == "guest" else PlayerProfile.display_name(),
 		"guest_name": "Mira" if role == "host" else PlayerProfile.display_name(), "guest_joined": joined,
 		"guest_ready": joined and ready, "can_start": role == "host" and joined and ready, "connected": true,
-		"closed": false, "spectator": false, "host_avatar": MainMenu.card_art(146) if role == "guest" else null,
-		"guest_avatar": MainMenu.card_art(146) if role == "host" else null}
+		"closed": false, "spectator": false, "host_avatar": CardArt.texture_for({"id": 146}) if role == "guest" else null,
+		"guest_avatar": CardArt.texture_for({"id": 146}) if role == "host" else null})
 
 
 ## The Host Game screen's lobby (owner, 6 Dec 2026): the host waiting for a friend, the friend joined, the
@@ -139,7 +139,7 @@ func _lobby_shots() -> void:
 	await _shot("39_host_guest_ready")
 	await _unhover()
 	if not SteamBridge.available():
-		mm.set_lobby({"role": "host", "steam": false})
+		mm.set_lobby(LobbyState.from_dict({"role": "host", "steam": false}))
 		await _shot("33_host_steam_off")
 	# The guest's side: the same screen, read-only, Ready up.
 	await _menu()

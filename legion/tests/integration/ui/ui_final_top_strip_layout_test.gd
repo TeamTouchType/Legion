@@ -83,11 +83,11 @@ func test_wait_notice_clears_the_top_strip_centred_and_docked() -> void:
 	for sz in SIZES:
 		# Arrange
 		var gs := await _screen(sz)
-		var wn := gs.prompt.wait_chip as WaitNotice
+		var wn := gs.notices.wait_chip as WaitNotice
 		# Act
 		wn.show_text("Opponent is responding…", "They may answer with a Trap")
 		await await_idle_frame()
-		var a: Array = gs.prompt.wait_anchors()
+		var a: Array = gs.notices.wait_anchors()
 		var gt := gs.get_global_transform()
 		var s := WaitNotice.DOCK_SCALE
 		var centred := Rect2(gt * (Vector2(a[0]) - wn.size / 2.0), wn.size)

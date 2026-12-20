@@ -6,10 +6,6 @@ extends "res://tests/integration/qa/qa_net_base.gd"
 const MAGIC_CYLINDER := 45
 
 
-func port() -> int:
-	return 24795
-
-
 func test_series_resumes_from_save_with_same_client_and_refuses_other_token() -> void:
 	# Arrange: game 1 ends (host concedes), rewards partly taken, checkpoint saved
 	var m: MatchEngine = await _start()
@@ -29,16 +25,16 @@ func test_series_resumes_from_save_with_same_client_and_refuses_other_token() ->
 	var resumed := SeriesStore.load_series(save_id)
 	assert_object(resumed).is_not_null()
 	await _make_sessions()
-	assert_str(host.host_enet(port(), {"resume": resumed})).is_empty()
+	assert_str(host.host_enet(port, {"resume": resumed})).is_empty()
 	var iroot := Node.new()
 	add_child(iroot)
 	roots.append(iroot)
-	var impostor := NetSession.new()
+	var impostor := NetSessionProbe.new()
 	iroot.add_child(impostor)
 	var imp_errors := []
 	impostor.local_seat.status_changed.connect(func(t): imp_errors.append(t))
 	impostor._token = "deadbeefdeadbeefdeadbeef"
-	assert_str(impostor.join_enet("127.0.0.1", port())).is_empty()
+	assert_str(impostor.join_enet("127.0.0.1", port)).is_empty()
 	# A2 (20 Oct): seat 1 is reserved for its saved player, so the impostor may only watch: a
 	# spectator with the public view, never the seat or its rewards and deck.
 	assert_bool(await _wait(func(): return impostor.is_spectator and not impostor.local_seat.last_view.is_empty())).is_true()
@@ -53,7 +49,7 @@ func test_series_resumes_from_save_with_same_client_and_refuses_other_token() ->
 	iroot.queue_free()
 	await _wait(func(): return false, 20)
 	# Act 2: the original client returns with its persisted token
-	assert_str(client.join_enet("127.0.0.1", port())).is_empty()
+	assert_str(client.join_enet("127.0.0.1", port)).is_empty()
 	assert_bool(await _wait(func(): return host.remote_peer != 0 and cview().get("stage", "") == "rewards", 900)).is_true()
 	assert_str(client._token).is_equal(token)
 	# Assert: score, decks and reward progress continue
@@ -103,7 +99,7 @@ func test_host_claim_awards_current_game_only_then_client_returns_and_series_con
 	assert_str(host_errors[-1]).contains("no game in progress")       # no second claim
 	# The client comes back; series continues normally.
 	client.host_gone = false
-	assert_str(client.join_enet("127.0.0.1", port())).is_empty()
+	assert_str(client.join_enet("127.0.0.1", port)).is_empty()
 	assert_bool(await _wait(func(): return not host.paused and cview().get("stage", "") == "rewards", 900)).is_true()
 	assert_bool(cview()["match"]["pending"].is_empty()).override_failure_message("client sees a live prompt in a finished game").is_true()
 	host.local_seat.send({"t": "reward_finish"})

@@ -15,7 +15,7 @@ func _summaries(ids: Array) -> Array:
 
 
 func test_j28_draft_views_are_full_card_views() -> void:
-	var vs := GameDetails.draft_views(_summaries([FUSION, UNIT, SPELL]))
+	var vs := GamePileList.draft_views(_summaries([FUSION, UNIT, SPELL]))
 	assert_int(vs.size()).is_equal(3)
 	for v in vs:
 		assert_bool(v.has("text_parts")).is_true()
@@ -24,19 +24,19 @@ func test_j28_draft_views_are_full_card_views() -> void:
 
 
 func test_j28_a_fusion_row_names_its_materials() -> void:
-	var v: Dictionary = GameDetails.draft_views(_summaries([FUSION]))[0]
-	var cost := GameDetails.row_cost(v)
+	var v: Dictionary = GamePileList.draft_views(_summaries([FUSION]))[0]
+	var cost := GamePileList.row_cost(v)
 	assert_str(String(cost.get("kind", ""))).is_equal("fusion")
 	assert_str(String(cost.get("text", ""))).is_not_empty()
 
 
 func test_j28_two_copies_stay_two_rows() -> void:
-	var vs := GameDetails.draft_views(_summaries([UNIT, UNIT]))
+	var vs := GamePileList.draft_views(_summaries([UNIT, UNIT]))
 	assert_int(int(vs[0]["uid"])).is_not_equal(int(vs[1]["uid"]))
 
 
 func test_j29_grid_holds_the_drafted_cards() -> void:
-	var vs := GameDetails.draft_views(_summaries([FUSION, UNIT]))
+	var vs := GamePileList.draft_views(_summaries([FUSION, UNIT]))
 	var s: DraftSlots = auto_free(DraftSlots.new().setup(12, vs))
 	add_child(s)
 	await get_tree().process_frame
@@ -50,7 +50,7 @@ func test_j29_grid_holds_the_drafted_cards() -> void:
 
 ## Owner (5 Dec 2026): the card tooltip is gone; a drafted card turns to its rules back on hover instead.
 func test_j29_grid_card_flips_to_its_rules_on_hover() -> void:
-	var vs := GameDetails.draft_views(_summaries([FUSION]))
+	var vs := GamePileList.draft_views(_summaries([FUSION]))
 	var s: DraftSlots = auto_free(DraftSlots.new().setup(12, vs))
 	add_child(s)
 	var w: CardWidget = s.cards[0]

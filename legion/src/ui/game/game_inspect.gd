@@ -52,14 +52,14 @@ func inspect_card(c: Dictionary, from: Rect2 = Rect2()) -> bool:
 	if not CardInspector.is_inspectable(c):
 		return false
 	gs.hover.clear()
-	var parent: Node = browser if _browser_alive() else gs
+	var parent: Node = (browser as Node) if _browser_alive() else (gs as Node)
 	return CardInspector.open(parent, c, Callable(), from) != null
 
 
 ## Opens the browser for one of MY piles ("draw", "spent", "exhaust", "extra"). False when there is
 ## no match, or the zone is not browsable (the opponent's piles are never listed).
 func open_pile(zone: String) -> bool:
-	if gs.mv.is_empty() or not _board_shown() or not zone in GameDetails.PILE_NAMES:
+	if gs.mv.is_empty() or not gs.board_shown() or not zone in GamePileList.PILE_NAMES:
 		return false
 	gs.hover.clear()   # L4: opening a pile never cuts the running effects short
 	CardInspector.close_all()
@@ -73,12 +73,6 @@ func open_pile(zone: String) -> bool:
 	browser = PileBrowser.open_piles(gs, _all_piles(), zone, Callable(), from)
 	Sfx.play("select")
 	return true
-
-
-## True while a game's board is on screen to browse: a game in progress, or the final board after the series (owner,
-## 11 Dec 2026, group M: "read the log/inspect cards/piles").
-func _board_shown() -> bool:
-	return gs.view.get("stage", "") == "game" or gs.reviewing()
 
 
 ## My four piles as the view lists them: zone -> cards.
@@ -120,7 +114,7 @@ func close_all() -> void:
 ## After every new view: an open inspector shows the card's current state or closes when the card is
 ## no longer visible; an open browser lists the pile's current contents (scroll position kept).
 func refresh() -> void:
-	if _browser_alive() and (gs.mv.is_empty() or not _board_shown()):
+	if _browser_alive() and (gs.mv.is_empty() or not gs.board_shown()):
 		close_all()
 		return
 	if _browser_alive():

@@ -6,22 +6,13 @@ extends RefCounted
 ## the usual commands through the screen (GameScreen.send).
 ##
 ## - Full-screen pages (SeriesPage "page", GiltBackdrop("page")): the deck choice and the pre-series draft
-##   (DeckSelectView), the rewards between games (GameRewardPanels; owner ruling: a full page, no longer a
+##   (DeckSelectView, DraftView), the rewards between games (GameRewardPanels; owner ruling: a full page, no longer a
 ##   modal over the field).
 ## - Gilt modals over the dimmed field (SeriesPage "modal"): who goes first in the next game, and the
 ##   series result.
-## - The "View deck" modal (pile_popup), and the network pause veil.
+## - The "View deck" modal (SeriesDeckModal) and the network pause veil (SeriesPauseVeil).
 ## Spectators see the same screens read-only (their progress only; nothing is ever sent).
 
-## Card kinds in list order (CardDB.KIND_ORDER, M8).
-const DECK_SORT := CardDB.KIND_ORDER
-const PAUSE_W := 460.0
-## The pause panel's side padding (px).
-const PAUSE_PAD := 32.0
-## P batch (owner, 18 Nov): width of a narrow waiting plate.
-const WAIT_W := 560.0
-## Hover lift of an offered card (draft, rewards, bonus card).
-const DRAFT_HOVER_SCALE := 1.06
 ## Modal widths: who goes first, the series result, a spectator's wait.
 const FIRST_W := 620.0
 const OVER_W := 660.0
@@ -32,37 +23,21 @@ const OVER_BUTTON_GAP := CampaignEventScreen.BUTTON_GAP
 ## Extra room between the games list and the buttons (the column's 16 px gap plus this: the campaign page's 22-ish).
 const OVER_BUTTON_AIR := 6.0
 ## The series modes whose result offers Try again (#18): back to the Versus Bot page or the online lobby (LAN is vaulted).
-const TRY_AGAIN_MODES := ["bot", "steam"]
+const TRY_AGAIN_MODES := ["bot", "steam", "lan"]
 const SPECTATE_W := 560.0
 ## The next game's waiting plate: its width and its side padding (WaitPlate: 24 px each side).
 const WAIT_PLATE_W := 440.0
 const WAIT_PLATE_PAD := 48.0
-## Series result: the loser's score opacity in the score line.
-const LOSER_SCORE_ALPHA := 0.6
-## The View deck modal's cards at their least (G8, owner 7 Dec 2026: the readable card width of the Add a card
-## reward; the list scrolls).
-const DECK_CARD := Vector2(CardBrowser.READABLE_W, CardBrowser.READABLE_W / GiltCardFace.ASPECT)
-## B30 (owner, 7 Dec 2026, second list): the View deck modal takes almost the whole window, this far in from
-## its edges (x, y); its cards stay at least DECK_CARD wide and as many share a row as the width allows.
-const DECK_MODAL_MARGIN := Vector2(28, 22)
-## Width of the modal's list taken by the frame: GiltModal's panel padding (36 each side), deck_sections' pad
-## (8 each side) and the room kept for the list's scrollbar (DeckSelectView.gilt_scrollbar, 6 px, and air).
-const DECK_MODAL_CHROME := 36.0 * 2.0 + 8.0 * 2.0 + 12.0
-
 var gs: GameScreen
 ## Reward panels of the rewards stage.
 var rewards: GameRewardPanels
-## Deck-select stage renderer (deck tiles, the pre-series draft, the locked-in wait).
+## The deck stage: choosing a deck, and the pre-series draft with its locked-in wait.
 var decks: DeckSelectView
+var draft: DraftView
+## The network pause and the View deck modal.
+var pause: SeriesPauseVeil
+var deck_modal: SeriesDeckModal
 
-## Dim shown while the match is paused.
-var pause_dim: ColorRect
-## Panel with the pause message.
-var pause_panel: GiltPanel
-## Content of the pause panel.
-var pause_box: VBoxContainer
-## When the current network pause began (ms; the "Waiting m:ss" count, #67).
-var _paused_at: int = 0
 ## Full-window dim under the modal look (the finished field stays out of reach; the top strip's
 ## buttons above it still take clicks).
 var overlay_dim: ModalDim
@@ -70,14 +45,9 @@ var overlay_dim: ModalDim
 var overlay: SeriesPage
 ## Where the current stage builds its content: the page's stage layer or the modal's column.
 var overlay_box: Control
-## Host of the View deck modal (visible while it is open) and the modal itself (rebuilt per opening).
-var pile_popup: Control
-var pile_box: Control
 
 ## Hash of the series view last rendered (0 forces a re-render).
 var overlay_sig: int = 0
-## Deck tile id -> full card list open (kept for the deck choice's in-place updates).
-var deck_open: Dictionary = {}
 var _overlay_stage: String = ""
 ## M2: set by refresh() so the next render rebuilds even when only the opponent's draft progress changed.
 var _force_rebuild := false
@@ -97,33 +67,12 @@ func _init(screen: GameScreen) -> void:
 	gs = screen
 	rewards = GameRewardPanels.new(screen)
 	decks = DeckSelectView.new(self)
+	draft = DraftView.new(self)
+	pause = SeriesPauseVeil.new(screen)
+	deck_modal = SeriesDeckModal.new(screen)
 
 
 # ---------------------------------------------------------------- building
-
-## Builds the pause veil (dim + panel); shown while a network match is paused.
-func build_pause() -> void:
-	pause_dim = ColorRect.new()
-	pause_dim.name = "PauseDim"
-	pause_dim.color = Gilt.DIM_SCRIM
-	pause_dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	pause_dim.visible = false
-	# Above the series screens; below the in-game menu so Menu still works while paused.
-	pause_dim.z_index = UiLayers.PAUSE
-	EnterKey.scope(pause_dim)   # owner, 14 Dec 2026 (#21): Enter claims the game once the host may
-	gs.add_child(pause_dim)
-	pause_panel = GiltPanel.new(Vector4(PAUSE_PAD, 28, PAUSE_PAD, 28))
-	GiltPanel.modal_style(pause_panel)
-	pause_panel.name = "PausePanel"
-	pause_panel.custom_minimum_size = Vector2(PAUSE_W, 0)
-	pause_dim.add_child(pause_panel)
-	pause_box = VBoxContainer.new()
-	pause_box.add_theme_constant_override("separation", 14)
-	pause_panel.add_child(pause_box)
-	# #7 (18 Dec 2026): refitted whenever its content settles, not once: a height measured before the text wrapped
-	# must never stay.
-	pause_panel.minimum_size_changed.connect(func(): layout_pause(gs.size.x, gs.size.y))
-
 
 ## Builds the series screen host (dim + page) and the View deck host.
 func build_modals() -> void:
@@ -142,19 +91,13 @@ func build_modals() -> void:
 	overlay.close_pressed.connect(close_results)
 	gs.add_child(overlay)
 	overlay.resized.connect(_on_page_resized)
-	if gs.menu != null:
-		gs.menu.anchor_override = overlay.cog   # Escape on a series page opens under the cog too
+	gs.menu.hang_under(overlay.cog)   # Escape on a series page opens under the cog too
 	overlay_box = overlay.content
-	pile_popup = Control.new()
-	pile_popup.name = "DeckModalHost"
-	pile_popup.visible = false
-	pile_popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pile_popup.z_index = UiLayers.PILE_POPUP
-	gs.add_child(pile_popup)
+	deck_modal.build()
 	# Controls take clicks in tree order, not z order: the pause veil and the top strip's popovers (Chat,
 	# Spectators), built earlier but drawn above the series screens, must also come after them in the
 	# tree, or the page and its dim under them would take their clicks.
-	for late in [pause_dim, gs.chat.panel, gs.spectate.panel]:
+	for late in [pause.dim, gs.chat.panel, gs.spectate.panel]:
 		if late != null and (late as Node).get_parent() == gs:
 			gs.move_child(late, -1)
 
@@ -175,124 +118,16 @@ func _page_stale() -> bool:
 	return overlay.visible and overlay.mode == "page" and overlay.frame_size() != _page_frame and gs.is_inside_tree()
 
 
-## Places the pause veil over the window.
-func layout_pause(w: float, h: float) -> void:
-	pause_dim.position = Vector2.ZERO
-	pause_dim.size = Vector2(w, h)
-	var ps := pause_panel.get_combined_minimum_size()
-	pause_panel.size = Vector2(PAUSE_W, ps.y)
-	pause_panel.position = ((pause_dim.size - pause_panel.size) / 2.0).round()
-
-
 ## The series screen, its dim and the View deck host fill the window.
 func place_modals() -> void:
 	overlay_dim.position = Vector2.ZERO
 	overlay_dim.size = gs.size
-	pile_popup.position = Vector2.ZERO
-	pile_popup.size = gs.size
-	if is_instance_valid(pile_box) and pile_box is GiltModal and pile_box.name == "DeckModal" \
-			and pile_box.find_child("EmptyState", true, false) == null:
-		_fit_deck_modal(pile_box as GiltModal)
-
-
-## The rect the screens are laid out in: the whole window (the series pages cover the field).
-func modal_region() -> Rect2:
-	return Rect2(Vector2.ZERO, gs.size)
-
-
-## Width of the series screen's frame (at least the 1600 px design).
-func modal_width() -> float:
-	return overlay.frame_size().x if overlay != null else gs.size.x
-
-
-## Owner ruling (5 Dec 2026): the deck choice and the rewards are full-screen pages, so the sidebar is never
-## live under a series screen any more (playtest 2 Dec 2026 kept it live under the old modal).
-func sidebar_live() -> bool:
-	return false
+	deck_modal.layout()
 
 
 ## True on the stages shown as a full page (the rest are modals over the field).
 static func is_page_stage(stage: String) -> bool:
 	return stage == "decks" or stage == Series.STAGE_REWARDS
-
-
-# ---------------------------------------------------------------- pause veil
-
-## Pause veil: shown while the network match is paused, with the host's claim button.
-func render_pause() -> void:
-	var net: Dictionary = gs.view.get("net", {})
-	# P batch (owner, 18 Nov): once the series is over nothing can be paused.
-	var paused: bool = not net.is_empty() and net.get("paused", false) and String(gs.view.get("stage", "")) != Series.STAGE_OVER
-	var opening := paused and not pause_dim.visible
-	pause_dim.visible = paused
-	GameUi.clear(pause_box)
-	if not paused:
-		return
-	if opening:
-		_paused_at = Time.get_ticks_msec()
-		if not UIStyle.reduce_motion:
-			pause_panel.modulate.a = 0.0
-			pause_panel.create_tween().tween_property(pause_panel, "modulate:a", 1.0, UIStyle.dur(0.18))
-	# Design review #67: a turning rune ring beside the title and a "Waiting m:ss" count, so the wait reads
-	# as alive; a secondary Leave match offers the way out (the usual leave choices).
-	# #7 (owner, 18 Dec 2026): a player who saved and left, or a host who is gone, is named as gone. Nothing turns or
-	# counts when nobody can come back (`over`).
-	var over := bool(net.get("host_gone", false)) or bool(net.get("suspended", false))
-	var saved := bool(net.get("opponent_saved", false))
-	var hrow := HBoxContainer.new()
-	hrow.add_theme_constant_override("separation", 16)
-	pause_box.add_child(hrow)
-	if not over:
-		var runes := PauseRunes.new()
-		runes.name = "PauseRunes"
-		hrow.add_child(runes)
-	var head := VBoxContainer.new()
-	head.add_theme_constant_override("separation", 4)
-	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hrow.add_child(head)
-	head.add_child(Gilt.eyebrow("NETWORK", 13, Gilt.GOLD, 4.0))
-	head.add_child(Gilt.heading("Host left" if over else "Opponent left" if saved else "Match paused", 26, Gilt.IVORY, 3.0))
-	pause_box.add_child(GiltRule.new(true, true))
-	var msg := Gilt.body(net["message"] if net.get("message", "") != "" else "Waiting for the connection to be restored.", 16, Gilt.PARCH, true)
-	# #7: wrapped at the panel's width from the start. Measured with no width, the text stood one word to a line and the
-	# panel grew to three times the window's height, its button out of reach.
-	msg.custom_minimum_size.x = PAUSE_W - PAUSE_PAD * 2.0
-	msg.size.x = msg.custom_minimum_size.x
-	pause_box.add_child(msg)
-	if net.get("is_host", false) and gs.view.get("stage", "") == "game" and net.get("claim_in", -1) >= 0:
-		var wait: int = net["claim_in"]
-		var claim := GiltButton.new("Claim this game" if wait == 0 else "Claim in %d s" % wait, "primary")
-		claim.name = "ClaimGame"
-		EnterKey.flag(claim)
-		claim.disabled = wait > 0
-		claim.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		claim.custom_minimum_size.x = 300.0
-		claim.pressed.connect(func(): gs.send({"t": "claim_game"}))
-		pause_box.add_child(claim)
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 16)
-	pause_box.add_child(foot)
-	if over:
-		foot.alignment = BoxContainer.ALIGNMENT_CENTER
-	else:
-		var since := Elapsed.new(_paused_at)
-		since.name = "PauseElapsed"
-		since.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		since.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		foot.add_child(since)
-	var can_save := saved and bool(gs.view.get("at_checkpoint", false))
-	var leave := GiltButton.new("Main menu" if over else "Save and leave" if can_save else "Leave match",
-		"primary" if over or can_save else "secondary", "log-out")
-	leave.name = "LeaveMatch"
-	if over:
-		leave.pressed.connect(gs.menu.leave_now)   # nothing left to save or forfeit on this side
-	elif can_save:
-		leave.pressed.connect(gs.menu.save_and_leave)
-	else:
-		leave.pressed.connect(func(): gs.menu.confirm_forfeit(false))
-	foot.add_child(leave)
-	layout_pause(gs.size.x, gs.size.y)
 
 
 ## J15: the series modal's full-window dim. It takes every click (the finished board stays out of reach)
@@ -308,240 +143,6 @@ class ModalDim extends ColorRect:
 		return not (pass_through.is_valid() and bool(pass_through.call(get_global_transform() * point)))
 
 
-## "Waiting m:ss" since the pause began (#67), counting up once a second.
-class Elapsed extends Label:
-	var start_ms := 0
-
-	func _init(from_ms: int) -> void:
-		start_ms = from_ms
-		add_theme_font_override("font", Gilt.label_font(1.0))
-		add_theme_font_size_override("font_size", 15)
-		add_theme_color_override("font_color", Gilt.MUTED)
-		_tick()
-
-	func _process(_d: float) -> void:
-		_tick()
-
-	func _tick() -> void:
-		var s := maxi(0, (Time.get_ticks_msec() - start_ms) / 1000)
-		var t := "Waiting %d:%02d" % [s / 60, s % 60]
-		if t != text:
-			text = t
-
-
-## A small gold ring of marks turning once every PERIOD seconds beside the pause title (#67); still
-## under reduce motion.
-class PauseRunes extends Control:
-	const PERIOD := 3.0
-	const MARKS := 12
-
-	func _init() -> void:
-		custom_minimum_size = Vector2(44, 44)
-		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _process(_d: float) -> void:
-		if not UIStyle.reduce_motion and is_visible_in_tree():
-			queue_redraw()
-
-	func _draw() -> void:
-		var c := size / 2.0
-		var r := minf(size.x, size.y) / 2.0 - 2.0
-		var turn := 0.0 if UIStyle.reduce_motion else fposmod(float(Time.get_ticks_msec()) / 1000.0 / PERIOD, 1.0) * TAU
-		draw_circle(c, r, Color(0.043, 0.035, 0.031, 0.9), true, -1.0, true)
-		draw_arc(c, r, 0.0, TAU, 48, Color(Gilt.GOLD, 0.8), 1.5, true)
-		draw_arc(c, r - 7.0, 0.0, TAU, 48, Color(Gilt.GOLD, 0.2), 1.0, true)
-		for i in MARKS:
-			var a := turn + TAU * float(i) / MARKS
-			var d := Vector2(cos(a), sin(a))
-			var lit := 0.25 + 0.75 * (float(i) / MARKS)
-			draw_line(c + d * (r - 5.5), c + d * (r - 2.0), Color(Gilt.GOLD_L, lit), 1.6, true)
-		GiltDraw.diamond(self, c, 9.0)
-
-
-# ---------------------------------------------------------------- View deck
-
-## Your current deck (between games) in a Gilt modal: one card per copy (O12, owner 7 Dec 2026: as the deck
-## builder, no copy dots, no count), each with its stamps, under the Main deck and Extra deck headers (O25), in
-## the sheet's index order; hover flips a card.
-## In the opening draft: the cards drafted so far, the empty deck's modal before the first (owner, 18 Dec 2026, #4).
-func _show_deck() -> void:
-	var cards: Array = gs.view.get("deck", [])
-	if gs.view.has("draft"):
-		cards = DeckView.run_cards(draft_ids())
-		if cards.is_empty():
-			_host_deck_modal(CampaignMapScreen.empty_deck_modal(), true)
-			return
-	show_deck_list(cards, "Your deck", "Deck · %d" % cards.size())
-
-
-## The ids of the cards drafted so far, one per copy ([] outside a draft): the picks, the basic unit's copies and the
-## bonus card, as the Your draft panel counts them.
-func draft_ids() -> Array:
-	var out := []
-	if gs.view.has("draft"):
-		var counts := DeckSelectView.draft_counts(decks.with_pick(gs.view["draft"]))
-		for id in counts:
-			for i in int(counts[id]):
-				out.append(int(id))
-	return out
-
-
-## Opens the deck modal on `cards` (series card summaries with deck_index / upgrades) in the shared deck layout
-## (DeckView: one tile per copy, plainer copies first, Main deck / Extra deck sections, revealed one by one; design
-## review M13, owner 9 Dec 2026, batch 4), on the View deck host, near the whole window.
-func show_deck_list(cards: Array, title: String, eyebrow: String) -> GiltModal:
-	for c in pile_popup.get_children():
-		c.queue_free()
-	pile_popup.visible = true
-	var m := DeckView.open_modal(pile_popup, cards, title, eyebrow, deck_modal_size(gs.size), _on_card_right())
-	return _host_deck_modal(m)
-
-
-## Shows deck modal `m` on the View deck host, hidden again as it closes; `open_it`: opens it there first.
-func _host_deck_modal(m: GiltModal, open_it: bool = false) -> GiltModal:
-	if open_it:
-		for c in pile_popup.get_children():
-			c.queue_free()
-		pile_popup.visible = true
-		m.open(pile_popup)
-	pile_box = m
-	m.closed.connect(func():
-		if pile_box == m:
-			pile_popup.visible = false)
-	return m
-
-
-## The right-click of a listed card: the match's inspector (none without a screen).
-func _on_card_right() -> Callable:
-	return gs.inspect.inspect_widget if gs != null and gs.inspect != null else Callable()
-
-
-## B30: the View deck modal's panel for a window of `view` px: the whole window but DECK_MODAL_MARGIN at each edge.
-static func deck_modal_size(view: Vector2) -> Vector2:
-	return (view - DECK_MODAL_MARGIN * 2.0).max(DECK_CARD + Vector2(DECK_MODAL_CHROME, 0.0)).floor()
-
-
-## B30: the View deck modal's card for a list `list_w` px wide: as many cards in a row as fit at the readable
-## width (DECK_CARD, FLOW_H_GAP apart), each then widened so the row fills the list (no ragged gap at the right).
-static func deck_modal_card(list_w: float) -> Vector2:
-	var least := DECK_CARD.x
-	var per := maxi(1, int(floorf((list_w + FLOW_H_GAP) / (least + FLOW_H_GAP))))
-	var w := maxf(least, floorf((list_w - FLOW_H_GAP * (per - 1)) / per))
-	return Vector2(w, floorf(w / GiltCardFace.ASPECT))
-
-
-## B30: fits an open View deck modal `m` to the window again (a resize): its panel, then its cards.
-func _fit_deck_modal(m: GiltModal) -> void:
-	var sz := deck_modal_size(gs.size)
-	if m.panel_size.is_equal_approx(sz):
-		return
-	m.panel_size = sz
-	m._place()
-	var card := deck_modal_card(sz.x - DECK_MODAL_CHROME)
-	for w in m.find_children("*", "CardWidget", true, false):
-		GameUi.resize_card(w as CardWidget, card)
-
-
-## O12: deck `cards` (series card summaries) as one entry per copy, {id, card, upgrades, count 1}, in the sheet's
-## index order, a card's plainer copies first (copies with the same stamps side by side).
-static func copy_entries(cards: Array) -> Array:
-	var out: Array = []
-	for g in GameRewardPanels.deck_groups(cards, true):
-		for i in int(g["count"]):
-			out.append({"id": int(g["id"]), "card": g["card"], "upgrades": g["upgrades"], "count": 1})
-	var rank := CardDB.catalogue_rank()
-	out.sort_custom(func(a, b):
-		if a["id"] == b["id"]:
-			return (a["upgrades"] as Array).size() < (b["upgrades"] as Array).size()
-		return int(rank.get(int(a["id"]), 1 << 30)) < int(rank.get(int(b["id"]), 1 << 30)))
-	return out
-
-
-## A scrolling grid of cards with a copy count under stacked ones: `groups` are deck_groups entries
-## (or any {card, count} dictionaries), `view_of` maps an entry to its card view. Hovering flips a card to
-## its rules; right-click inspects it.
-func card_grid(groups: Array, card_sz: Vector2, view_of: Callable) -> Control:
-	var sc := SmoothScroll.new()
-	sc.name = "DeckGrid"
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var flow := HFlowContainer.new()
-	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	flow.add_theme_constant_override("h_separation", FLOW_H_GAP)
-	flow.add_theme_constant_override("v_separation", FLOW_V_GAP)
-	var pad := MarginContainer.new()
-	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
-		pad.add_theme_constant_override(side, 8)
-	pad.add_child(flow)
-	sc.add_child(pad)
-	DeckSelectView.gilt_scrollbar(sc)
-	_fill_flow(flow, groups, card_sz, view_of)
-	return sc
-
-
-## A flow of cards (card_grid's cells) for `groups`.
-func _card_flow(groups: Array, card_sz: Vector2, view_of: Callable, copies_line: bool = true) -> HFlowContainer:
-	var flow := HFlowContainer.new()
-	flow.name = "Cards"
-	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	flow.add_theme_constant_override("h_separation", FLOW_H_GAP)
-	flow.add_theme_constant_override("v_separation", FLOW_V_GAP)
-	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fill_flow(flow, groups, card_sz, view_of, copies_line)
-	return flow
-
-
-## card_grid's cells (DeckView.fill_flow; right-click inspects).
-func _fill_flow(flow: HFlowContainer, groups: Array, card_sz: Vector2, view_of: Callable, copies_line: bool = true) -> void:
-	DeckView.fill_flow(flow, groups, card_sz, view_of, _on_card_right(), copies_line)
-
-
-## P17 / P18 (owner, 6 Dec 2026): a deck's cards under the Main deck / Extra deck headers (DeckView.sections, the
-## shared deck layout; right-click inspects). In a scroll (`scroll`) or a plain column (the locked-in wait);
-## `copies_line` false leaves the copies line out (one entry per copy; O12).
-func deck_sections(groups: Array, card_sz: Vector2, view_of: Callable, is_extra: Callable, scroll: bool = true,
-		copies_line: bool = true) -> Control:
-	return DeckView.sections(groups, card_sz, view_of, is_extra, _on_card_right(), scroll, copies_line)
-
-
-## Gap between the Main deck and Extra deck groups of deck_sections (px).
-const SECTION_GAP := 18
-## card_grid's gaps between cards (px) and the height of the copies line under a card.
-const FLOW_H_GAP := 14
-const FLOW_V_GAP := 12
-const COPIES_H := 10
-const COPIES_GAP := 4
-
-
-## The largest card size (of `aspect`, at most `max_w` wide) at which groups of `sizes` cards (each group
-## its own rows, as deck_sections lays them out: FLOW_H_GAP / FLOW_V_GAP apart, the copies line under each
-## card) fit `area`, with `extra_h` px of group headers taken off the height (P18: the locked-in wait shows
-## the whole deck, as large as the space allows). `copies_line` false: the cards have no copies line under them
-## (one card per copy, O12). G8 (owner, 7 Dec 2026): never under CardBrowser.READABLE_W (the Add a card reward's
-## card, whose rules back stays readable): a deck that does not fit at that size scrolls.
-static func fit_card_size(sizes: Array, area: Vector2, aspect: float, max_w: float, extra_h: float = 0.0,
-		copies_line: bool = true) -> Vector2:
-	var least := CardBrowser.READABLE_W
-	var w := floorf(maxf(max_w, least))
-	var foot := float(COPIES_GAP + COPIES_H) if copies_line else 0.0
-	while w > least:
-		var per_row := maxi(1, int(floorf((area.x + FLOW_H_GAP) / (w + FLOW_H_GAP))))
-		var rows := 0
-		for n in sizes:
-			rows += ceili(float(n) / per_row)
-		var h := rows * (w / aspect + foot) + maxi(0, rows - sizes.size()) * FLOW_V_GAP + extra_h
-		if h <= area.y:
-			break
-		w -= 2.0
-	if w <= least:
-		# The deck scrolls at the readable size: the cards widen to fill each row (no ragged gap at the right).
-		var per := maxi(1, int(floorf((area.x + FLOW_H_GAP) / (least + FLOW_H_GAP))))
-		w = clampf(floorf((area.x - FLOW_H_GAP * (per - 1)) / per), least, maxf(max_w, least))
-	return Vector2(w, floorf(w / aspect))
-
-
 # ---------------------------------------------------------------- render
 
 ## Shows the screen for the current series stage (hidden during a game); re-renders only when the series
@@ -552,7 +153,7 @@ func render() -> void:
 	gs.sidebar.update_scoreboard()   # L26 (also when the game-end hold releases: FxPlayer calls render)
 	if stage != "game" and stage != "" and gs.fx != null and gs.fx.game_end_hold:
 		return   # F03-13: held back until the victory / defeat presentation has played
-	if stage == Series.STAGE_OVER and GameMenu.is_campaign(view):
+	if stage == Series.STAGE_OVER and GameLeave.is_campaign(view):
 		# A campaign room's end is not a series result (owner, 9 Dec 2026, batch 4: the "defeat modal" flashing after
 		# Confirm deck was the finished draft drawn as a 0-0 series, a loss): the screen stays as it is while the run
 		# moves on to its own pages (main.gd _watch_room: the map, the post-game gems, the Victory / Defeat page).
@@ -572,7 +173,7 @@ func render() -> void:
 	# under the pointer and drop their hover.
 	var forced := _force_rebuild
 	_force_rebuild = false
-	if not forced and stage == "decks" and overlay.visible and not gs.is_spectator() and decks != null and decks.update_in_place():
+	if not forced and stage == "decks" and overlay.visible and not gs.is_spectator() and draft.update_in_place():
 		return
 	rewards.park()   # Add a card's list survives the rebuild
 	overlay.clear()
@@ -581,7 +182,7 @@ func render() -> void:
 	if stage == "game" or stage == "":
 		overlay.visible = false
 		overlay_dim.visible = false
-		gs.menu.raise_top_strip(gs.coin_playing())   # K3: the coin flip's full-window dim raises it too
+		gs.menu.raise_top_strip(gs.opening.coin_playing())   # K3: the coin flip's full-window dim raises it too
 		_overlay_stage = ""
 		rewards.mode = ""
 		return
@@ -611,7 +212,11 @@ func render() -> void:
 		_render_spectator(stage)
 	else:
 		match stage:
-			"decks": decks.render()
+			"decks":
+				if draft.owns_stage():
+					draft.render()
+				else:
+					decks.render()
 			"rewards": rewards.render()
 			"first_player": _render_first()
 			"over": _render_over()
@@ -620,6 +225,16 @@ func render() -> void:
 	overlay.place_modal()
 	if stage == Series.STAGE_OVER and not gs.is_spectator():
 		open_post_game()
+
+
+## True while a series screen shows.
+func is_open() -> bool:
+	return overlay.visible
+
+
+## True while anything of the series covers the board: a series screen, the View deck modal or the pause.
+func covers_board() -> bool:
+	return overlay.visible or deck_modal.is_open() or pause.is_open()
 
 
 ## True while the series result shows (and can be closed).
@@ -679,7 +294,7 @@ func _hide_results() -> void:
 	overlay_dim.modulate.a = 1.0
 	_overlay_stage = ""
 	overlay_sig = 0
-	gs.menu.raise_top_strip(gs.coin_playing())
+	gs.menu.raise_top_strip(gs.opening.coin_playing())
 
 
 func _closing_results() -> bool:
@@ -724,7 +339,7 @@ func page_title(stage: String) -> String:
 ## P16 (owner, 6 Dec 2026): the series page's settings cog opens the in-game menu, as Escape does (leave the
 ## series, the lobby, settings, quit).
 func open_menu() -> void:
-	gs.menu.anchor_override = overlay.cog
+	gs.menu.hang_under(overlay.cog)
 	gs.menu.toggle()
 
 
@@ -748,24 +363,9 @@ func _page_tools() -> void:
 		watch.pressed.connect(gs.spectate.toggle_list)
 		overlay.tools.add_child(watch)
 	if show_map_tool():
-		# Owner, 10 Dec 2026: "for both rewards and draft the map button should be in the top right with a map icon next
-		# to appendix" (it was a View map button in the rewards footer): the run's map, read-only (Main's peek).
-		var mp := GiltIconButton.new("map", GameAppendix.PageTool.PX)
-		mp.ringed = true
-		mp.name = "ViewMapTool"
-		mp.tooltip_text = "Map"
-		mp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mp.pressed.connect(func(): gs.view_map_requested.emit())
-		overlay.tools.add_child(mp)
+		_add_tool("map", "ViewMapTool", "Map", gs.view_map_requested.emit)   # the run's map, read-only (Main's peek)
 	if show_deck_tool():
-		# Owner, 10 Dec 2026: View deck is an icon in the top bar beside the appendix (was a footer button).
-		var dk := GiltIconButton.new("layers", GameAppendix.PageTool.PX)
-		dk.ringed = true
-		dk.name = "ViewDeckTool"
-		dk.tooltip_text = "Deck"
-		dk.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		dk.pressed.connect(_show_deck)
-		overlay.tools.add_child(dk)
+		_add_tool("layers", "ViewDeckTool", "Deck", deck_modal.show_own)
 	if gs.appendix != null and gs.appendix.panel != null:
 		var book := GameAppendix.PageTool.new(gs)
 		book.ringed = true
@@ -773,26 +373,37 @@ func _page_tools() -> void:
 		overlay.tools.add_child(book)
 
 
+## An icon of the page's top bar: `icon` in the round container, its name on hover.
+func _add_tool(icon: String, nm: String, tip: String, on_press: Callable) -> void:
+	var b := GiltIconButton.new(icon, GameAppendix.PageTool.PX)
+	b.ringed = true
+	b.name = nm
+	b.tooltip_text = tip
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.pressed.connect(on_press)
+	overlay.tools.add_child(b)
+
+
 ## A campaign page's floor track at the top bar's left (owner, 10 Dec 2026, batch b #24: "the map progress indicator in
-## the top left should stay in the top bar on the draft and rewards screens"), as on the map (CampaignMapScreen.FloorTrack).
+## the top left should stay in the top bar on the draft and rewards screens"), as on the map (RunBar.FloorTrack).
 func _page_track() -> void:
 	var left := overlay.top_bar.left_box
 	var old := left.get_node_or_null("FloorTrack")
 	if old != null:
 		left.remove_child(old)
 		old.queue_free()
-	if not GameMenu.is_campaign(gs.view) or gs.is_spectator():
+	if not GameLeave.is_campaign(gs.view) or gs.is_spectator():
 		return
 	var c: Dictionary = gs.view.get("campaign", {})
 	if int(c.get("floors", 0)) > 0:
-		left.add_child(CampaignMapScreen.FloorTrack.make(int(c["floors"]), int(c.get("floor", 0))))
+		left.add_child(RunBar.FloorTrack.make(int(c["floors"]), int(c.get("floor", 0))))
 
 
 ## True when the page's top bar offers the deck (owner, 10 Dec 2026): a campaign room's rewards (the deck being
 ## changed), in place of the footer's View deck; the opening draft too (owner, 18 Dec 2026, #4: "when drafting the deck
 ## button should remain in that top bar"), so the draft's map button and the map's draft button share one place.
 func show_deck_tool() -> bool:
-	if not GameMenu.is_campaign(gs.view) or gs.is_spectator():
+	if not GameLeave.is_campaign(gs.view) or gs.is_spectator():
 		return false
 	match String(gs.view.get("stage", "")):
 		"decks":
@@ -805,7 +416,7 @@ func show_deck_tool() -> bool:
 ## True when the page's top bar offers the run's map: a campaign's opening draft, or a campaign room's rewards still
 ## being chosen.
 func show_map_tool() -> bool:
-	if not GameMenu.is_campaign(gs.view) or gs.is_spectator():
+	if not GameLeave.is_campaign(gs.view) or gs.is_spectator():
 		return false
 	match String(gs.view.get("stage", "")):
 		"decks":
@@ -816,22 +427,16 @@ func show_map_tool() -> bool:
 	return false
 
 
-## P batch: true while this player's deck is locked in and the deck stage waits for the opponent.
-func deck_waiting() -> bool:
-	var view := gs.view
-	return String(view.get("stage", "")) == "decks" and not gs.is_spectator() and bool((view.get("deck_ready", [false, false]) as Array)[gs.me()])
-
-
 ## J9 / J10 (owner, 22 Oct): drops everything the finished game left in hand: the click-selection and its
 ## action row, a hover lift, an open card inspector or pile browser, the Fusion-method picker and a status
 ## tip. Called when the killing blow's view arrives and again when a series screen opens.
 func clear_board_interactions() -> void:
 	gs.selection.deselect()
-	gs.keyboard.kb_uid = -1
+	gs.keyboard.drop_focus()
 	gs.action_row.clear()
 	gs.hover.clear()
 	gs.inspect.close_all()
-	gs.details.close_method_picker()
+	gs.fusion.close()
 	StatusTip.hide_all()
 
 
@@ -848,14 +453,14 @@ func opponent_ready_tick(seat: int) -> bool:
 	return bool(gs.view.get("next", {}).get("opponent_ready", false))
 
 
-## Signature of what the screen shows: the series view (without the match) and the open deck tile.
+## Signature of what the screen shows: the series view without the match.
 func _view_sig() -> int:
 	var view := gs.view
 	if String(view.get("stage", "")) == "game":
 		return 1
 	var vv := view.duplicate()
 	vv.erase("match")
-	return hash([vv, deck_open])
+	return hash(vv)
 
 
 ## Records the current content as rendered after a change made in place.
@@ -890,62 +495,11 @@ func stage_title(stage: String) -> String:
 
 
 ## Hover lift of an offered card: eases its lift_k to `to`.
-func _lift(cw: CardWidget, to: float) -> void:
+static func lift_card(cw: CardWidget, to: float) -> void:
 	if not is_instance_valid(cw):
 		return
 	var t := UIStyle.restart_tween(cw, "lift_tw")
 	t.tween_property(cw, "lift_k", to, UIStyle.dur(0.12)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-
-
-## The one or two Types most units of a deck share (deck tile tags).
-static func _dominant_types(cards: Array) -> Array:
-	var counts := {}
-	for c in cards:
-		var t: String = c.get("type", "")
-		if t != "" and c.get("atk") != null:
-			counts[t] = counts.get(t, 0) + 1
-	var keys := counts.keys()
-	keys.sort_custom(func(a, b): return counts[a] > counts[b])
-	var out := []
-	for k in keys:
-		if out.is_empty() or (out.size() < 2 and counts[k] * 3 >= counts[keys[0]]):
-			out.append(k)
-	return out
-
-
-## The Race most of a deck's units share ("" when it has no unit with a Race): the deck tile's pennant.
-static func _dominant_race(cards: Array) -> String:
-	var counts := {}
-	for c in cards:
-		var r: String = String(c.get("race", ""))
-		if r != "" and c.get("atk") != null:
-			counts[r] = counts.get(r, 0) + (1 if String(c.get("category", "")) == "basic_unit" else 2)
-	var best := ""
-	for k in counts:
-		if best == "" or int(counts[k]) > int(counts[best]):
-			best = k
-	return best
-
-
-## Up to five showcase cards: Extra Deck cards first, then the strongest units.
-static func _key_cards(main: Array, extra: Array) -> Array:
-	var out := []
-	var seen := {}
-	for c in extra:
-		if out.size() < 2 and not seen.has(c["id"]):
-			seen[c["id"]] = true
-			out.append(c)
-	var units := main.filter(func(c): return c["category"] != "basic_unit" and c.get("atk") != null)
-	units.sort_custom(func(a, b): return int(a["atk"]) + int(a["def"]) > int(b["atk"]) + int(b["def"]))
-	for c in units:
-		if out.size() < 5 and not seen.has(c["id"]):
-			seen[c["id"]] = true
-			out.append(c)
-	for c in main:
-		if out.size() < 5 and not seen.has(c["id"]) and c["category"] != "basic_unit":
-			seen[c["id"]] = true
-			out.append(c)
-	return out
 
 
 # ---------------------------------------------------------------- shared pieces
@@ -971,22 +525,36 @@ func series_panel(orbit: bool, gap: int = 22, scores_shown: bool = true) -> Seri
 	return sp
 
 
-## Places the series panel at the right of a page (design: x 1212 of 1600, y 104, 340 x 848).
+## A page's layout (px, on the 1600 px design): its margin, the side panels' top and widths, and the gap between a panel
+## and the centre.
+const PAGE_EDGE := 48.0
+const PANEL_TOP := 104.0
+const LEFT_W := 330.0
+const RIGHT_W := 340.0
+const PANEL_GAP := 32.0
+
+
+## Places the series panel at the right of a page.
 func place_right(c: Control, frame: Vector2) -> void:
-	c.position = Vector2(frame.x - 48.0 - 340.0, 104.0)
-	c.size = Vector2(340.0, frame.y - 152.0)
+	c.position = Vector2(frame.x - PAGE_EDGE - RIGHT_W, PANEL_TOP)
+	c.size = Vector2(RIGHT_W, frame.y - PANEL_TOP - PAGE_EDGE)
 
 
-## Places a left panel of a page (design: x 48, y 104, 330 x 848).
+## The room left of the series panel on a page with no left panel: its width.
+static func wide_room(frame: Vector2) -> float:
+	return frame.x - PAGE_EDGE - RIGHT_W - PANEL_GAP - PAGE_EDGE
+
+
+## Places a left panel of a page.
 func place_left(c: Control, frame: Vector2) -> void:
-	c.position = Vector2(48.0, 104.0)
-	c.size = Vector2(330.0, frame.y - 152.0)
+	c.position = Vector2(PAGE_EDGE, PANEL_TOP)
+	c.size = Vector2(LEFT_W, frame.y - PANEL_TOP - PAGE_EDGE)
 
 
-## The centre column of a page between the side panels (design: x 410, 770 wide), from `top` down.
-func centre_rect(frame: Vector2, top: float, bottom_pad: float = 48.0) -> Rect2:
-	var l := 48.0 + 330.0 + 32.0
-	var r := frame.x - 48.0 - 340.0 - 32.0
+## The centre column of a page between the side panels, from `top` down.
+func centre_rect(frame: Vector2, top: float, bottom_pad: float = PAGE_EDGE) -> Rect2:
+	var l := PAGE_EDGE + LEFT_W + PANEL_GAP
+	var r := frame.x - PAGE_EDGE - RIGHT_W - PANEL_GAP
 	return Rect2(l, top, r - l, frame.y - top - bottom_pad)
 
 
@@ -1037,6 +605,15 @@ func score_line(gap: int = 14) -> SeriesScoreLine:
 	var scores: Array = view.get("scores", [0, 0])
 	var left := "You" if not gs.is_spectator() else String(names[me])
 	return SeriesScoreLine.new([left, String(names[1 - me])], [int(scores[me]), int(scores[1 - me])], int(view.get("best_of", 3)), gap)
+
+
+## The next game's waiting plate, wrapped at its width from the first frame (its true height at once).
+func _wait_plate(title: String, line: String, chips: Array = []) -> WaitPlate:
+	var wp := WaitPlate.new(title, line, chips)
+	wp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	wp.custom_minimum_size = Vector2(WAIT_PLATE_W, 0)
+	SeriesPage.set_wrap_width(wp, WAIT_PLATE_W - WAIT_PLATE_PAD)
+	return wp
 
 
 ## "GAME 1 · THE ASHEN COURT WINS": the last game's number and winner ("" before any game).
@@ -1100,11 +677,7 @@ func _render_first() -> void:
 		box.add_child(row)
 	if you_ready:
 		var sub := "Waiting for %s to choose who goes first" % opp if not chosen else "Waiting for %s to ready up" % opp
-		var wp := WaitPlate.new("Ready for game %d" % next_no, sub, [])
-		wp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		wp.custom_minimum_size = Vector2(WAIT_PLATE_W, 0)
-		SeriesPage.set_wrap_width(wp, WAIT_PLATE_W - WAIT_PLATE_PAD)   # RW2: its true height from the first frame
-		box.add_child(wp)
+		box.add_child(_wait_plate("Ready for game %d" % next_no, sub))
 	else:
 		var start := GiltButton.new("Ready up", "primary")
 		start.name = "ReadyUp"
@@ -1123,6 +696,15 @@ func _render_first() -> void:
 
 # ---------------------------------------------------------------- series result (modal)
 
+## The seat that won the finished series of `view`: the one that did not forfeit it, else the one with more games won.
+static func winner_of(view: Dictionary) -> int:
+	var forfeit := int(view.get("forfeit_by", -1))
+	if forfeit != -1:
+		return 1 - forfeit
+	var scores: Array = view.get("scores", [0, 0])
+	return 0 if int(scores[0]) > int(scores[1]) else 1
+
+
 ## The series result's head for `view` seen by seat `me`: {"kicker", "title", "you"}. The kicker is always
 ## "SERIES · BEST OF n". The title says who won: "Victory" / "Defeat" for a player against the bot or a remote player
 ## ("you" true), "<Name> wins" for a spectator. After the post-game gem screen
@@ -1130,11 +712,7 @@ func _render_first() -> void:
 ## the title is "" (design reviews 1 and 2, 9 Dec 2026).
 static func result_head(view: Dictionary, me: int, spectator: bool) -> Dictionary:
 	var names: Array = view.get("names", ["", ""])
-	var scores: Array = view.get("scores", [0, 0])
-	var w := 0 if int(scores[0]) > int(scores[1]) else 1
-	var forfeit := int(view.get("forfeit_by", -1))
-	if forfeit != -1:
-		w = 1 - forfeit
+	var w := winner_of(view)
 	var kicker := "SERIES · BEST OF %d" % int(view.get("best_of", 3))
 	if not spectator and SeriesGems.ends_with_gems(view):
 		return {"kicker": kicker, "title": "", "you": true}
@@ -1146,10 +724,8 @@ static func result_head(view: Dictionary, me: int, spectator: bool) -> Dictionar
 func _render_over() -> void:
 	var view := gs.view
 	var names: Array = view["names"]
-	var w := 0 if int(view["scores"][0]) > int(view["scores"][1]) else 1
+	var w := winner_of(view)
 	var forfeit: int = int(view.get("forfeit_by", -1))
-	if forfeit != -1:
-		w = 1 - forfeit
 	var spec := gs.is_spectator()
 	var won: bool = w == gs.me() or spec
 	var box := overlay_box as VBoxContainer
@@ -1234,7 +810,7 @@ func _over_buttons(view: Dictionary, spec: bool) -> VBoxContainer:
 	b.pressed.connect(func(): gs.back_to_menu.emit())
 	row.add_child(b)
 	# A draft series (owner, 9 Dec 2026, batch 4): the drafted deck can be kept as a custom deck.
-	if not spec and String(view.get("deck_mode", "")) == "draft" and not GameMenu.is_campaign(view) \
+	if not spec and String(view.get("deck_mode", "")) == "draft" and not GameLeave.is_campaign(view) \
 			and not (view.get("deck", []) as Array).is_empty():
 		var save := SaveDeckButton.new((view["deck"] as Array).map(func(e): return int(e["id"])), "Draft deck")
 		save.custom_minimum_size.x = maxf(save.custom_minimum_size.x, OVER_BUTTON_W)
@@ -1260,7 +836,7 @@ func _over_buttons(view: Dictionary, spec: bool) -> VBoxContainer:
 
 ## True when the series result of `view` offers Try again (#18): a series against the bot or online, never the campaign.
 static func can_try_again(view: Dictionary) -> bool:
-	return String(view.get("mode", "")) in TRY_AGAIN_MODES and not GameMenu.is_campaign(view)
+	return String(view.get("mode", "")) in TRY_AGAIN_MODES and not GameLeave.is_campaign(view)
 
 
 ## Game history rows of the series result: side padding and height (px).
@@ -1346,11 +922,7 @@ func _render_spectator(stage: String) -> void:
 		var chips := []
 		for p in 2:
 			chips.append({"text": String(names[p]), "done": bool(rdy[p])})
-		var wp := WaitPlate.new("Next game", sub, chips)
-		wp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		wp.custom_minimum_size = Vector2(WAIT_PLATE_W, 0)
-		SeriesPage.set_wrap_width(wp, WAIT_PLATE_W - WAIT_PLATE_PAD)
-		box.add_child(wp)
+		box.add_child(_wait_plate("Next game", sub, chips))
 		return
 	# Decks and rewards: the page with the series panel (each player's progress) and a waiting plate.
 	var frame := overlay.frame_size()
@@ -1383,7 +955,7 @@ func _render_spectator(stage: String) -> void:
 			row.set_status(doing, "loader")
 	var games := sp.add_section("Games")
 	fill_games(games)
-	var c := centre_rect(frame, 104.0)
+	var c := centre_rect(frame, PANEL_TOP)
 	var col := VBoxContainer.new()
 	col.name = "SpectatorWait"
 	col.add_theme_constant_override("separation", 22)

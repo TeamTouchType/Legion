@@ -50,10 +50,9 @@ var client_mastery_game := -1
 static func attach(s: Series, p_mode: String) -> void:
 	if s == null:
 		return
-	if current != null and current.series != null and current.series.stats_observer == current:
-		current.series.stats_observer = null
+	if current != null:
+		release(current.series)
 	if not recorded_mode(p_mode) and not counts_mastery(s, p_mode):
-		current = null
 		return
 	var o := StatsObserver.new()
 	o.series = s
@@ -61,6 +60,19 @@ static func attach(s: Series, p_mode: String) -> void:
 	o.record_stats = recorded_mode(p_mode)
 	s.stats_observer = o
 	current = o
+
+
+## The session that ran `s` is over: nothing of it is kept (series and observer hold each other). `client` stays: it knows
+## which games of a series were recorded, so a guest who leaves and rejoins never counts one twice.
+static func release(s: Series) -> void:
+	if s == null or current == null or current.series != s:
+		return
+	if s.stats_observer == current:
+		s.stats_observer = null
+	if current.engine != null and current.engine.stats_observer == current:
+		current.engine.stats_observer = null
+	current.engine = null
+	current = null
 
 
 ## The modes whose games count in the player's statistics: online (Steam, LAN) and the campaign (owner, 10 Dec 2026).
@@ -207,6 +219,18 @@ static func _multiset(ids: Array) -> Dictionary:
 
 # ------------------------------------------------------------------ network client
 
+## The card ids of the deck in view `v`, those of cards that exist only: the view comes from another player's program. An id
+## of a card since replaced counts (CardDB.current_id).
+static func deck_of(v: Dictionary) -> Array:
+	var out := []
+	if v.get("deck") is Array:
+		for c in v["deck"]:
+			var id = c.get("id") if c is Dictionary else c
+			if (id is int or id is float) and CardDB.has(CardDB.current_id(int(id))):
+				out.append(int(id))
+	return out
+
+
 func _on_view(v: Dictionary) -> void:
 	var tel = v.get("tel_ids", {})
 	var sid := String(tel.get("series", "")) if tel is Dictionary else ""
@@ -219,6 +243,8 @@ func _on_view(v: Dictionary) -> void:
 		started_ms = 0
 		_reset_turns()
 	var you := int(v.get("you", 1)) if (v.get("you") is int or v.get("you") is float) else 1
+	if not you in [0, 1]:
+		return
 	_client_mastery(v)
 	var hist = v.get("history", [])
 	if not (hist is Array) or String(v.get("stage", "")) == "game":
@@ -235,12 +261,7 @@ func _on_view(v: Dictionary) -> void:
 		if g <= client_game:
 			continue
 		client_game = g
-		var deck := []
-		if v.get("deck") is Array:
-			for c in v["deck"]:
-				var cid = c.get("id", -1) if c is Dictionary else c
-				if cid is int or cid is float:
-					deck.append(int(cid))
+		var deck := deck_of(v)
 		if started_ms > 0:
 			_turn_begins(-1)
 		if int(h.get("winner", -1)) == you:

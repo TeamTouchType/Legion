@@ -263,4 +263,4 @@ func test_the_builders_plus_key_is_ignored_while_the_question_shows() -> void:
 	db.show_preview(id)
 	db.ui_add()
 	assert_object(GemShortDialog.find(db)).is_not_null()
-	assert_bool(db._modal_open()).is_true()
+	assert_bool(db.popup_open()).is_true()

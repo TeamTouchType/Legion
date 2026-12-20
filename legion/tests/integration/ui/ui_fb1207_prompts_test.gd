@@ -217,7 +217,7 @@ func _open_trap_window() -> bool:
 	for i in 2:
 		TB.unit(m, me, TB.WATER, i + 4, "def", 0, 10)
 	var atk := TB.unit(m, me, TB.FIRE, 0, "atk", 14)
-	var tr := m._create_instance(MIRROR, o)
+	var tr := TB.instance(m, MIRROR, o)
 	m.cards[tr]["zone"] = "backrow"
 	m.cards[tr]["slot"] = 1
 	m.cards[tr]["ctl"] = o
@@ -245,9 +245,9 @@ func test_o5_o6_f11_trap_prompt_activate_and_skips() -> void:
 	# Assert O5: one Activate, no tooltip on any prompt button. #1 (owner, 16 Dec 2026; was B24's Activate button
 	# above Skip): the Trap's choice tile is its Activate, outside the card well, above the Skips.
 	var buttons: Array = pr.ctx_banner.find_children("*", "Button", true, false)
-	var activate := buttons.filter(func(b): return b is GamePromptBanner.AnswerTile)
+	var activate := buttons.filter(func(b): return b is AnswerTile)
 	assert_int(activate.size()).is_equal(1)
-	assert_bool(pr.mention_box.is_ancestor_of(activate[0])).is_false()
+	assert_bool(pr.strip.mention_box.is_ancestor_of(activate[0])).is_false()
 	assert_float((activate[0] as Control).get_global_rect().end.y).is_less_equal(pr.decline_col.get_global_rect().position.y)
 	for b in buttons:
 		assert_str((b as Button).tooltip_text).override_failure_message((b as Button).text).is_empty()
@@ -256,7 +256,7 @@ func test_o5_o6_f11_trap_prompt_activate_and_skips() -> void:
 	assert_int(declines.size()).is_equal(2)
 	assert_str((declines[0] as Button).text).is_equal(EffectEngine.TRAP_SKIP)
 	assert_str((declines[1] as Button).text).is_equal(EffectEngine.TRAP_PASS_TURN)
-	assert_float((declines[0] as Button).custom_minimum_size.y).is_equal(GamePromptBanner.SKIP_H)
+	assert_float((declines[0] as Button).custom_minimum_size.y).is_equal(PromptButtons.SKIP_H)
 	assert_bool((declines[0] as Button).custom_minimum_size.y > (declines[1] as Button).custom_minimum_size.y).is_true()
 	# Act F11: Esc skips the effect.
 	var pid := int(m.pending["id"])
@@ -297,10 +297,10 @@ func test_o19_o16_pile_choice_sits_in_the_pane_with_a_full_width_confirm() -> vo
 	await await_idle_frame()
 	await await_millis(200)
 	var pr := gs.prompt
-	assert_bool(pr.tray.visible).is_true()
+	assert_bool(pr.well.tray.visible).is_true()
 	# The well is inside the pane, beside the Field (never over a zone).
-	assert_bool(pr.ctx_banner.is_ancestor_of(pr.tray)).is_true()
-	var well := pr.tray.get_global_rect()
+	assert_bool(pr.ctx_banner.is_ancestor_of(pr.well.tray)).is_true()
+	var well := pr.well.tray.get_global_rect()
 	for k in gs.board.slots:
 		assert_bool(well.intersects((gs.board.slots[k]["zone_node"] as Control).get_global_rect())).override_failure_message(k).is_false()
 	# The pane stays above my own plate (long lists scroll inside it).
@@ -309,28 +309,28 @@ func test_o19_o16_pile_choice_sits_in_the_pane_with_a_full_width_confirm() -> vo
 	# O16: the Confirm spans the pane.
 	var confirm := pr.banner_btns.find_child("ConfirmButton", true, false) as Button
 	assert_object(confirm).is_not_null()
-	assert_float(confirm.custom_minimum_size.y).is_equal(GamePromptBanner.CONFIRM_H)
+	assert_float(confirm.custom_minimum_size.y).is_equal(PromptButtons.CONFIRM_H)
 	assert_int(confirm.size_flags_horizontal & Control.SIZE_EXPAND).is_not_zero()
 
 
 func test_o19_declared_card_names_show_as_cards_in_the_well() -> void:
 	var pd := {"kind": "mode", "mine": true, "options": [{"i": 0, "label": "Basic Mage"}, {"i": 1, "label": "Sparky"}]}
-	var dc := GamePromptBanner.declare_cards(pd)
+	var dc := PromptRules.declare_cards(pd)
 	assert_int(dc.size()).is_equal(2)
 	assert_str(String(dc[1]["name"])).is_equal("Sparky")
-	assert_dict(GamePromptBanner.declare_cards({"kind": "mode", "mine": true, "options": [{"i": 0, "label": "Water"}]})).is_empty()
+	assert_dict(PromptRules.declare_cards({"kind": "mode", "mine": true, "options": [{"i": 0, "label": "Water"}]})).is_empty()
 
 
 ## B22 / D3 (owner, 7 Dec 2026, replaces O19's columns): the list is two cards wide, the cards sharing the
 ## pane's width (their edges kept clear for the selection corners), capped by WELL_CARD_MAX and by the height given.
 func test_o19_well_columns_follow_the_pane_width() -> void:
-	var w := GamePromptBanner.well_card_w(264.0)
+	var w := PromptWell.card_w(264.0)
 	assert_float(w).is_greater(80.0)
-	assert_float(2.0 * w + GamePromptBanner.WELL_GAP).is_less_equal(264.0 - 18.0 - 2.0 * GamePromptBanner.WELL_EDGE)
-	assert_float(GamePromptBanner.well_card_w(264.0, INF, 1)).is_greater(180.0)
-	assert_float(GamePromptBanner.well_card_w(2000.0)).is_equal(GamePromptBanner.WELL_CARD_MAX)
-	assert_float(GamePromptBanner.well_card_w(60.0)).is_equal(GamePromptBanner.WELL_CARD_MIN)
-	assert_float(GamePromptBanner.well_card_w(264.0, 200.0) / GiltCardFace.ASPECT).is_less_equal(200.5)
+	assert_float(2.0 * w + PromptWell.GAP).is_less_equal(264.0 - 18.0 - 2.0 * PromptWell.EDGE)
+	assert_float(PromptWell.card_w(264.0, INF, 1)).is_greater(180.0)
+	assert_float(PromptWell.card_w(2000.0)).is_equal(PromptWell.CARD_MAX)
+	assert_float(PromptWell.card_w(60.0)).is_equal(PromptWell.CARD_MIN)
+	assert_float(PromptWell.card_w(264.0, 200.0) / GiltCardFace.ASPECT).is_less_equal(200.5)
 
 
 # ---------------------------------------------------------------- O17 / F5
@@ -343,7 +343,7 @@ func test_o17_docked_wait_notice_fits_the_dock_width() -> void:
 	m.players[1 - m.active]["name"] = "The Ashen Court of the Long Night"
 	host.broadcast()
 	await await_idle_frame()
-	var wn := gs.prompt.wait_chip as WaitNotice
+	var wn := gs.notices.wait_chip as WaitNotice
 	wn.show_text("The Ashen Court of the Long Night is choosing…")
 	wn._appear()
 	wn._settle()
@@ -388,11 +388,11 @@ func test_f8_extra_pile_summon_buttons_are_action_row_boxes() -> void:
 	host.broadcast()
 	await await_idle_frame()
 	# Act
-	gs.details.show_pile("extra")
+	gs.piles.open("extra")
 	for i in 3:
 		await await_idle_frame()
 	# Assert
-	var row := gs.details.pile_row(spirit)
+	var row := gs.piles.row_of(spirit)
 	assert_object(row).is_not_null()
 	var btns := row.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("summon_kind"))
 	assert_array(btns.map(func(b): return (b as Button).text)).contains_exactly(["Summon Attack", "Summon Defense"])

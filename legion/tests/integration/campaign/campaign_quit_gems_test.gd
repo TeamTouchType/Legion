@@ -12,6 +12,10 @@ const GEMS_FILE := "user://test_campaign_quit_gems.cfg"
 var main: Node
 
 
+func after() -> void:
+	PlayerProgress.persist = true   # its default, for the suites after this one
+
+
 func before_test() -> void:
 	SeriesStore.DIR = "user://test_saves_campaign_quit_gems"
 	PlayerProgress.persist = false
@@ -44,7 +48,7 @@ func _on_map(code: String, gems: int) -> CampaignRun:
 	run.deck = [1, 2, 3, 4, 5]
 	run.upgrades = [[], [], [], [], []]
 	run.gems = gems
-	main._show_campaign_map(run)
+	main.campaign_flow.show_map(run)
 	await await_idle_frame()
 	return run
 
@@ -53,7 +57,7 @@ func test_leaving_a_run_for_the_main_menu_banks_its_gems() -> void:
 	# Arrange
 	await _on_map("QUITGEMS", 140)
 	# Act: the map's Main menu
-	main._show_menu()
+	main.show_menu()
 	# Assert
 	assert_bool(main.menu is MainMenu).is_true()
 	assert_int(GemBank.total()).is_equal(140)
@@ -63,12 +67,12 @@ func test_leaving_a_run_for_the_main_menu_banks_its_gems() -> void:
 func test_continuing_a_left_run_and_leaving_again_pays_nothing_twice() -> void:
 	# Arrange: left once (banked), then continued
 	await _on_map("AGAINGEMS", 80)
-	main._show_menu()
+	main.show_menu()
 	var back := CampaignRun.load_saved()
-	main._show_campaign_map(back)
+	main.campaign_flow.show_map(back)
 	await await_idle_frame()
 	# Act: left again without earning more
-	main._show_menu()
+	main.show_menu()
 	# Assert
 	assert_int(GemBank.total()).is_equal(80)
 
@@ -93,7 +97,7 @@ func test_the_main_menus_abandon_pays_the_saved_runs_gems() -> void:
 	run.deck = [1, 2, 3]
 	run.gems = 45
 	run.save()
-	main._show_menu()
+	main.show_menu()
 	# Act
 	(main.menu as MainMenu).abandon_campaign()
 	# Assert

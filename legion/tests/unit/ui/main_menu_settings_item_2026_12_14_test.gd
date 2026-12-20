@@ -50,9 +50,9 @@ func test_settings_opens_the_centred_settings_section_with_credits_and_esc_close
 	# Arrange
 	var mm := _menu()
 	# Act 1: Settings
-	mm.open_settings()
+	mm.pick("settings")
 	# Assert 1: the same section the menu opened, centred over the dimmed menu
-	assert_str(mm._menu_leaf).is_equal("settings")
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("settings")
 	assert_object(mm.find_child("SettingsForm", true, false)).is_not_null()
 	assert_bool(mm._scrim.visible).is_true()
 	assert_str(mm.page).is_equal("")
@@ -60,10 +60,10 @@ func test_settings_opens_the_centred_settings_section_with_credits_and_esc_close
 	var credits := mm.find_child(MenuCog.CREDITS_BUTTON, true, false) as GiltButton
 	assert_object(credits).is_not_null()
 	credits.pressed.emit()
-	assert_str(mm._menu_leaf).is_equal("credits")
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("credits")
 	# Act 3: Esc twice: back to Settings, then the menu clear
 	mm.step_back()
-	assert_str(mm._menu_leaf).is_equal("settings")
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("settings")
 	mm.step_back()
-	assert_str(mm._menu_leaf).is_equal("")
-	assert_int(mm._menu_center.get_child_count()).is_equal(0)
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("")
+	assert_int(UiProbe.menu_center(mm).get_child_count()).is_equal(0)

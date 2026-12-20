@@ -13,6 +13,11 @@ diameter 2 * R / S = 0.84 of the width, centre (CX / S, CY / S) = (0.488, 0.482)
 
 Deterministic: fixed seeds per key, the same input always writes the same pixels.
 """
+
+import sys
+if sys.argv[1:] in (["-h"], ["--help"]):   # help first: nothing runs and no library below is needed
+    print(__doc__)
+    sys.exit(0)
 import os
 import math
 import sys

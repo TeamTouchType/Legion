@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## The card's rules back with ribbon headers (owner, 10 Dec 2026: "slightly redesign the card backs, please follow these
 ## designs", design "A · Ribbon Headers": each title sits on a ribbon that fades out from a solid colour edge).
-## CardRulesBack lays the back out; GiltCardFace.back_plan / draw_rules_back forward to it. The fit itself (every
+## CardRulesBack lays the back out and draws it. The fit itself (every
 ## card fits, short texts grow, long ones fill) stays covered by ui_final_card_text_fit_test.gd.
 
 const BIG := Vector2(240, 360)
@@ -37,7 +37,7 @@ func test_every_section_gets_a_ribbon_in_card_order_with_its_text_under_it() -> 
 	for n in ["Neva the Divine Mother", "Zadus the Disavowed", "Dante", "Energy Capture", "Solomon, the Captain"]:
 		var v := _view(n)
 		var parts: Array = v.get("text_parts", [])
-		var lay: Dictionary = GiltCardFace.back_plan(v, BIG)["lay"]
+		var lay: Dictionary = CardRulesBack.plan(v, BIG)["lay"]
 		var items: Array = lay["items"]
 		var heads := _items(lay, "head")
 		assert_int(heads.size()).override_failure_message(n).is_equal(parts.size())
@@ -110,7 +110,7 @@ func test_every_section_title_in_the_card_database_has_its_own_ribbon() -> void:
 
 
 func test_ribbons_use_the_games_section_icons() -> void:
-	var lay: Dictionary = GiltCardFace.back_plan(_view("Zadus the Disavowed"), BIG)["lay"]
+	var lay: Dictionary = CardRulesBack.plan(_view("Zadus the Disavowed"), BIG)["lay"]
 	var icons := _items(lay, "head").map(func(it): return String(it["icon"]))
 	assert_array(icons).is_equal(["sparkles", "rotate-cw", "infinity", "skull"])
 	for ic in icons:
@@ -122,7 +122,7 @@ func test_ribbon_titles_stay_on_one_line_inside_their_ribbon_at_every_size() -> 
 	for d in CardDB.all():
 		var v := MatchView.def_view(int(d["id"]))
 		for w in WIDTHS:
-			var pl := GiltCardFace.back_plan(v, Vector2(w, w / GiltCardFace.ASPECT))
+			var pl := CardRulesBack.plan(v, Vector2(w, w / GiltCardFace.ASPECT))
 			var box: Rect2 = pl["rect"]
 			for it in _items(pl["lay"], "head"):
 				var f: Font = it["font"]
@@ -140,7 +140,7 @@ func test_ribbon_titles_stay_on_one_line_inside_their_ribbon_at_every_size() -> 
 
 
 func test_the_divider_is_short_and_centred() -> void:
-	var pl := GiltCardFace.back_plan(_view("Neva the Divine Mother"), BIG)
+	var pl := CardRulesBack.plan(_view("Neva the Divine Mother"), BIG)
 	var rule: Dictionary = _items(pl["lay"], "rule")[0]
 	assert_float(float(rule["w"])).is_less((pl["rect"] as Rect2).size.x * 0.5)
 
@@ -148,7 +148,7 @@ func test_the_divider_is_short_and_centred() -> void:
 func test_upgrades_show_as_gilt_ribbons_after_the_rules() -> void:
 	var v := _view("Neva the Divine Mother")
 	v["upgrades"] = [{"key": "empower", "used": false}]
-	var heads := _items(GiltCardFace.back_plan(v, BIG)["lay"], "head")
+	var heads := _items(CardRulesBack.plan(v, BIG)["lay"], "head")
 	var last: Dictionary = heads[heads.size() - 1]
 	assert_str(String(last["title"])).is_equal(CardStamps.name_of("empower"))
 	assert_object(last["edge"]).is_equal(CardRulesBack.RIBBON_UPGRADE[0])
@@ -176,7 +176,7 @@ func test_a_flipped_card_draws_one_ribbon_title_per_section_in_order() -> void:
 	# Top to bottom, each left aligned past the icon.
 	for i in range(1, rows.size()):
 		assert_float((rows[i][3] as Vector2).y).is_greater((rows[i - 1][3] as Vector2).y)
-	var plan := GiltCardFace.back_plan(v, w.card_rect().size)
+	var plan := CardRulesBack.plan(v, w.card_rect().size)
 	for r in rows:
 		assert_float((r[3] as Vector2).x).is_greater((plan["rect"] as Rect2).position.x)
 
@@ -229,7 +229,6 @@ func test_the_details_pane_and_the_card_details_modal_use_ribbon_headers() -> vo
 	var titles := (v["text_parts"] as Array).map(func(p): return String(p["k"]).to_upper())
 	# The match's Card details pane.
 	var pane: CardDetailsPanel = auto_free(CardDetailsPanel.new())
-	pane.gilt = true
 	add_child(pane)
 	pane.show_card(v)
 	await get_tree().process_frame

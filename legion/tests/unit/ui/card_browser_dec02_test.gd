@@ -79,14 +79,6 @@ func test_form_footer_is_the_blossom_and_one_word() -> void:
 	assert_array(p.find_children("*", "Label", true, false)).is_empty()
 
 
-func test_transforms_from_finds_the_card_that_transforms_into_it() -> void:
-	assert_int(CardListScreen.transforms_from(GOD)).is_equal(SOUL)
-	assert_int(CardListScreen.transforms_from(LARVA)).is_equal(SPAWN)
-	assert_int(CardListScreen.transforms_from(SIPHONOPHORE)).is_equal(LARVA)
-	assert_int(CardListScreen.transforms_from(SOUL)).is_equal(-1)
-	assert_int(CardListScreen.transforms_from(SPAWN)).is_equal(-1)
-
-
 ## The details of a form read "Transformed" (never owned or in a deck); its base card's read its owned count.
 func test_form_details_drop_deck_usage() -> void:
 	var s := _list()
@@ -128,12 +120,12 @@ func test_deck_builder_lists_forms_and_plain_browser_stays_collectible_only() ->
 func test_search_text_is_cached_and_matches_agree() -> void:
 	var b := _browser()
 	for d in CardDB.collectible():
-		assert_str(String(b._hay[int(d["id"])])).is_equal(CardBrowser.search_text(d))
+		assert_str(String(b._hay[int(d["id"])])).is_equal(CardQuery.search_text(d))
 	var d0: Dictionary = CardDB.collectible()[0]
 	var word := String(d0["name"]).to_lower().split(" ", false)[0]
-	assert_bool(CardBrowser.matches(d0, word.to_upper(), [], [], [], [])).is_true()
-	assert_bool(CardBrowser.words_match(CardBrowser.search_text(d0), PackedStringArray([word]))).is_true()
-	assert_bool(CardBrowser.words_match(CardBrowser.search_text(d0), PackedStringArray([word, "zzzz-none"]))).is_false()
+	assert_bool(CardQuery.matches(d0, word.to_upper(), [], [], [], [])).is_true()
+	assert_bool(CardQuery.words_match(CardQuery.search_text(d0), PackedStringArray([word]))).is_true()
+	assert_bool(CardQuery.words_match(CardQuery.search_text(d0), PackedStringArray([word, "zzzz-none"]))).is_false()
 
 
 func test_filtered_cells_are_parked_not_hidden_and_never_redrawn() -> void:
@@ -168,10 +160,10 @@ func test_grid_lays_shown_cells_in_centred_columns_and_parks_the_rest() -> void:
 	b.set_query("dragon")
 	await _settle()
 	var w := b.grid.size.x
-	var cols := CardBrowser.grid_columns(w)
+	var cols := b.columns()
 	var ids := b.visible_ids()
 	assert_int(ids.size()).is_greater(cols)   # more than one row
-	var inset := CardBrowser.grid_inset(w)
+	var inset := floorf((w - cols * CardBrowser.CELL_W) / 2.0)
 	for i in ids.size():
 		var c := b.cell(int(ids[i]))
 		assert_vector(c.position).is_equal(Vector2(inset + (i % cols) * CardBrowser.CELL_W, floorf(float(i) / cols) * c.size.y))
@@ -191,7 +183,7 @@ func test_short_single_row_is_centred() -> void:
 	b.set_query(String(d0["name"]))
 	await _settle()
 	var ids := b.visible_ids()
-	assert_int(ids.size()).is_less(CardBrowser.grid_columns(b.grid.size.x))
+	assert_int(ids.size()).is_less(b.columns())
 	var first := b.cell(int(ids[0]))
 	var used := ids.size() * CardBrowser.CELL_W
 	assert_float(first.position.x).is_equal(floorf((b.grid.size.x - used) / 2.0))

@@ -67,12 +67,12 @@ func test_type_button_text_is_readable_in_every_state() -> void:
 	for t in UIStyle.TYPE_COLORS.keys():
 		if t == "":
 			continue
-		var b: Button = auto_free(GamePromptBanner.type_button(t))
+		var b: Button = auto_free(PromptButtons.type_button(t))
 		for state in ["normal", "hover", "pressed"]:
 			var fill: Color = (b.get_theme_stylebox(state) as StyleBoxFlat).bg_color
 			var key := "font_color" if state == "normal" else "font_%s_color" % state
 			var txt: Color = b.get_theme_color(key)
-			assert_float(GamePromptBanner._contrast(fill, txt)).is_greater(4.0)
+			assert_float(PromptButtons.contrast(fill, txt)).is_greater(4.0)
 
 
 ## F03 (2026-10-17): every Type icon sits in a square box centred on its button's vertical middle,
@@ -81,14 +81,14 @@ func test_type_icon_is_centred_in_a_fixed_square_box() -> void:
 	for t in UIStyle.TYPE_COLORS.keys() + ["No type"]:
 		for px in [13, 15, 18]:
 			for h in [32.0, 38.0, 52.0]:
-				var b: Button = auto_free(GamePromptBanner.type_button(t if t != "" else "No type", px))
+				var b: Button = auto_free(PromptButtons.type_button(t if t != "" else "No type", px))
 				add_child(b)
 				b.size = Vector2(170, h)
 				await await_idle_frame()
 				var icon: Control = b.get_children().filter(func(c): return c is TypeIcons.TypeBadge)[0]
 				var r := icon.get_rect()
 				assert_float(r.size.x).is_equal_approx(r.size.y, 0.01)
-				assert_float(r.size.y).is_less_equal(GamePromptBanner.TYPE_ICON_MAX)
+				assert_float(r.size.y).is_less_equal(PromptButtons.TYPE_ICON_MAX)
 				# Centred on the button's real middle (a Gilt tile never shrinks below its label's height).
 				assert_float(r.get_center().y).is_equal_approx(b.size.y / 2.0, 0.5)
 				assert_float(r.end.x).is_less_equal(42.0)   # inside the left content margin
@@ -100,12 +100,12 @@ func test_type_icon_is_centred_in_a_fixed_square_box() -> void:
 ## its own button fill (disc or rim), and the Type buttons of one choice share one width.
 func test_type_icons_are_pips_that_contrast_with_their_button_and_widths_are_even() -> void:
 	for t in UIStyle.TYPE_COLORS.keys():
-		var b: Button = auto_free(GamePromptBanner.type_button(t if t != "" else "No type"))
+		var b: Button = auto_free(PromptButtons.type_button(t if t != "" else "No type"))
 		var icon: TypeIcons.TypeBadge = b.get_children().filter(func(c): return c is TypeIcons.TypeBadge)[0]
 		assert_bool(icon.pip).override_failure_message("%s icon is not a pip" % t).is_true()
 		var fill: Color = (b.get_theme_stylebox("normal") as StyleBoxFlat).bg_color
 		# The pip's edge (dark disc or ivory rim) stands out from the fill by at least 3:1 (WCAG 1.4.11).
-		var edge := maxf(GamePromptBanner._contrast(fill, TypeIcons.PIP_BACKING), GamePromptBanner._contrast(fill, TypeIcons.OUTLINE))
+		var edge := maxf(PromptButtons.contrast(fill, TypeIcons.PIP_BACKING), PromptButtons.contrast(fill, TypeIcons.OUTLINE))
 		assert_float(edge).override_failure_message("%s pip edge %.2f:1" % [t, edge]).is_greater(3.0)
 	var r := await _screen_with_type_choice(102)
 	var gs: GameScreen = r[0]
@@ -118,8 +118,8 @@ func test_type_icons_are_pips_that_contrast_with_their_button_and_widths_are_eve
 
 func test_non_type_mode_choice_is_not_type_styled() -> void:
 	var pd := {"kind": "mode", "options": [{"label": "10 Burn"}, {"label": "Water"}]}
-	assert_bool(GamePromptBanner.is_type_choice(pd)).is_false()
-	assert_bool(GamePromptBanner.is_type_choice({"kind": "mode", "options": [{"label": "Fire"}, {"label": "Water"}]})).is_true()
+	assert_bool(PromptRules.is_type_choice(pd)).is_false()
+	assert_bool(PromptRules.is_type_choice({"kind": "mode", "options": [{"label": "Fire"}, {"label": "Water"}]})).is_true()
 
 
 func test_banner_is_clear_of_board_zones_and_plates() -> void:

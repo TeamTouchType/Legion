@@ -62,7 +62,7 @@ func test_reward_reveal_outranks_the_modal_open_cue() -> void:
 
 
 func test_reward_pick_is_a_coalesced_ui_sound() -> void:
-	var b: Button = auto_free(UIStyle.primary_button("Remove card"))
+	var b: GiltButton = auto_free(GiltButton.new("Remove card", "primary"))
 	b.set_meta(Sfx.BUTTON_META, "reward_pick")
 	assert_str(Sfx.button_sound(b)).is_equal("reward_pick")
 	assert_bool(Sfx.UI_PRIORITY.has("reward_pick")).is_true()
@@ -88,43 +88,6 @@ func test_deck_tile_hover_warms_its_line_without_moving_its_content() -> void:
 	await await_idle_frame()
 	assert_bool(t._info.get_rect().is_equal_approx(before)).is_true()
 	assert_float(t._hover).is_equal(1.0)
-
-
-func test_choice_tile_lift_is_zero_at_rest() -> void:
-	var t: ChoiceTile = auto_free(ChoiceTile.new("Add a card", "Pick a type", UIStyle.GOOD, "add"))
-	assert_float(t.lift_px()).is_equal(0.0)
-	t._lift = 1.0
-	assert_float(t.lift_px()).is_equal(ChoiceTile.LIFT_PX)
-
-
-func test_choice_tile_caption_is_muted() -> void:
-	var t: ChoiceTile = auto_free(ChoiceTile.new("Add a card", "Pick a type", UIStyle.GOOD, "add"))
-	var labels := t.find_children("*", "Label", true, false)
-	var cap: Label = labels[labels.size() - 1]
-	assert_bool(cap.get_theme_color("font_color").is_equal_approx(UIStyle.MUTED)).is_true()
-
-
-# ---------------------------------------------------------------- rewards reveal (#63)
-
-func test_pick_pips_pop_in_and_settle() -> void:
-	var p: PickPips = auto_free(PickPips.new())
-	p.left = 3
-	p.total = 3
-	add_child(p)
-	p.pop_in(0.0, 0.0)
-	assert_bool(p.popping()).is_true()
-	await await_millis(int((UIStyle.motion("panel_in") + 0.15) * 1000.0))
-	assert_bool(p.popping()).is_false()
-
-
-func test_pick_pips_are_static_under_reduce_motion() -> void:
-	UIStyle.reduce_motion = true
-	var p: PickPips = auto_free(PickPips.new())
-	p.left = 2
-	p.total = 2
-	add_child(p)
-	p.pop_in()
-	assert_bool(p.popping()).is_false()
 
 
 # ---------------------------------------------------------------- statistics (#95)

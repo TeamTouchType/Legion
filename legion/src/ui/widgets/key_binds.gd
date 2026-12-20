@@ -16,7 +16,7 @@ extends RefCounted
 ##   accept (live_keys). When that leaves no way to cancel, Escape still leaves the field.
 ## - Keys only: no mouse button can be bound (left and right are reserved), nor a key the game uses (RESERVED).
 ##
-## Saved in the UI settings file (section SECTION) as CursorSkin's setting is; a test file in automated runs.
+## Saved in the settings file (UserSettings, section SECTION).
 
 const CANCEL := &"cancel"
 const ACCEPT := &"accept"
@@ -36,7 +36,6 @@ const RESERVED: Array[int] = [KEY_TAB, KEY_BACKTAB, KEY_UP, KEY_DOWN, KEY_LEFT, 
 const EDIT_KEYS: Array[int] = [KEY_ENTER, KEY_BACKSPACE, KEY_DELETE, KEY_INSERT, KEY_HOME, KEY_END]
 
 const SECTION := "keys"
-const TEST_SETTINGS_PATH := "user://test_ui_keys.cfg"
 
 ## What `check` says of a key: it can be bound; the slot has it already; the game uses it; it is the other action's only
 ## key (an action never ends with none).
@@ -182,11 +181,9 @@ static func other_of(action: StringName) -> StringName:
 
 # ---------------------------------------------------------------- the setting
 
-## Where the bindings are saved: the UI settings file, or a test file in automated runs.
+## Where the bindings are saved.
 static func settings_path() -> String:
-	if settings_path_override != "":
-		return settings_path_override
-	return TEST_SETTINGS_PATH if DeckStore.PATH == DeckStore.TEST_PATH else UIStyle.SETTINGS_PATH
+	return settings_path_override if settings_path_override != "" else UserSettings.PATH
 
 
 ## Reads the bindings once (later calls are no-ops) and puts them in Godot's actions.
@@ -194,10 +191,8 @@ static func load_settings() -> void:
 	if _loaded:
 		return
 	_loaded = true
-	_keys = DEFAULTS.duplicate(true)
-	var cf := ConfigFile.new()
-	if cf.load(settings_path()) == Error.OK:
-		_keys = cleaned({CANCEL: cf.get_value(SECTION, String(CANCEL), []), ACCEPT: cf.get_value(SECTION, String(ACCEPT), [])})
+	var cf := UserSettings.read(settings_path())
+	_keys = cleaned({CANCEL: cf.get_value(SECTION, String(CANCEL), []), ACCEPT: cf.get_value(SECTION, String(ACCEPT), [])})
 	sync_actions()
 
 
@@ -224,11 +219,10 @@ static func cleaned(raw: Dictionary) -> Dictionary:
 
 
 static func _save() -> void:
-	var cf := ConfigFile.new()
-	cf.load(settings_path())   # keep the other settings
+	var values := {}
 	for a in ACTIONS:
-		cf.set_value(SECTION, String(a), _keys[a])
-	cf.save(settings_path())
+		values[String(a)] = _keys[a]
+	UserSettings.store(SECTION, values, settings_path())
 	sync_actions()
 
 

@@ -1,19 +1,15 @@
 class_name DeckCompositionCharts
 extends Control
-## The gap above and below the inline block's rule (inline_block).
-const INLINE_GAP := 12
-## A deck's composition as four small bar charts (owner feedback 7 Dec 2026, DL2; replaces the 6 Dec
-## DeckStats chips): COST (copies per AP cost, with the average AP cost at the right of its caption), TYPES,
-## RACES and CATEGORIES (copies per Type, race and card category the deck holds; a Basic unit counts as a
-## Unit). B5 (7 Dec 2026): every chart, COST too, has a bar only for what the deck holds (cheapest first). Every chart is drawn the same way: a caption, a thin gold baseline, one bar per entry
-## (the tallest in the gold gradient, the others bronze) with its copies above it, and the x-axis legend under
-## it: the cost number, or the entry's icon from CardIcons (type glyph, race glyph, category icon). Types and
-## races run most common first, categories in catalogue order, costs cheapest first; entries the deck lacks are
-## left out.
+## A deck's composition as four small bar charts: COST (copies per AP cost, with the average AP cost at the right of its
+## caption), TYPES, RACES and CATEGORIES (copies per Type, race and card category; a Basic unit counts as a Unit). Every
+## chart has a bar only for what the deck holds and is drawn the same way: a caption, a thin gold baseline, one bar per
+## entry (the tallest in the gold gradient, the others bronze) with its copies above it, and the x-axis legend under it:
+## the cost number, or the entry's icon (CardIcons). Types and races run most common first, categories in catalogue
+## order, costs cheapest first.
 ##
 ## Reusable (deck list, deck builder, the final draft screen): sized by its parent. The charts sit in one
 ## column below 300 px of width, two columns below 640 px, four in a row from there; the minimum height
-## follows. A change of cards grows / shrinks the bars from what they showed (no motion under Reduce motion).
+## follows. A change of cards grows / shrinks the bars from what they showed (no motion under Reduced motion).
 ## Hovering a bar lights it and names it. Pure display: set_cards() reads DeckFacts.
 
 const CHARTS := ["cost", "type", "race", "category"]
@@ -40,10 +36,10 @@ const MIN_SLOTS := 5
 const ICON := 18.0
 ## Seconds the bars take to reach new values.
 const GROW := 0.26
+## The gap above and below the inline block's rule (inline_block).
+const INLINE_GAP := 12
 
-## Copies per AP cost bucket [0, 1, 2, 3, 4+] (DeckFacts.curve; kept for callers, not drawn).
-var curve: Array = [0, 0, 0, 0, 0]
-## Copies per AP cost the deck has, cheapest first: [[cost, copies], ...] (B5: what the COST chart draws).
+## Copies per AP cost the deck has, cheapest first: [[cost, copies], ...].
 var costs: Array = []
 ## The average AP cost (0 when the deck has no AP card).
 var avg := 0.0
@@ -77,21 +73,20 @@ func _init() -> void:
 ## Shows the composition of `ids` (card ids, one per copy).
 func set_cards(ids: Array) -> void:
 	_from = _shown_fractions()
-	curve = DeckFacts.curve(ids)
-	costs = DeckFacts.cost_counts(ids)
-	avg = DeckFacts.avg_cost(ids)
-	types = DeckFacts.type_counts(ids)
-	races = DeckFacts.race_counts(ids)
-	categories = DeckFacts.category_counts(ids)
+	var c := DeckFacts.composition(ids)
+	costs = c["cost"]
+	avg = c["avg"]
+	types = c["type"]
+	races = c["race"]
+	categories = c["category"]
 	_to = _fractions()
-	if _tw != null and _tw.is_valid():
-		_tw.kill()
 	if UIStyle.reduce_motion or not is_inside_tree() or _from == _to:
+		if _tw != null:
+			_tw.kill()
 		_anim = 1.0
 	else:
 		_anim = 0.0
-		_tw = create_tween()
-		_tw.tween_method(_set_anim, 0.0, 1.0, GROW).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_tw = UIStyle.ease_to(self, _tw, _set_anim, 0.0, 1.0, GROW, Tween.TRANS_CUBIC, Tween.EASE_OUT)
 	_laid_w = -1.0
 	_relayout()
 	queue_redraw()
@@ -269,8 +264,7 @@ func _draw_chart(kind: String, r: Rect2) -> void:
 				cols = [cols[0].lightened(0.2), cols[1].lightened(0.2), cols[2].lightened(0.15)]
 			if best or hot:
 				GiltDraw.shadow(self, br, Color(0.95, 0.78, 0.45, 0.22 if hot else 0.14), 8.0, 0.0, 1.0)
-			draw_polygon(PackedVector2Array([br.position, Vector2(br.end.x, br.position.y), br.end, Vector2(br.position.x, br.end.y)]),
-				PackedColorArray([cols[0], cols[0], cols[2], cols[2]]))
+			GiltDraw.wash_down(self, br, cols[0], cols[2])
 			# A bright cap line on the top edge, and a thin outline.
 			draw_line(br.position + Vector2(0.5, 0.5), Vector2(br.end.x - 0.5, br.position.y + 0.5), Color(1, 0.93, 0.75, 0.55 if best else 0.25), 1.0)
 			GiltDraw.box(self, br, Color.TRANSPARENT, Color(0.831, 0.686, 0.416, 0.3), 1.0)
@@ -313,9 +307,8 @@ func _icon(kind: String, key: String) -> Texture2D:
 			return CardIcons.category(key)
 
 
-## The charts inline in a panel's content (owner, 9 Dec 2026, batch 4: "instead of it being a popup it should appear
-## inline with the content of the panel"): a VBoxContainer named `node_name` holding `charts` and a Gilt rule under
-## them, set above the panel's cards so the cards flow on below; hidden until the chart button shows it.
+## The charts inline in a panel's content: a VBoxContainer named `node_name` holding `charts` and a Gilt rule under them,
+## set above the panel's cards so the cards flow on below; hidden until the chart button shows it.
 static func inline_block(charts: DeckCompositionCharts, node_name: String = "StatsOverlay") -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.name = node_name

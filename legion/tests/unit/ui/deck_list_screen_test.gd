@@ -179,8 +179,9 @@ func test_panel_boxes_and_composition() -> void:
 	var st := s.panel.stats()
 	assert_object(st).is_not_null()
 	assert_bool(st.is_visible_in_tree()).is_true()
-	assert_array(st.curve).is_equal(DeckFacts.curve([1, 1, 2]))
-	var avg := DeckFacts.avg_cost([1, 1, 2])
+	var want := DeckFacts.composition([1, 1, 2])
+	assert_array(st.costs).is_equal(want["cost"])
+	var avg: float = want["avg"]
 	assert_str(st.avg_text()).is_equal("%.1f" % avg if avg > 0.0 else "–")
 	s.panel.show_deck(s.selected, {"w": 2, "l": 1}, false)
 	assert_array(s.panel.box_captions()).is_equal(["Main", "Extra", "Record"])

@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## Owner feedback of 6 Dec 2026, the collection area (design/ui-feedback-2026-12-06.md):
 ##   D1  the grid's footer is the "3 owned" / "2 in deck" text alone (no diamonds);
 ##   D5 / D8  cells grow to fill the width they are given (the Collection five per row; a paged grid
@@ -19,74 +19,20 @@ func after_test() -> void:
 	CardInspector.close_all()
 
 
-func _host(sz: Vector2) -> Control:
-	var host: Control = auto_free(Control.new())
-	host.size = sz
-	add_child(host)
-	return host
-
-
-func _settle(n: int = 4) -> void:
-	for i in n:
-		await get_tree().process_frame
-
-
-## A paged browser (the deck builder's grid) filling a host of `sz`.
-func _paged(sz: Vector2) -> CardBrowser:
-	var b := CardBrowser.new(false, CardBrowser.FOOT_H)
-	b.paged_rows = 2
-	b.pips_mode = "deck"
-	b.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_host(sz).add_child(b)
-	return b
-
-
 # ---------------------------------------------------------------- pure sizing
 
 func test_fit_card_size_fills_the_columns_at_the_card_aspect() -> void:
-	var cs := CardBrowser.fit_card_size(Vector2(1520, 0), 5, 0, 50.0)
+	var cs := CardGrid.fit_card_size(1520.0, 5)
 	assert_float(cs.x).is_equal(floorf(1520.0 / 5.0) - CardBrowser.CELL_PAD * 2)
 	assert_float(cs.y).is_equal(roundf(cs.x / GiltCardFace.ASPECT))
 
 
-func test_fit_card_size_with_rows_also_fits_the_height() -> void:
-	# Wide and short: the two rows bound the card.
-	var cs := CardBrowser.fit_card_size(Vector2(2000, 700), 4, 2, 50.0)
-	assert_float(cs.y).is_less_equal(700.0 / 2.0 - 50.0 + 1.0)
-	assert_float(cs.x).is_less(2000.0 / 4.0 - 20.0)
-	# Narrow and tall: the columns bound it.
-	var cs2 := CardBrowser.fit_card_size(Vector2(800, 2000), 4, 2, 50.0)
-	assert_float(cs2.x).is_equal(floorf(800.0 / 4.0) - 20.0)
-
-
-# ---------------------------------------------------------------- D8: 8 a page at any width
-
-func test_paged_grid_shows_eight_cards_that_grow_with_the_width() -> void:
-	var sizes := []
-	for w in [900.0, 1240.0]:
-		var b := _paged(Vector2(w, 1400))
-		await _settle()
-		assert_int(b.columns()).is_equal(CardBrowser.PAGE_COLS)
-		assert_int(b.grid.page_size()).is_equal(8)
-		var grid_r := b.grid.get_global_rect()
-		var on_page := 0
-		for id in b.visible_ids():
-			var r := b.cell_widget(int(id)).get_global_rect()
-			if grid_r.encloses(r):
-				on_page += 1
-		assert_int(on_page).is_equal(8)
-		var cs := b.card_size()
-		assert_float(absf(cs.x / cs.y - GiltCardFace.ASPECT)).is_less(0.01)
-		# The four columns span the width (cells CELL_PAD round each card).
-		assert_float((cs.x + CardBrowser.CELL_PAD * 2) * 4).is_between(w - 4.0, w)
-		sizes.append(cs.x)
-	assert_float(sizes[1]).is_greater(sizes[0])
-
+# ---------------------------------------------------------------- the deck builder's grid
 
 func test_deck_builder_grid_shows_four_across_scrolling_and_no_selection_glow() -> void:
 	var db := DeckBuilder.new()
-	_host(Vector2(1600, 1000)).add_child(db)
-	await _settle()
+	host_control(Vector2(1600, 1000)).add_child(db)
+	await settle()
 	var b := db.browser
 	# Owner, 8 Dec 2026: four cards to a row in one scrolling list (it was pages of 4 x 2).
 	var ids := b.visible_ids()
@@ -120,8 +66,8 @@ func test_a_pick_list_keeps_its_selection_glow() -> void:
 
 func test_card_face_items_span_the_card() -> void:
 	var s := CardListScreen.new()
-	_host(Vector2(1600, 1000)).add_child(s)
-	await _settle()
+	host_control(Vector2(1600, 1000)).add_child(s)
+	await settle()
 	var w := s.browser.cell_widget(int(s.browser.visible_ids()[0]))
 	var own := w.get_children(false)
 	var internal := w.get_children(true).filter(func(c): return c is Control and not own.has(c))
@@ -133,15 +79,15 @@ func test_card_face_items_span_the_card() -> void:
 func test_a_half_scrolled_top_row_is_still_drawn() -> void:
 	# Scroll the top row half out of the view (slowly or at once: the result is the same).
 	var s := CardListScreen.new()
-	_host(Vector2(1600, 1000)).add_child(s)
-	await _settle()
+	host_control(Vector2(1600, 1000)).add_child(s)
+	await settle()
 	var b := s.browser
 	var id := int(b.visible_ids()[0])
 	var w := b.cell_widget(id)
 	var area := b.scroll.get_global_rect()
 	for y in [int(w.size.y * 0.25), int(w.size.y * 0.5), int(w.size.y * 0.9)]:
 		b.scroll.scroll_vertical = y
-		await _settle(2)
+		await settle(2)
 		var card := w.get_global_rect()
 		assert_float(card.position.y).is_less(area.position.y)   # its top has left the view
 		assert_bool(card.intersects(area)).is_true()             # its lower part has not
@@ -152,7 +98,7 @@ func test_a_half_scrolled_top_row_is_still_drawn() -> void:
 				assert_bool((c as Control).get_global_rect().intersects(area)).is_true()
 	# Bottom edge: the first row below the view's foot is partly in view, its items too.
 	b.scroll.scroll_vertical = 0
-	await _settle(2)
+	await settle(2)
 	for vid in b.visible_ids():
 		var r := b.cell_widget(int(vid)).get_global_rect()
 		if r.position.y < area.end.y and r.end.y > area.end.y:
@@ -164,7 +110,7 @@ func test_a_half_scrolled_top_row_is_still_drawn() -> void:
 # ---------------------------------------------------------------- C4 / C5: the Card Details card
 
 func _details() -> CardInspector:
-	return CardInspector.open(_host(Vector2(1600, 1000)), MatchView.def_view(SPAWN), Callable(), Rect2(), {"owned": true})
+	return CardInspector.open(host_control(Vector2(1600, 1000)), MatchView.def_view(SPAWN), Callable(), Rect2(), {"owned": true})
 
 
 func test_details_card_does_not_flip_on_hover() -> void:
@@ -199,8 +145,8 @@ func test_details_have_no_view_art_button_and_the_image_opens_the_art() -> void:
 
 func test_deck_builder_details_keep_add_to_deck_alone_in_the_footer() -> void:
 	var db := DeckBuilder.new()
-	_host(Vector2(1600, 1000)).add_child(db)
-	await _settle()
+	host_control(Vector2(1600, 1000)).add_child(db)
+	await settle()
 	var ins := db.inspect_card(SPAWN)
 	assert_object(ins.add_button()).is_not_null()
 	# No View Art button (C5). Owner, 9 Dec 2026: a chain card (Spawn) also has Transformations at the right.
@@ -215,13 +161,13 @@ func test_deck_builder_details_keep_add_to_deck_alone_in_the_footer() -> void:
 func test_filtering_to_a_few_cards_keeps_the_card_size() -> void:
 	# Arrange
 	var s := CardListScreen.new()
-	_host(Vector2(1600, 1000)).add_child(s)
-	await _settle()
+	host_control(Vector2(1600, 1000)).add_child(s)
+	await settle()
 	var before := s.browser.card_size()
 	# Act
 	s.browser.set_filter("type", ["Fire"])
 	s.browser.set_filter("race", ["Dragon"])
-	await _settle(6)
+	await settle(6)
 	# Assert
 	assert_int(s.browser.visible_count()).is_less(5)
 	assert_bool(s.browser.scroll.get_v_scroll_bar().visible).is_false()

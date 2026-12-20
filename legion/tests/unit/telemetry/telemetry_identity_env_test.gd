@@ -9,7 +9,7 @@ var saved_settings: String
 
 
 func before_test() -> void:
-	_wipe(ROOT)
+	TestFiles.wipe_dir(ROOT)
 	saved_dir = Telemetry.DIR
 	saved_settings = Telemetry.SETTINGS_PATH
 	Telemetry.DIR = ROOT.path_join("svc")
@@ -19,18 +19,7 @@ func before_test() -> void:
 func after_test() -> void:
 	Telemetry.DIR = saved_dir
 	Telemetry.SETTINGS_PATH = saved_settings
-	_wipe(ROOT)
-
-
-func _wipe(path: String) -> void:
-	var da := DirAccess.open(path)
-	if da == null:
-		return
-	for d in da.get_directories():
-		_wipe(path.path_join(d))
-	for f in da.get_files():
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
+	TestFiles.wipe_dir(ROOT)
 
 
 # ------------------------------------------------------------------ environment label
@@ -51,6 +40,11 @@ func test_rewritten_open_record_keeps_its_first_environment() -> void:
 	var body = JSON.parse_string(String(it["body"]))
 	assert_str(String(body["meta"]["env"])).is_equal("playtest")
 	assert_int(int(body["v"])).is_equal(2)
+
+
+func test_the_build_label_is_the_projects_version() -> void:
+	var version := String(ProjectSettings.get_setting("application/config/version"))
+	assert_str(TelemetryConfig.resolve().build_label().trim_suffix("-editor")).is_equal(version)
 
 
 # ------------------------------------------------------------------ identity

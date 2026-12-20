@@ -18,6 +18,11 @@ Usage (from the repo root; the first run downloads the ~900 MB model into ~/.u2n
         python -I tools/cutout_characters.py 37 13 [--out DIR] [--trim]
 Arguments are card ids (art from legion/assets/art/cards/<id>.webp) or image paths.
 """
+
+import sys
+if sys.argv[1:] in (["-h"], ["--help"]):   # help first: nothing runs and no library below is needed
+    print(__doc__)
+    sys.exit(0)
 import argparse
 import os
 import sys

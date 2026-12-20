@@ -48,10 +48,10 @@ func _on_node_added(n: Node) -> void:
 func _keep_off_pointer(w: Window) -> void:
 	if not is_instance_valid(w) or not w.is_inside_tree():
 		return
-	var owner := w.get_parent()        # the Control whose tooltip it is; its viewport embeds the window
-	if owner == null:
+	var tip_owner := w.get_parent()        # the Control whose tooltip it is; its viewport embeds the window
+	if tip_owner == null:
 		return
-	var vp: Viewport = owner.get_viewport()
+	var vp: Viewport = tip_owner.get_viewport()
 	if vp == null:
 		return
 	var p := pointer if pointer.x >= 0.0 else vp.get_mouse_position()

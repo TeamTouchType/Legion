@@ -7,6 +7,9 @@ extends Node
 ## network_ok is false for DNS / connect / TLS failures and timeouts (status 0). Never blocks:
 ## the request runs on Godot's HTTP client and the callback fires on a later frame.
 
+## The largest answer taken (a document is at most 1 MB). A larger one counts as a failed request.
+const MAX_ANSWER := 8 << 20
+
 ## Requests still running (the developer tool waits for 0 before quitting).
 var in_flight: int = 0
 
@@ -15,6 +18,7 @@ func send(req: Dictionary, cb: Callable) -> void:
 	var h := HTTPRequest.new()
 	h.timeout = float(req.get("timeout_s", 15))
 	h.use_threads = false
+	h.body_size_limit = MAX_ANSWER
 	add_child(h)
 	in_flight += 1
 	h.request_completed.connect(func(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray):

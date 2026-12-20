@@ -20,7 +20,7 @@ var saved_custom_override: String
 
 
 func before_test() -> void:
-	_wipe(ROOT)
+	TestFiles.wipe_dir(ROOT)
 	DirAccess.make_dir_recursive_absolute(ROOT)
 	saved_decks_path = DeckStore.PATH
 	saved_profile_override = PlayerProfile.path_override
@@ -45,18 +45,7 @@ func after_test() -> void:
 	CardCollection.reset_cache()
 	PlayerProfile.reset_cache()
 	GemBank.reset_cache()
-	_wipe(ROOT)
-
-
-func _wipe(path: String) -> void:
-	var da := DirAccess.open(path)
-	if da == null:
-		return
-	for d in da.get_directories():
-		_wipe(path.path_join(d))
-	for f in da.get_files():
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
+	TestFiles.wipe_dir(ROOT)
 
 
 func _cp() -> CloudProfile:

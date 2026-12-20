@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## M5 (owner feedback 2026-11-09): "When curse is applied to a unit with a buff the animation ordering
 ## is weird" -> "Curse first, then buffs fade." The rules emit the Curse application, then one
 ## "status_expire" per cleared Buff, then the Curse's own expiry when its stack is spent; FxPlayer plays
@@ -17,13 +17,6 @@ func _batch(m: MatchEngine, viewer: int, since: int) -> Array:
 
 func _since(m: MatchEngine) -> int:
 	return int(m.log_entries[-1]["seq"])
-
-
-func _screen() -> GameScreen:
-	var gs: GameScreen = auto_free(GameScreen.new())
-	gs.size = Vector2(1600, 1000)
-	add_child(gs)
-	return gs
 
 
 func _kinds(evs: Array) -> Array:
@@ -74,7 +67,7 @@ func test_core_emits_cleanse_then_each_cleared_debuff_then_the_spent_cleanse() -
 func test_curse_plays_first_and_the_buffs_fade_after_its_badge_lands() -> void:
 	# Arrange
 	var evs: Array = _ward_batch({"eternal": 1, "retain": 1}, "curse")[0]
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	# Act
 	gs.fx.play(evs, {})
@@ -98,7 +91,7 @@ func test_curse_plays_first_and_the_buffs_fade_after_its_badge_lands() -> void:
 
 func test_cleanse_clearing_debuffs_uses_the_same_order() -> void:
 	var evs: Array = _ward_batch({"poison": 2, "burn": 1}, "cleanse")[0]
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	gs.fx.play(evs, {})
 	var looks := _plan(gs.fx.last_plan, ["status:", "status_expire"])
@@ -111,7 +104,7 @@ func test_reduce_motion_keeps_the_order_with_short_beats() -> void:
 	# Arrange
 	UIStyle.reduce_motion = true
 	var evs: Array = _ward_batch({"eternal": 1, "retain": 1}, "curse")[0]
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	# Act
 	gs.fx.play(evs, {})

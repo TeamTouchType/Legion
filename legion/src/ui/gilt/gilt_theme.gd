@@ -51,7 +51,7 @@ static func apply(th: Theme) -> Theme:
 		th.set_icon("arrow", "OptionButton", arrow)
 	# LineEdit: the Gilt field.
 	for st in ["normal", "focus", "read_only"]:
-		var sb := _box(Color(0.043, 0.035, 0.031, 0.7), Gilt.LINE if st != "focus" else Color(Gilt.GOLD_HI, 0.8), 3, 14, 8)
+		var sb := _box(Gilt.INK_SOFT, Gilt.LINE if st != "focus" else Color(Gilt.GOLD_HI, 0.8), 3, 14, 8)
 		th.set_stylebox(st, "LineEdit", sb)
 	th.set_font("font", "LineEdit", Gilt.body_font())
 	th.set_font_size("font_size", "LineEdit", 16)

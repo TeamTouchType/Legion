@@ -33,7 +33,7 @@ func before_test() -> void:
 	gs = auto_free(GameScreen.new())
 	gs.size = Vector2(1600, 1000)
 	add_child(gs)
-	GameScreen._coin_shown[String(host.series.view_for(a).get("save_id", "local"))] = true
+	GameOpening.coin_shown[String(host.series.view_for(a).get("save_id", "local"))] = true
 	await gs.attach(host.seats[a])
 	await await_idle_frame()
 

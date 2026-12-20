@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## H1 WP-3 (design review #17-#21, D4 / D6): the player plate with the Vial of Life and the topaz AP
 ## gems. The F2 frame's rim per state (idle bronze, active gold, low-HP ember), the one-sound-per-AP-
 ## change rule, the HP hold the effects use (Divine Serpents, the killing blow) and the "+N AP" anchor.
@@ -77,7 +77,6 @@ func test_reduce_motion_active_plate_is_lit_and_still() -> void:
 	var pl := _plate()
 	pl.update_from(_pv(60), true, true, "", "")
 	assert_bool(pl.is_processing()).is_false()
-	assert_float(pl.frame.sweep).is_less(0.0)
 	assert_float(pl.frame.glow.a).is_greater(0.0)
 
 
@@ -147,12 +146,6 @@ func test_ap_floater_anchor_sits_right_of_the_gems() -> void:
 
 # ---------------------------------------------------------------- the killing blow (FxPlayer)
 
-func _screen() -> GameScreen:
-	var gs: GameScreen = auto_free(GameScreen.new())
-	gs.size = Vector2(1600, 1000)
-	add_child(gs)
-	return gs
-
 
 func _lethal_effect_batch() -> Array:
 	return [{"k": "hp", "p": 1, "d": -12}, {"k": "game_over", "winner": 0}]
@@ -165,7 +158,7 @@ func _lethal_direct_batch() -> Array:
 
 
 func test_killing_blow_holds_the_losers_vial_until_skipped() -> void:
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var pl: PlayerPlate = gs.plate_of(1)
 	pl.hp_bar.set_hp(0, true)   # the board already shows the result
@@ -178,7 +171,7 @@ func test_killing_blow_holds_the_losers_vial_until_skipped() -> void:
 
 
 func test_killing_blow_shatters_the_vial_when_it_lands() -> void:
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var pl: PlayerPlate = gs.plate_of(1)
 	pl.hp_bar.set_hp(0, true)

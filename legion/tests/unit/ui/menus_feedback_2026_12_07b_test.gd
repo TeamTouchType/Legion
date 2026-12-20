@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## Owner feedback of 7 Dec 2026, second list, on the menus (design/ui-feedback-2026-12-07b.md): B9 the Play
 ## screen banners unfurl on hover (the rod holds still, the cloth lengthens, the tint brightens), B10 the
 ## Gilt line button's label rests at the old hover colour and goes almost white on hover, B11 larger click
@@ -35,17 +35,9 @@ func after_test() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))
 
 
-func _host() -> Control:
-	var host := Control.new()
-	host.size = Vector2(1600, 1000)
-	add_child(host)
-	auto_free(host)
-	return host
-
-
 func _menu() -> MainMenu:
 	var mm := MainMenu.new(SessionOptions.new())
-	_host().add_child(mm)
+	host_control().add_child(mm)
 	return mm
 
 
@@ -83,7 +75,7 @@ func test_banners_at_rest_are_brighter_than_before() -> void:
 
 
 func test_b9_hovering_eases_the_unfurl_in_the_tree() -> void:
-	var host := _host()
+	var host := host_control()
 	var b := GiltBanner.new("Steam", "Online", null, "globe", "Host or join.", "", Gilt.GOLD)
 	host.add_child(b)
 	b.set_hot(true)
@@ -102,12 +94,12 @@ func test_b10_line_button_label_rests_at_the_old_hover_colour_and_goes_almost_wh
 	var hot := GiltButton.line_label_color(1.0)
 	assert_float(hot.get_luminance()).is_greater(0.95)
 	assert_float(minf(hot.r, minf(hot.g, hot.b))).is_greater(0.9)
-	var host := _host()
+	var host := host_control()
 	var b := GiltButton.new("Continue series", "primary")
 	host.add_child(b)
 	await get_tree().process_frame
 	assert_bool(b._label_color().is_equal_approx(GiltButton.REST_LABEL)).is_true()
-	b._set_hover(true)
+	b.light(true)
 	await get_tree().create_timer(GiltButton.HOVER_IN + 0.15).timeout
 	assert_bool(b._label_color().is_equal_approx(GiltButton.HOVER_LABEL)).is_true()
 
@@ -115,7 +107,7 @@ func test_b10_line_button_label_rests_at_the_old_hover_colour_and_goes_almost_wh
 # ---------------------------------------------------------------- B11
 
 func test_b11_top_bar_back_crumb_takes_clicks_from_the_bars_full_height() -> void:
-	var host := _host()
+	var host := host_control()
 	var bar := GiltTopBar.new("Main menu", "", true)
 	host.add_child(bar)
 	bar.size = Vector2(1600, GiltTopBar.H)
@@ -145,7 +137,7 @@ func test_b11_the_cog_looks_the_same_and_takes_a_larger_area() -> void:
 
 
 func test_b11_the_cog_is_hovered_from_its_larger_area() -> void:
-	var host := _host()
+	var host := host_control()
 	var bar := GiltTopBar.new("Main menu", "", true)
 	host.add_child(bar)
 	bar.size = Vector2(1600, GiltTopBar.H)
@@ -160,11 +152,11 @@ func test_b11_the_cog_is_hovered_from_its_larger_area() -> void:
 	get_viewport().push_input(e, true)
 	await get_tree().process_frame
 	assert_object(get_viewport().gui_get_hovered_control()).is_same(cog)
-	assert_bool(cog.lit()).is_true()
+	assert_bool(cog.is_lit()).is_true()
 
 
 func test_b11_collection_tabs_take_the_bars_height_and_half_the_gap() -> void:
-	var host := _host()
+	var host := host_control()
 	var bar := CollectionUi.frame(host, CollectionUi.TAB_DECKS)
 	bar.size = Vector2(1600, GiltTopBar.H)
 	await get_tree().process_frame
@@ -190,10 +182,10 @@ func test_b11_the_menu_pages_crumb_takes_a_larger_area() -> void:
 # ---------------------------------------------------------------- B12
 
 func test_b12_identity_foot_is_a_bit_bigger() -> void:
-	assert_int(MainMenu.IDENTITY_PX).is_greater(13)
-	var box: VBoxContainer = auto_free(MainMenu.identity_block())
+	assert_int(MenuIdentity.PX).is_greater(13)
+	var box: VBoxContainer = auto_free(MenuIdentity.foot())
 	for c in box.get_children():
-		assert_int((c as Label).get_theme_font_size("font_size")).is_equal(MainMenu.IDENTITY_PX)
+		assert_int((c as Label).get_theme_font_size("font_size")).is_equal(MenuIdentity.PX)
 
 
 func test_b12_main_menu_foot_last_line_sits_at_the_foot_position() -> void:
@@ -213,22 +205,21 @@ func test_b13_menu_item_wash_grows_from_the_left_edge_and_shrinks_back() -> void
 	for i in 4:
 		await get_tree().process_frame   # past the menu's first heavy frames
 	var mi: MenuItem = mm.menu_items()[0]
-	assert_bool(mi.grow_wash).is_true()
 	assert_float(mi.wash_width_k()).is_equal(0.0)
 	mi.mouse_entered.emit()
 	await get_tree().process_frame
 	var early := mi.wash_width_k()
 	assert_float(early).is_greater(0.0)
 	assert_float(early).is_less(0.6)
-	await get_tree().create_timer(GiltNavItem.WASH_GROW * 0.5).timeout
+	await get_tree().create_timer(MenuItem.WASH_GROW * 0.5).timeout
 	var mid := mi.wash_width_k()
 	assert_float(mid).is_greater(early)
-	await get_tree().create_timer(GiltNavItem.WASH_GROW * 0.5 + 0.1).timeout
+	await get_tree().create_timer(MenuItem.WASH_GROW * 0.5 + 0.1).timeout
 	assert_float(mi.wash_width_k()).is_equal_approx(1.0, 0.001)
 	mi.mouse_exited.emit()
 	await get_tree().process_frame
 	assert_float(mi.wash_width_k()).is_less(1.0)
-	await get_tree().create_timer(GiltNavItem.WASH_GROW + 0.1).timeout
+	await get_tree().create_timer(MenuItem.WASH_GROW + 0.1).timeout
 	assert_float(mi.wash_width_k()).is_equal(0.0)
 
 
@@ -243,9 +234,8 @@ func test_b13_reduce_motion_shows_the_full_wash_at_once() -> void:
 	assert_float(mi.wash_width_k()).is_equal(0.0)
 
 
-func test_b13_other_nav_items_keep_their_full_width_fade() -> void:
-	var n: GiltNavItem = auto_free(GiltNavItem.new("Settings"))
-	assert_bool(n.grow_wash).is_false()
+func test_b13_the_shown_item_wears_the_full_wash() -> void:
+	var n: MenuItem = auto_free(MenuItem.new("Settings"))
 	n.active = true
 	assert_float(n.wash_width_k()).is_equal(1.0)
 

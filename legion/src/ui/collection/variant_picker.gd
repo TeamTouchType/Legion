@@ -130,9 +130,11 @@ func is_open() -> bool:
 	return not _done and not _closing and not is_queued_for_deletion()
 
 
-## The option the arrow keys are on.
-func focused_index() -> int:
-	return _focus
+## Esc closes the picker before anything under it sees the key (a search field still holding the keyboard would keep it).
+func _input(e: InputEvent) -> void:
+	if is_open() and KeyBinds.is_cancel(e):
+		get_viewport().set_input_as_handled()
+		close()
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
@@ -212,7 +214,7 @@ class Option extends VBoxContainer:
 		chip = OwnershipUi.FinishChip.new(p_key, 16.0)
 		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		head.add_child(chip)
-		name_label = Gilt.heading(OwnershipUi.variant_name(p_key), 16, Gilt.IVORY, 2.0)
+		name_label = Gilt.heading(String(FinishLook.NAMES.get(p_key, "Common")), 16, Gilt.IVORY, 2.0)
 		name_label.name = "VariantName"
 		head.add_child(name_label)
 		count_label = Gilt.body(VariantPicker.count_text(owned, free), 14, Gilt.MUTED)

@@ -205,7 +205,7 @@ func test_saving_refreshes_the_top_bar_profile() -> void:
 func test_lobby_you_seat_shows_the_chosen_name_and_icon() -> void:
 	var icon: String = _unlock(3)[2]
 	PlayerProfile.save("Mira", icon)
-	var seat: GiltSeat = auto_free(MainMenu._you_seat("Host"))
+	var seat: GiltSeat = auto_free(GiltSeat.yours("Host"))
 	assert_str(seat.title).is_equal("Mira")
 	assert_object(seat.avatar.texture).is_equal(PlayerProfile.icon_texture(icon))
 

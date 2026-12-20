@@ -19,16 +19,12 @@ extends SceneTree
 ## `--drawcalls` (J31) lists, per idle screen, the canvas items whose subtree issues the most draw
 ## calls: each is hidden at the RenderingServer level for a few frames (no layout change) and the drop
 ## in RENDER_TOTAL_DRAW_CALLS_IN_FRAME is its subtree's share.
-## `--zone-mesh-off` (J31 follow-up) draws the empty zones live, one draw call per primitive, as before
-## ZoneMesh: the same build measured before and after.
 ## `--budget` (J31 follow-up) fails the run (exit code 1, "PERF BUDGET FAIL") when an idle screen issues
-## more draw calls than DRAW_CALL_BUDGET. Before the empty zones were merged (ZoneMesh) the duel issued
-## ~4040; after, ~1300. The budgets leave ~30-50% headroom over the 22 Oct numbers.
+## more draw calls than DRAW_CALL_BUDGET. An idle duel issues about 415 (19 Dec 2026).
 ## "--perf-shots" only makes main.gd use the dev save folders (no real saves are touched).
 
 const WARM := 90
-## Draw calls per frame allowed on each idle screen with `--budget` (22 Oct, 1600x1000: decks 1832,
-## duel_idle ~1300, rewards ~2160, draft 1686; before ZoneMesh: 4182 / 4040 / ~4900 / 4034).
+## Draw calls per frame allowed on each idle screen with `--budget` (1600x1000).
 const DRAW_CALL_BUDGET := {"menu": 400, "decks": 2500, "duel_idle": 2000, "rewards": 3000, "draft": 2400}
 var _budget_failed := false
 const SAMPLE := 400
@@ -53,8 +49,6 @@ var _phase := [0.0, 0.0, 0.0]
 func _initialize() -> void:
 	rng.seed = 7
 	attribute = "--attribute" in OS.get_cmdline_user_args()
-	if "--zone-mesh-off" in OS.get_cmdline_user_args():
-		ZoneMesh.enabled = false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--off="):
 			_off = a.split("=", true, 1)[1].split(",")
@@ -222,10 +216,10 @@ func _report(label: String, s: Dictionary) -> void:
 		avg += f
 	avg /= maxf(n, 1)
 	var k := maxf(s["n"], 1)
-	print("PERF %-10s frames=%d avg=%.2fms (%.0f fps) p95=%.2fms process=%.2fms render_cpu=%.2fms gpu=%.2fms draw_calls=%.0f nodes=%d split scr=%.2f rnd=%.2f oth=%.2f zone_meshes=%d" % [
+	print("PERF %-10s frames=%d avg=%.2fms (%.0f fps) p95=%.2fms process=%.2fms render_cpu=%.2fms gpu=%.2fms draw_calls=%.0f nodes=%d split scr=%.2f rnd=%.2f oth=%.2f" % [
 		label, n, avg, 1000.0 / maxf(avg, 0.001), dt[int(n * 0.95)], s["proc"] / k, s["rcpu"] / k,
 		s["gpu"] / k, s["draws"] / k, Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
-		s["scr"] / k, s["rnd"] / k, s["oth"] / k, ZoneMesh.builds])
+		s["scr"] / k, s["rnd"] / k, s["oth"] / k])
 	if "--budget" in OS.get_cmdline_user_args() and DRAW_CALL_BUDGET.has(label):
 		var dc: float = s["draws"] / k
 		var lim: int = DRAW_CALL_BUDGET[label]

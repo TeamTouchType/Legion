@@ -6,8 +6,8 @@ extends RefCounted
 const CARDS_PATH := "res://data/cards.json"
 
 const BUFFS := ["retain", "eternal", "pierce", "cleanse", "medic", "infiltrate", "nimble"]
-## Owner, 10 Dec 2026 (b) #9: Reveal is not a status (nothing can interact with it). A Revealed set card is simply face
-## up (GameCore.reveal_card / is_revealed); it is in no status list, badge, count or appendix.
+## Reveal is not a status: a Revealed set card is simply face up (GameCore.reveal_card / is_revealed); it is in no
+## status list, badge, count or appendix.
 const DEBUFFS := ["burn", "paralyse", "curse", "poison", "blind", "debilitate"]
 const STATUS_ORDER := ["retain", "eternal", "pierce", "cleanse", "medic", "infiltrate", "nimble",
 	"burn", "paralyse", "curse", "poison", "blind", "debilitate"]
@@ -22,12 +22,11 @@ const RACES := ["Mage", "Dragon", "Warrior", "Beast", "Monster", "God"]
 ## The owner's status sheet (rules/sources/RLDB Master - status.csv), imported verbatim by tools/import_cards.py.
 const STATUS_PATH := "res://data/status_source.json"
 
-## 2026-12-09 (owner: "make sure the in game status descriptions match what we have in that csv exactly"): every
-## status's description as the player reads it, keyed by internal status key: exactly the sheet's `description`
+## Every status's description as the player reads it, keyed by internal status key: exactly the sheet's `description`
 ## (no "Name:" prefix, no added notes). Read from STATUS_PATH, so a new status sheet needs no code change.
 static var STATUS_HELP: Dictionary = _status_table("source_text")
-## The status names the player reads, by internal status key. 2026-12-09: Eternal is called Shield; its internal key
-## stays "eternal" (saved games, the network protocol, the badge art and sound keys).
+## The status names the player reads, by internal status key. Shield's internal key is "eternal" (saved games, the
+## network protocol, the badge art and sound keys).
 static var STATUS_NAMES: Dictionary = _status_table("name")
 
 
@@ -46,7 +45,10 @@ static func status_name(key: String) -> String:
 	return String(STATUS_NAMES.get(key, key.capitalize()))
 
 static var _defs: Dictionary = {}
-static var _notes: Array = []
+## Every definition in source order (all), sorted once.
+static var _all_sorted: Array = []
+## Card id -> position in catalogue order (catalogue_rank), built once.
+static var _rank: Dictionary = {}
 
 
 ## Loads definitions once. Safe to call repeatedly.
@@ -55,6 +57,7 @@ static func ensure_loaded() -> void:
 		return
 	var text := FileAccess.get_file_as_string(CARDS_PATH)
 	var data: Dictionary = JSON.parse_string(text)
+	var defs := {}
 	for c in data["cards"]:
 		c["id"] = int(c["id"])
 		if c["cost"] != null:
@@ -63,8 +66,10 @@ static func ensure_loaded() -> void:
 			c["atk"] = int(c["atk"])
 		if c["def"] != null:
 			c["def"] = int(c["def"])
-		_defs[c["id"]] = c
-	_notes = data["unassigned_source_notes"]
+		defs[c["id"]] = c
+	_all_sorted = defs.values()
+	_all_sorted.sort_custom(_order_before)
+	_defs = defs
 
 
 ## Returns the shared definition for a card id.
@@ -78,14 +83,12 @@ static func has(id: int) -> bool:
 	return _defs.has(id)
 
 
-## All definitions in source order (the 2026-10-18 export repeats some indices; ties go by id).
-## A card with no sheet index (the 3 Nov 2026 new cards: null) sorts after every indexed card.
-## Rules code iterates this; lists the player sees use catalogue order (collectible, sort_ids).
+## All definitions in source order (ties on the sheet index go by id; a card with no sheet index sorts after every
+## indexed card), in a new Array each call, so a caller may filter or sort it. Rules code iterates this; lists the
+## player sees use catalogue order (collectible, sort_ids).
 static func all() -> Array:
 	ensure_loaded()
-	var out := _defs.values()
-	out.sort_custom(func(a, b): return _order_before(a, b))
-	return out
+	return _all_sorted.duplicate()
 
 
 ## Source-order comparison of two definitions: by sheet index (none = last), then by id.
@@ -101,8 +104,8 @@ static func _order_before(a: Dictionary, b: Dictionary) -> bool:
 	return int(a["id"]) < int(b["id"])
 
 
-## L23 Transform: the card id `id` transforms into, or -1 when it has no single target (no Transform section, or
-## several versions to choose from: transform_targets).
+## The card id `id` transforms into, or -1 when it has no single target (no Transform section, or several versions to
+## choose from: transform_targets).
 static func transforms_into(id: int) -> int:
 	if not has(id):
 		return -1
@@ -110,8 +113,8 @@ static func transforms_into(id: int) -> int:
 	return -1 if nxt == null else int(nxt)
 
 
-## Every card `id` may transform into (2026-12-09 batch 4: a Domain Tesseract base lists its versions in
-## `transform_options`): its single target, or its options, or [] for a card with no Transform.
+## Every card `id` may transform into: its single target, or its `transform_options`, or [] for a card with no
+## Transform.
 static func transform_targets(id: int) -> Array[int]:
 	var out: Array[int] = []
 	if not has(id):
@@ -124,8 +127,8 @@ static func transform_targets(id: int) -> Array[int]:
 	return out
 
 
-## The form card `id` is transformed from (the sheet's "T from"), or -1 for a collectible base. A card that
-## transforms back (Alasdair the Invoker -> the Inventor, a Tesseract version -> its base) keeps its own base.
+## The form card `id` is transformed from (the sheet's "T from"), or -1 for a collectible base. A card that transforms
+## back (Alasdair the Invoker -> the Inventor) keeps its own base.
 static func transforms_from(id: int) -> int:
 	if not has(id):
 		return -1
@@ -133,19 +136,11 @@ static func transforms_from(id: int) -> int:
 	return -1 if f == null else int(f)
 
 
-## Cards switched off for now (owner, 2026-11-10: "temporarily remove it from the game, keep the code").
-## Add or remove an id here to turn a card off or on; nothing else needs changing. A disabled card
-## keeps its data and script, stays listed (greyed, "Disabled") in the deck builder and the card
-## library, cannot be added to a deck, is never drafted, offered as a reward or put in a starter deck,
-## and a saved deck that holds it plays without it (MatchEngine.setup).
-const DISABLED := [
-	44,   # Draw Virus
-]
-
-
-## True when card `id` is switched off: DISABLED, or (2026-11-24) the sheet's `disabled` column is Y.
+## True when card `id` is switched off (the sheet's `disabled` column). A disabled card keeps its data and script, stays
+## listed (greyed, "Disabled") in the deck builder and the card library, cannot be added to a deck, is never drafted,
+## offered as a reward or put in a starter deck, and a saved deck that holds it plays without it (MatchEngine.setup).
 static func is_disabled(id: int) -> bool:
-	return DISABLED.has(id) or (has(id) and bool(get_def(id).get("disabled", false)))
+	return has(id) and bool(get_def(id).get("disabled", false))
 
 
 ## Deck `ids` without its disabled cards: what a game is actually played with.
@@ -153,61 +148,49 @@ static func playable_deck(ids: Array) -> Array:
 	return ids.filter(func(i): return not is_disabled(int(i)))
 
 
-## L23: true for a card players can own as a card: drafted, offered as a reward, put in a deck,
-## listed in the deck builder and the card library. False for a transformation-only form (Symbiote
-## Larva, Symbiote Siphonophore): it exists only by transforming its base card during a game, and is
-## reached in the catalogue through that card's "Transforms into" preview. False for an unknown id.
-## The one predicate every collection surface calls.
+## True for a card players can own as a card: drafted, offered as a reward, put in a deck, listed in the deck builder
+## and the card library. False for a transformation-only form (Symbiote Larva, Symbiote Siphonophore): it exists only
+## by transforming its base card during a game, and is reached in the catalogue through that card's "Transforms into"
+## preview. False for an unknown id. The one predicate every collection surface calls.
 static func is_collectible(id: int) -> bool:
 	if not has(id):
 		return false
 	return not _transformation_bases().has(id)
 
 
-## M8: every collectible definition (is_collectible) in catalogue order (catalogue_before): by card
-## kind first, so a card with no sheet index sits among the other cards of its kind. Every card
-## list the player sees (deck builder catalogue and deck, card library, pile views) follows it.
+## Every collectible definition (is_collectible) in catalogue order (catalogue_before). Every card list the player
+## sees (deck builder catalogue and deck, card library, pile views) follows it.
 static func collectible() -> Array:
 	var out := all().filter(func(d): return is_collectible(int(d["id"])))
 	out.sort_custom(func(a, b): return catalogue_before(a, b))
 	return out
 
 
-## M8: card kinds in the order every list shows them (the sheet's own grouping): Basic units, Units,
-## Spells, Traps, Powers, then the Extra Deck's Fusions, Arcanes and Spirits.
+## The card kinds, in the sheet's own grouping: Basic units, Units, Spells, Traps, Powers, then the Extra Deck's
+## Fusions, Arcanes and Spirits.
 const KIND_ORDER := ["basic_unit", "unit", "spell", "trap", "power", "fusion", "arcane", "spirit"]
 
 
-## M8: position of card kind `category` in KIND_ORDER (an unknown kind after every known one).
-static func kind_rank(category: String) -> int:
-	var i := KIND_ORDER.find(category)
-	return KIND_ORDER.size() if i == -1 else i
-
-
-## Catalogue comparison of two definitions. Owner, 24 Nov 2026: the sheet's `index` orders every card list
-## (deck builder, card list, deck viewer, Add a card reward): _order_before (sheet index; a card without
-## one after the indexed cards, by id). Until then (M8) cards were grouped by kind first; the owner's index
-## now groups them itself and places each Soul's God right after it.
-## all() keeps plain source order (rules code draws from it; its order feeds seeded draws).
+## Catalogue comparison of two definitions: the sheet's `index` orders every card list (deck builder, card list, deck
+## viewer, Add a card reward), as _order_before.
 static func catalogue_before(a: Dictionary, b: Dictionary) -> bool:
 	return _order_before(a, b)
 
 
-## M8: card id -> position in catalogue order over every definition (transformation-only forms included,
-## so any id a list may hold has a place). Built once.
+## Card id -> position in catalogue order over every definition (transformation-only forms included, so any id a list
+## may hold has a place). Built once.
 static func catalogue_rank() -> Dictionary:
 	if _rank.is_empty():
 		var defs := all()
 		defs.sort_custom(func(a, b): return catalogue_before(a, b))
+		var rank := {}              # put in place whole: another thread may read it meanwhile
 		for i in defs.size():
-			_rank[int(defs[i]["id"])] = i
+			rank[int(defs[i]["id"])] = i
+		_rank = rank
 	return _rank
 
 
-static var _rank: Dictionary = {}
-
-
-## M8: card ids (ints; duplicates kept) in catalogue order; unknown ids last, by id.
+## Card ids (ints; duplicates kept) in catalogue order; unknown ids last, by id.
 static func sort_ids(ids: Array) -> Array:
 	var rank := catalogue_rank()
 	var out := ids.duplicate()
@@ -218,8 +201,8 @@ static func sort_ids(ids: Array) -> Array:
 	return out
 
 
-## L23: the collectible card a transformation-only form transforms from (the start of its chain:
-## Siphonophore -> Spawn); the id itself for any other card.
+## The collectible card a transformation-only form transforms from (the start of its chain: Siphonophore -> Spawn);
+## the id itself for any other card.
 static func transformation_base(id: int) -> int:
 	var bases := _transformation_bases()
 	var cur := id
@@ -230,9 +213,9 @@ static func transformation_base(id: int) -> int:
 	return cur
 
 
-## Card ids the owner deleted -> the card that replaces each (tools/import_cards.py RETIRED_IDS). 2026-12-10 (b): the 13
-## Domain Tesseract versions became lines of their bases' Ongoing text. They were transformation-only (never in a deck,
-## draft, reward or between-game save), so nothing saved should hold one; an old record that does reads as its base.
+## Card ids the owner deleted -> the card that replaces each (tools/import_cards.py RETIRED_IDS): the 13 Domain
+## Tesseract versions are lines of their bases' Ongoing text. They were transformation-only (never in a deck, draft,
+## reward or between-game save), so nothing saved should hold one; an old record that does reads as its base.
 const RETIRED := {237: 236, 238: 236, 239: 236, 240: 236, 241: 236, 242: 236, 243: 236,
 	245: 244, 246: 244, 247: 244, 248: 244, 249: 244, 250: 244}
 
@@ -242,14 +225,13 @@ static func current_id(id: int) -> int:
 	return int(RETIRED.get(id, id))
 
 
-## L23: deck `ids` with every transformation-only form replaced by its base card (a deck or series saved
-## before 5 Nov 2026 may hold Symbiote Larva / Siphonophore as separate cards). Mapping keeps the
-## deck's size and its Symbiote: the player owns a Spawn that can transform into what they had. Unknown
-## ids are kept (the callers report them). Returns a new array of ints.
+## Deck `ids` with every deleted card replaced (current_id) and every transformation-only form replaced by its base
+## card (an old saved deck or series may hold one as a card of its own), so the deck keeps its size. Unknown ids are
+## kept (the callers report them). Returns a new array of ints.
 static func sanitize_deck(ids: Array) -> Array:
 	var out := []
 	for i in ids:
-		var id := current_id(int(i))      # 2026-12-10 (b): a deleted card reads as its replacement
+		var id := current_id(int(i))
 		out.append(transformation_base(id) if has(id) else id)
 	return out
 
@@ -262,9 +244,9 @@ static var _bases_built := false
 static func _transformation_bases() -> Dictionary:
 	ensure_loaded()
 	if not _bases_built:
-		_bases_built = true
-		# The sheet's "T from" when the data carries it (2026-12-09: reverse transforms make "who points at whom"
-		# circular); else, older data, the card whose `transforms_into` is it.
+		var bases := {}             # put in place whole: another thread may read it meanwhile
+		# The sheet's "T from" when the data carries it (reverse transforms make "who points at whom" circular); else,
+		# older data, the card whose `transforms_into` is it.
 		var has_from := false
 		for id in _defs:
 			if _defs[id].has("transforms_from"):
@@ -274,17 +256,14 @@ static func _transformation_bases() -> Dictionary:
 			if has_from:
 				var f = _defs[id].get("transforms_from")
 				if f != null:
-					_bases_cache[int(id)] = int(f)
+					bases[int(id)] = int(f)
 			else:
 				var nxt = _defs[id].get("transforms_into")
 				if nxt != null:
-					_bases_cache[int(nxt)] = int(id)
+					bases[int(nxt)] = int(id)
+		_bases_cache = bases
+		_bases_built = true
 	return _bases_cache
-
-
-static func unassigned_notes() -> Array:
-	ensure_loaded()
-	return _notes
 
 
 static func is_unit_category(cat: String) -> bool:
@@ -304,7 +283,7 @@ static func is_debuff(status: String) -> bool:
 
 
 ## Human-readable cost string that keeps the cost kinds distinct.
-static func cost_label(d: Dictionary, current = null) -> String:
+static func cost_label(d: Dictionary, current: Variant = null) -> String:
 	match d["cost_kind"]:
 		"fusion":
 			return "Fusion"

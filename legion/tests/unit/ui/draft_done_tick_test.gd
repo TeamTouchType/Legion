@@ -4,7 +4,7 @@ extends GdUnitTestSuite
 ## category's colour instead of a flat text tick in a pill.
 ## Story: design/owner-feedback-2026-10-23.md K2.
 
-const View := preload("res://src/ui/game/deck_select_view.gd")
+const View := preload("res://src/ui/game/draft_view.gd")
 
 
 func _dr(complete: bool) -> Dictionary:
@@ -20,7 +20,7 @@ func _labels(n: Node) -> Array:
 
 func test_k2_complete_pane_has_no_basic_copies_caption() -> void:
 	# Owner, 9 Dec 2026: the basic unit picker is inline in the centre pane once the draft is done.
-	var v: DeckSelectView = View.new(null)
+	var v: DraftView = View.new(null)
 	var pane: Control = auto_free(v.confirm_pane(_dr(true)))
 	add_child(pane)
 	assert_object(pane.find_child("BasicUnitPicker", true, false)).is_not_null()
@@ -30,8 +30,8 @@ func test_k2_complete_pane_has_no_basic_copies_caption() -> void:
 
 func test_k2_finished_row_shows_a_tick_in_its_colour() -> void:
 	# Gilt (5 Dec 2026): a round check in the category's colour on its row; no text tick.
-	var v: DeckSelectView = View.new(null)
-	var ft: DeckSelectView.CategoryList = auto_free(v.category_tabs(_dr(false)))
+	var v: DraftView = View.new(null)
+	var ft: DraftView.CategoryList = auto_free(v.category_tabs(_dr(false)))
 	add_child(ft)
 	var done := ft.tab("unit").find_child("DoneTick", true, false) as TextureRect
 	assert_object(done).is_not_null()
@@ -42,12 +42,12 @@ func test_k2_finished_row_shows_a_tick_in_its_colour() -> void:
 
 func test_k2_open_row_keeps_its_picks_left() -> void:
 	# Owner, 6 Dec 2026 (P3): as "N remaining"; a finished row's tick takes that place.
-	var v: DeckSelectView = View.new(null)
-	var ft: DeckSelectView.CategoryList = auto_free(v.category_tabs(_dr(false)))
+	var v: DraftView = View.new(null)
+	var ft: DraftView.CategoryList = auto_free(v.category_tabs(_dr(false)))
 	add_child(ft)
 	assert_object(ft.tab("spell").find_child("DoneTick", true, false)).is_null()
-	assert_str((ft.tab("spell") as DeckSelectView.CategoryRow).remaining_label.text).is_equal("2 remaining")
-	assert_bool((ft.tab("unit") as DeckSelectView.CategoryRow).remaining_label.visible).is_false()
+	assert_str((ft.tab("spell") as DraftView.CategoryRow).remaining_label.text).is_equal("2 remaining")
+	assert_bool((ft.tab("unit") as DraftView.CategoryRow).remaining_label.visible).is_false()
 
 
 func test_k2_medallion_is_round_and_click_through() -> void:

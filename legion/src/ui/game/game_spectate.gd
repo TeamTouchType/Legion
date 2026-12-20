@@ -1,8 +1,8 @@
 class_name GameSpectate
 extends RefCounted
 ## A2 spectating on the match screen, and the J22 lobby list.
-##   Everyone online: a "View lobby" button in the top strip (always there, with an eye chip
-##   counting the spectators) opens the Lobby list in two sections. Players: both seats, the
+##   Everyone online: the in-game menu's View lobby (an eye chip on the Menu button counts the
+##   spectators) opens the Lobby list in two sections. Players: both seats, the
 ##   viewer marked "You"; the others only offer Mute (J21). Spectators: each with Mute and, for a
 ##   player viewing, the eye toggle. Closed eye = default view, tooltip "Allow this player to see
 ##   your cards"; open eye = allowed, tooltip "Stop this player seeing your cards". While anyone is
@@ -16,16 +16,13 @@ const ALLOW_TIP := "Allow this player to see your cards"
 const STOP_TIP := "Stop this player seeing your cards"
 const LIST_W := 400.0
 const BADGE_GOLD := Color("e9c46a")
-## Lobby button: its label and size (it matches Chat and Menu, review #15).
-const LOBBY_TEXT := "View lobby"
-const LOBBY_SIZE := Vector2(132, 36)
+## Height of the strip's text button (the strip's buttons share one height).
+const FLIP_H := 36.0
 
 ## The host screen this component works on.
 var gs: GameScreen
-## Spectator only: the top-strip "Spectating" badge (players: hidden; J22 the lobby button replaced it).
+## Spectator only: the top-strip "Spectating" badge (players: hidden).
 var badge: Button
-## J22: the always-present View lobby button (online, players and spectators).
-var lobby_button: Button
 ## Spectator only: watch the other player.
 var flip_button: Button
 ## The Lobby list popover.
@@ -49,7 +46,7 @@ func _init(screen: GameScreen) -> void:
 	gs = screen
 
 
-## Builds the badge, flip and lobby buttons (into the top strip, before `before`) and the hidden list.
+## Builds the badge and flip button (into the top strip, before `before`) and the hidden list.
 func build(row: HBoxContainer, before: Control) -> void:
 	badge = Button.new()
 	badge.name = "SpectatorBadge"
@@ -87,24 +84,14 @@ func build(row: HBoxContainer, before: Control) -> void:
 	row.move_child(badge, before.get_index())
 	flip_button = UIStyle.button("", 15)
 	flip_button.name = "WatchOther"
-	flip_button.custom_minimum_size = Vector2(0, LOBBY_SIZE.y)   # the strip's buttons share one height
+	flip_button.custom_minimum_size = Vector2(0, FLIP_H)   # the strip's buttons share one height
 	flip_button.visible = false
 	flip_button.pressed.connect(_flip)
 	row.add_child(flip_button)
 	row.move_child(flip_button, before.get_index())
-	lobby_button = UIStyle.button(LOBBY_TEXT, 15)
-	lobby_button.name = "LobbyButton"
-	lobby_button.custom_minimum_size = LOBBY_SIZE
-	lobby_button.visible = false
-	lobby_button.pressed.connect(toggle_list)
-	row.add_child(lobby_button)
-	row.move_child(lobby_button, before.get_index())
 	_chip = CountChip.new()
 	_chip.name = "LobbyChip"
-	# L12 (owner, 5 Nov): View lobby lives only in the in-game menu, so the button stays hidden and
-	# the spectator count rides on the Menu button instead (the menu item names it too).
-	var host_btn: Control = gs.menu.menu_button if gs.menu.menu_button != null else lobby_button
-	host_btn.add_child(_chip)
+	gs.menu.menu_button.add_child(_chip)   # View lobby is in the in-game menu, so the count rides on its button
 	# Pinned to the button's top-right corner (like the Chat button's unread badge).
 	_chip.anchor_left = 1.0
 	_chip.anchor_right = 1.0
@@ -184,7 +171,7 @@ func players() -> Array:
 	return out
 
 
-## Refreshes the badge, the flip and lobby buttons and the open list from the view.
+## Refreshes the badge, the flip button, the spectator count and the open list from the view.
 func render() -> void:
 	var net: Dictionary = gs.view.get("net", {})
 	var names: Array = gs.view.get("names", ["", ""])
@@ -195,12 +182,8 @@ func render() -> void:
 		return
 	_sig = sig
 	var list := watchers()
-	lobby_button.visible = false   # L12: View lobby is in the in-game menu only
 	var count := int(net.get("spectator_count", list.size())) if gs.is_spectator() else list.size()
 	_chip.set_count(count)
-	lobby_button.tooltip_text = "See who is at this table: both players and %s" % (("%d spectator%s" % [count, "" if count == 1 else "s"]) if count > 0 else "no spectators yet")
-	if gs.menu.menu_button != null:
-		gs.menu.menu_button.tooltip_text = "Menu"   # owner, 10 Dec 2026 (b #17): the top icons' tooltips are their short names
 	if gs.is_spectator():
 		var follow := int(net.get("follow", 0))
 		var who := String(names[follow]) if follow < names.size() else ""
@@ -240,17 +223,24 @@ func toggle_list() -> void:
 	gs.hover.clear()
 
 
-## Closes the Lobby list.
-func close_list() -> void:
+## Closes the Lobby list with its closing motion; false when it was not open.
+func close_list() -> bool:
 	if not panel.is_open():
-		return
+		return false
 	outside_catcher.visible = false
 	panel.dismiss()   # final review: the panel_close cue and closing motion, as every popover
+	return true
 
 
 ## True while the Lobby list is open (not while it plays its closing motion).
 func is_open() -> bool:
 	return panel != null and panel.is_open()
+
+
+## Hides it at once, without its closing motion (another popover opens in its place).
+func hide_now() -> void:
+	if panel != null:
+		panel.visible = false
 
 
 ## A press off the open Lobby list closes it (and goes no further).
@@ -484,7 +474,7 @@ class SeatPip:
 		draw_circle(c + Vector2(-1.1, -1.2), 1.3, Color(1, 1, 1, 0.55))
 
 
-## J22: the spectator count on the View lobby button: a dark pill with a gold eye and the number
+## J22: the spectator count on the Menu button: a dark pill with a gold eye and the number
 ## (hidden at 0).
 class CountChip:
 	extends Control
@@ -536,11 +526,11 @@ class LobbyToggle extends GiltRoundButton:
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
-		var edge := Color(Gilt.GOLD_HI, 0.85) if _hover or lit else Gilt.LINE
+		var edge := Color(Gilt.GOLD_HI, 0.85) if is_lit() or lit else Gilt.LINE
 		var fill := Color(0.18, 0.13, 0.06, 0.9) if lit else Color(0.051, 0.043, 0.039, 0.8)
 		GiltDraw.box(self, r, fill, edge, 3.0)
 		var ic := Gilt.icon(icon_name)
-		var col: Color = Gilt.GOLD_L if _hover or lit else (Gilt.DIM if struck else icon_color)
+		var col: Color = Gilt.GOLD_L if is_lit() or lit else (Gilt.DIM if struck else icon_color)
 		var ir := Rect2(r.get_center() - Vector2(icon_px, icon_px) / 2.0, Vector2(icon_px, icon_px))
 		if ic != null:
 			draw_texture_rect(ic, ir, false, col)

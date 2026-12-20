@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## Owner, 9 Dec 2026 (third list, the draft screen): once every card is drafted the basic unit picker shows inline
 ## as the main view (Type and Race rows and the card slot) with no Back or Choose; Confirm deck, held until a Type
 ## and a Race make a basic unit, confirms with the basic chosen there and carries no card count; the chosen card's
@@ -23,11 +23,6 @@ func after_test() -> void:
 		DirAccess.remove_absolute("%s/%s" % [DIR, fn])
 
 
-func _settle() -> void:
-	for i in 4:
-		await await_idle_frame()
-
-
 func _find(gs: GameScreen, n: String) -> Node:
 	return gs.overlays.overlay_box.find_child(n, true, false)
 
@@ -45,14 +40,14 @@ func _finished(bonus: bool = true) -> Array:
 	gs.size = Vector2(1600, 1000)
 	add_child(gs)
 	await gs.attach(host.seats[0])
-	await _settle()
+	await settle()
 	var guard := 0
 	while not host.series.draft_complete(0) and guard < 80:
 		host.handle(0, {"t": "draft_pick", "index": 0})
 		guard += 1
-	await _settle()
+	await settle()
 	gs.overlays.refresh()
-	await _settle()
+	await settle()
 	return [host, gs]
 
 
@@ -114,7 +109,7 @@ func test_confirm_deck_locks_the_deck_in_with_the_picked_basic() -> void:
 	picker.choose("Fire", "Mage")
 	# Act
 	(_find(gs, "ConfirmSelections") as BaseButton).pressed.emit()
-	await _settle()
+	await settle()
 	# Assert: the deck is locked in with that basic unit's copies
 	var s: Series = host.series
 	assert_bool(bool(s.deck_ready[0])).is_true()
@@ -130,7 +125,7 @@ func test_another_type_after_choosing_changes_the_basic() -> void:
 	picker.choose("Fire", "Mage")
 	# Act
 	picker.choose("Water", "Mage")
-	await _settle()
+	await settle()
 	# Assert: the slot shows the new one, Confirm deck stays free
 	var card := _find(gs, "BasicChosenCard") as CardWidget
 	assert_int(int(card.view.get("id", -1))).is_equal(Series.basic_for("Water", "Mage"))
@@ -145,12 +140,12 @@ func test_picked_basic_shows_in_your_draft_and_survives_a_rerender() -> void:
 	var copies := int(gs.view["draft"].get("basic_copies", 0))
 	# Act
 	(_find(gs, "BasicUnitPicker") as BasicUnitPicker).choose("Fire", "Mage")
-	await _settle()
+	await settle()
 	# Assert: Your draft counts its copies
 	assert_int((_find(gs, "YourDraft") as DeckCardGrid).tiles_of(want).size()).is_equal(copies)
 	# Act: the page rebuilds (a resize, the bonus offer and back)
 	gs.overlays.refresh()
-	await _settle()
+	await settle()
 	# Assert: the pick is kept
 	var picker := _find(gs, "BasicUnitPicker") as BasicUnitPicker
 	assert_int(int(picker.chosen().get("id", -1))).is_equal(want)
@@ -162,7 +157,7 @@ func test_chosen_basic_slot_has_a_subtle_shadow() -> void:
 	var r := await _finished()
 	var gs: GameScreen = r[1]
 	# Assert: the slot's holder draws the subtle shadow, lighter than the picker's
-	assert_object(_find(gs, "BasicChosen")).is_instanceof(DeckSelectView.SlotHolder)
-	assert_float(DeckSelectView.SLOT_SHADOW.a).is_less_equal(OLD_SHADOW_A / 2.0)
-	assert_float(DeckSelectView.SLOT_SHADOW_BLUR).is_less(OLD_SHADOW_BLUR)
-	assert_float(DeckSelectView.SLOT_SHADOW_DY).is_less(OLD_SHADOW_DY)
+	assert_object(_find(gs, "BasicChosen")).is_instanceof(DraftView.SlotHolder)
+	assert_float(DraftView.SLOT_SHADOW.a).is_less_equal(OLD_SHADOW_A / 2.0)
+	assert_float(DraftView.SLOT_SHADOW_BLUR).is_less(OLD_SHADOW_BLUR)
+	assert_float(DraftView.SLOT_SHADOW_DY).is_less(OLD_SHADOW_DY)

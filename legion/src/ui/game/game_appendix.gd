@@ -32,9 +32,6 @@ const GAP := GameMenu.MODAL_GAP
 const W := COL_W * 2.0 + COL_GAP + 2.0 * PAD_X
 ## Least room left between the plate and the window's top and bottom edges.
 const EDGE := 24.0
-## Section labels (TYPE ADVANTAGE, BUFFS...): row height, label size, and the gap between a label and its cards
-## (and between the cards and the next label).
-const SECTION_H := 20.0
 const SECTION_FS := 13
 const SECTION_GAP := 20.0
 ## Height of the Type advantage area under its label.
@@ -301,14 +298,6 @@ static func status_card(key: String, w: float) -> PanelContainer:
 	return card
 
 
-## A section label with its fading gold line (GiltSection), in a SECTION_H row.
-func _section(text: String) -> Control:
-	var s := GiltSection.new(text, SECTION_FS)
-	s.name = "Section_%s" % text.replace(" ", "")
-	s.custom_minimum_size.y = SECTION_H
-	return s
-
-
 static func _gap(h: float) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(0, h)
@@ -353,6 +342,12 @@ func _refit() -> void:
 ## True while the plate is open (not while it plays its closing motion).
 func is_open() -> bool:
 	return panel != null and panel.is_open()
+
+
+## Hides it at once, without its closing motion (another popover opens in its place).
+func hide_now() -> void:
+	if panel != null:
+		panel.visible = false
 
 
 ## Opens or closes the appendix.
@@ -517,20 +512,21 @@ class Fold extends VBoxContainer:
 			_apply(1.0 if on else 0.0)
 			return
 		open = on
-		if _tw != null and _tw.is_valid():
-			_tw.kill()
 		if not animate or UIStyle.reduce_motion or not is_inside_tree():
+			if _tw != null and _tw.is_valid():
+				_tw.kill()
 			_apply(1.0 if on else 0.0)
 			return
-		_tw = create_tween()
-		UIStyle.tween_token(_tw, self, "_k", 1.0 if on else 0.0, "slide")
+		_tw = UIStyle.retween(self, _tw)
+		UIStyle.tween_token(_tw, self, "slide", 1.0 if on else 0.0, "slide")
 
 	## A click on the head: the other way, with its sound.
 	func toggle() -> void:
 		Sfx.play("toggle_off" if open else "toggle_on")
 		set_open(not open)
 
-	var _k: float:
+	## How far the body is open, 0 to 1 (animated by name when it slides).
+	var slide: float:
 		get:
 			return body.k
 		set(v):
@@ -625,16 +621,14 @@ class FoldHead extends Button:
 		chevron.rotation = PI * k
 
 	func _hover(on: bool) -> void:
-		if _hover_tw != null and _hover_tw.is_valid():
-			_hover_tw.kill()
 		if not is_inside_tree():
-			_hover_k = 1.0 if on else 0.0
-			_paint()
+			_set_hover(1.0 if on else 0.0)
 			return
-		_hover_tw = create_tween()
-		_hover_tw.tween_method(func(v: float) -> void:
-			_hover_k = v
-			_paint(), _hover_k, 1.0 if on else 0.0, UIStyle.motion("hover" if on else "hover_out"))
+		_hover_tw = UIStyle.ease_to(self, _hover_tw, _set_hover, _hover_k, 1.0 if on else 0.0, UIStyle.motion("hover" if on else "hover_out"))
+
+	func _set_hover(k: float) -> void:
+		_hover_k = k
+		_paint()
 
 	func _paint() -> void:
 		var c := Gilt.GOLD.lerp(Gilt.GOLD_HI, _hover_k)
@@ -709,7 +703,7 @@ class TypeWheel extends Control:
 		if n == 0:
 			return
 		var c := centre()
-		var soft := FxStatusArt.soft_texture()
+		var soft := FxGfx.soft_dot()
 		for i in n:
 			var p := medallion_at(i)
 			var g := MEDALLION_R * 1.9
@@ -742,7 +736,7 @@ class TypeWheel extends Control:
 		var r := MEDALLION_R
 		draw_circle(p + Vector2(0, 3), r + 1.5, Color(0, 0, 0, 0.45), true, -1.0, true)
 		draw_circle(p, r, Color("120f0c"), true, -1.0, true)
-		draw_texture_rect(FxStatusArt.soft_texture(), Rect2(p - Vector2(r, r) * 0.9, Vector2(r, r) * 1.8), false, Color(1, 0.92, 0.8, 0.07))
+		draw_texture_rect(FxGfx.soft_dot(), Rect2(p - Vector2(r, r) * 0.9, Vector2(r, r) * 1.8), false, Color(1, 0.92, 0.8, 0.07))
 		draw_arc(p, r - 1.5, 0.0, TAU, 72, Gilt.GOLD_D, 3.4, true)
 		draw_arc(p, r - 1.5, PI * 1.05, PI * 1.95, 40, Gilt.GOLD_HI, 2.0, true)
 		draw_arc(p, r - 1.5, PI * 0.15, PI * 0.85, 40, Color(Gilt.GOLD, 0.8), 1.6, true)
@@ -781,37 +775,3 @@ class TypeWheel extends Control:
 		var head := PackedVector2Array([tp + dir * 1.0, bp + nrm * HEAD_HW, bp - nrm * HEAD_HW])
 		draw_colored_polygon(PackedVector2Array([tp + dir * 3.0, bp + nrm * (HEAD_HW + 2.5) - dir * 2.0, bp - nrm * (HEAD_HW + 2.5) - dir * 2.0]), Color(col, 0.16))
 		draw_colored_polygon(head, Color(col, 0.95))
-
-
-## The Appendix button's icon: an open book in gold (two pages on a spine with ruled lines), with a
-## soft dark under-stroke; brighter while the button is hovered. Click-through. The house style of
-## the Menu button's MenuGlyph.
-class BookGlyph extends Control:
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	func _draw() -> void:
-		var b := get_parent() as BaseButton
-		var lit := b != null and b.is_hovered()
-		var col := UIStyle.GOLD_HI if lit else UIStyle.GOLD
-		var s := minf(size.x, size.y)
-		var c := size / 2.0
-		var hw := s * 0.3          # half the book's width
-		var top := c.y - s * 0.2
-		var bot := c.y + s * 0.2
-		var dip := s * 0.05        # the pages sag towards the spine
-		var th := maxf(1.5, s * 0.05)
-		for side in [-1.0, 1.0]:
-			var outer: float = c.x + side * hw
-			var page := PackedVector2Array([Vector2(c.x, top + dip), Vector2(outer, top), Vector2(outer, bot), Vector2(c.x, bot + dip)])
-			draw_colored_polygon(page, Color(col.darkened(0.72), 0.95))
-			var rim := PackedVector2Array(page)
-			rim.append(page[0])
-			draw_polyline(rim, Color(0, 0, 0, 0.5), th + 1.0, true)
-			draw_polyline(rim, col, th, true)
-			for i in 3:
-				var y := top + s * (0.1 + 0.09 * i)
-				var x0: float = c.x + side * s * 0.06
-				var x1: float = outer - side * s * 0.06
-				draw_line(Vector2(x0, y + dip * 0.6), Vector2(x1, y), Color(col, 0.75), maxf(1.0, th * 0.6), true)

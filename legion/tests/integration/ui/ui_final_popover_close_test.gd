@@ -4,6 +4,8 @@ extends GdUnitTestSuite
 ## list (opened from that menu) also closes on a press anywhere off it. Before, the Settings popup
 ## vanished silently, and the Lobby list and the Chat box vanished with the "back" cue.
 
+const FastWait := preload("res://tests/helpers/fast_wait.gd")
+
 const DIR := "user://test_saves_final_popover"
 
 
@@ -45,7 +47,7 @@ func _press(at: Vector2) -> InputEventMouseButton:
 
 func _open_settings(gs: GameScreen) -> HousePanel:
 	gs.menu._show_popup(gs.menu.settings_popup)
-	await get_tree().create_timer(0.4).timeout
+	await FastWait.settle(0.4)
 	Sfx._reset_ui()
 	return gs.menu.settings_popup as HousePanel
 
@@ -63,7 +65,7 @@ func test_settings_close_button_plays_panel_close_and_its_motion() -> void:
 	assert_bool(Sfx.debug_ui[0] in ["back", "panel_close"]).is_true()
 	assert_bool(sp.visible).is_true()
 	assert_float(sp.modulate.a).is_less(1.0)
-	await get_tree().create_timer(0.5).timeout
+	await FastWait.settle(0.5)
 	assert_bool(sp.visible).is_false()
 	assert_float(sp.modulate.a).is_equal(1.0)
 
@@ -77,7 +79,7 @@ func test_settings_veil_click_and_esc_close_the_same_way() -> void:
 	# Assert
 	assert_array(Sfx.debug_ui).contains(["panel_close"])
 	assert_array(Sfx.debug_ui).not_contains(["back"])
-	await get_tree().create_timer(0.5).timeout
+	await FastWait.settle(0.5)
 	assert_bool(sp.visible).is_false()
 	# Esc: the same cue, never "back".
 	sp = await _open_settings(gs)
@@ -91,7 +93,7 @@ func test_lobby_list_closes_on_a_press_off_it_with_panel_close() -> void:
 	var gs := await _screen()
 	var sp := gs.spectate
 	sp.toggle_list()
-	await get_tree().create_timer(0.4).timeout
+	await FastWait.settle(0.4)
 	assert_bool(sp.is_open()).is_true()
 	assert_bool(sp.outside_catcher.visible).is_true()
 	Sfx._reset_ui()
@@ -102,14 +104,14 @@ func test_lobby_list_closes_on_a_press_off_it_with_panel_close() -> void:
 	assert_array(Sfx.debug_ui).contains(["panel_close"])
 	assert_array(Sfx.debug_ui).not_contains(["back"])
 	assert_bool(sp.outside_catcher.visible).is_false()
-	await get_tree().create_timer(0.5).timeout
+	await FastWait.settle(0.5)
 	assert_bool(sp.panel.visible).is_false()
 
 
 func test_lobby_list_closes_on_esc_with_panel_close() -> void:
 	var gs := await _screen()
 	gs.spectate.toggle_list()
-	await get_tree().create_timer(0.4).timeout
+	await FastWait.settle(0.4)
 	Sfx._reset_ui()
 	# Act
 	assert_bool(gs.selection.cancel()).is_true()
@@ -124,14 +126,14 @@ func test_house_panel_dismiss_then_appear_takes_it_back_at_rest() -> void:
 	p.size = Vector2(300, 200)
 	add_child(p)
 	p.appear()
-	await get_tree().create_timer(0.4).timeout
+	await FastWait.settle(0.4)
 	p.dismiss()
 	await await_idle_frame()
 	assert_bool(p.dismissing).is_true()
 	assert_bool(p.is_open()).is_false()
 	# Act
 	p.appear()
-	await get_tree().create_timer(0.6).timeout
+	await FastWait.settle(0.6)
 	# Assert
 	assert_bool(p.visible).is_true()
 	assert_bool(p.is_open()).is_true()
@@ -147,7 +149,7 @@ func test_house_panel_dismiss_under_reduce_motion_still_plays_the_cue() -> void:
 	Sfx._reset_ui()
 	# Act
 	p.dismiss()
-	await get_tree().create_timer(0.3).timeout
+	await FastWait.settle(0.3)
 	# Assert
 	assert_array(Sfx.debug_ui).contains(["panel_close"])
 	assert_bool(p.visible).is_false()

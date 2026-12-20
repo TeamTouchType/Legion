@@ -19,7 +19,7 @@ func _views(names: Array) -> Array:
 ## not after a click (the click claims it); hovering lights the card's own hover halo. The old radial glow
 ## texture is gone.
 func test_spoils_offer_marks_no_card_selected_and_keeps_the_hover_halo() -> void:
-	var o: SpoilsOffer = auto_free(SpoilsOffer.new(_views(["Fog of War", "Chaos Witch", "Mithral Dome"]), 1))
+	var o: SpoilsOffer = auto_free(SpoilsOffer.new(_views(["Fog of War", "Chaos Witch", "Mithral Dome"])))
 	var sel := o.cards.map(func(w): return (w as CardWidget).selected)
 	assert_array(sel).is_equal([false, false, false])
 	(o.cards[2] as CardWidget).pressed.emit(o.cards[2])

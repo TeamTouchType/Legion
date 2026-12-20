@@ -361,6 +361,21 @@ func test_tyrants_lantern_burns_and_makes_the_unit_fire_this_turn() -> void:
 	assert_int(m.status_count(mage, "burn")).is_equal(4)               # 4 Burn since 2026-11-18
 
 
+# @cards 179
+func test_c179_tyrants_lantern_ends_as_the_unit_leaves_the_field() -> void:
+	# Arrange
+	var m := TB.make()
+	var mage := TB.unit(m, 0, MAGE, 0)                                # Water
+	_lantern(m, 0, mage)
+	assert_str(m.unit_type(mage)).is_equal("Fire")
+	# Act: it leaves and comes back the same turn
+	m.move_to_pile(mage, "spent")
+	m.place_unit(mage, 0, 0, "atk")
+	# Assert
+	assert_str(m.unit_type(mage)).is_equal("Water")
+	assert_int(m.status_count(mage, "burn")).is_equal(0)
+	assert_int(m.atk_of(mage)).is_equal(m.base_atk(mage))
+
 # @cards 181
 func test_solomon_tyrannical_exhausts_the_unit_it_protects() -> void:
 	# 2026-11-18: it Exhausts the unit it is Protecting (behind it) for Eternal and +4 ATK (was: destroy its
@@ -392,7 +407,7 @@ func test_draw_virus_is_disabled_everywhere_but_kept_in_the_data() -> void:
 	assert_bool(CardDB.is_disabled(DRAW_VIRUS)).is_true()
 	assert_bool(CardDB.is_collectible(DRAW_VIRUS)).is_true()        # still listed (greyed)
 	assert_bool(CardScripts.is_implemented(DRAW_VIRUS)).is_true()
-	assert_bool(Series.is_offerable(DRAW_VIRUS)).is_false()
+	assert_bool(CardOffers.is_offerable(DRAW_VIRUS)).is_false()
 	assert_str(DeckStore.add_block_reason(0, 0, DRAW_VIRUS)).is_equal(DeckStore.DISABLED_REASON)
 
 
@@ -413,7 +428,7 @@ func test_starter_decks_hold_no_disabled_or_transformation_only_cards() -> void:
 	var serpent := false
 	for dk in decks:
 		for id in dk["main"] + dk["extra"]:
-			assert_bool(Series.is_offerable(int(id))).override_failure_message("%s: %s" % [dk["name"], id]).is_true()
+			assert_bool(CardOffers.is_offerable(int(id))).override_failure_message("%s: %s" % [dk["name"], id]).is_true()
 		if String(dk["name"]) == "Divine Serpent's Rising":
 			serpent = (dk["main"] as Array).has(float(TAIL)) or (dk["main"] as Array).has(TAIL)
 	assert_bool(serpent).is_true()

@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## Owner, 9 Dec 2026 (draft screen): bigger DRAFTED gems; no before / after in the basic picker while no basic
 ## unit is chosen (an empty card slot the chosen card fills); the rules' gold line shows the coin icon (the gem
 ## before the third list of 9 Dec 2026). The picker is inline once the draft is done (third list).
@@ -21,11 +21,6 @@ func after_test() -> void:
 		DirAccess.remove_absolute("%s/%s" % [DIR, fn])
 
 
-func _settle() -> void:
-	for i in 4:
-		await await_idle_frame()
-
-
 func _find(gs: GameScreen, n: String) -> Node:
 	return gs.overlays.overlay_box.find_child(n, true, false)
 
@@ -40,14 +35,14 @@ func _basic_picker(choose_basic: bool) -> Array:
 	gs.size = Vector2(1600, 1000)
 	add_child(gs)
 	await gs.attach(host.seats[0])
-	await _settle()
+	await settle()
 	var guard := 0
 	while not host.series.draft_complete(0) and guard < 80:
 		host.handle(0, {"t": "draft_pick", "index": 0})
 		guard += 1
 	if choose_basic:
 		host.handle(0, DraftHelper.default_basic_cmd())
-	await _settle()
+	await settle()
 	gs.overlays.refresh()
 	return [host, gs]
 
@@ -75,11 +70,11 @@ func test_basic_picker_without_a_basic_shows_the_card_once_type_and_race_are_pic
 	var d := CardDB.get_def(Series.default_basic())
 	# Act: a Type alone fills nothing
 	picker.choose(String(d["type"]), "")
-	await _settle()
+	await settle()
 	assert_bool((_find(gs, "BasicChosen") as Control).is_visible_in_tree()).is_false()
 	# Act: then a Race
 	picker.choose(String(d["type"]), String(d["race"]))
-	await _settle()
+	await settle()
 	# Assert: the chosen card stands where the slot was; still no before / after
 	var card := _find(gs, "BasicChosenCard") as CardWidget
 	assert_bool(card.is_visible_in_tree()).is_true()
@@ -104,16 +99,16 @@ func test_basic_picker_with_a_basic_shows_it_in_the_slot_without_before_after() 
 func test_drafted_gems_are_bigger_for_a_short_draft_and_fit_a_long_one() -> void:
 	for total in [4, 12, 24]:
 		# Arrange
-		var l: DeckSelectView.CategoryList = auto_free(DeckSelectView.CategoryList.new())
+		var l: DraftView.CategoryList = auto_free(DraftView.CategoryList.new())
 		l.size = Vector2(330, 800)
 		# Act
 		l.set_progress(1, total)
 		add_child(l)
 		await await_idle_frame()
 		# Assert: the campaign's 4 picks at the largest size, 12 bigger than before, every row inside the wallet
-		var p := l.find_child("DraftPips", true, false) as DeckSelectView.SpreadPips
+		var p := l.find_child("DraftPips", true, false) as DraftView.SpreadPips
 		if total == 4:
-			assert_float(p.pip_px).is_equal(DeckSelectView.DRAFT_PIP_MAX)
+			assert_float(p.pip_px).is_equal(DraftView.DRAFT_PIP_MAX)
 		if total == 12:
 			assert_float(p.pip_px).is_greater(OLD_PIP_MAX)
 		assert_float(p.custom_minimum_size.x).is_less_equal(250.0)

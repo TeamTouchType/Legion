@@ -13,8 +13,8 @@ func _labels(n: Node, out: Array) -> Array:
 
 
 func test_build_version_reads_project_setting_expected_0_3_6() -> void:
-	assert_str(SteamBridge.build_version()).is_equal("0.8.26")
-	assert_str(String(ProjectSettings.get_setting("application/config/version"))).is_equal("0.8.26")
+	assert_str(SteamBridge.build_version()).is_equal("0.8.28")
+	assert_str(String(ProjectSettings.get_setting("application/config/version"))).is_equal("0.8.28")
 
 
 func test_display_name_capitalises_first_letter_only() -> void:
@@ -32,7 +32,7 @@ func test_identity_block_without_steam_shows_the_reason_and_no_app_id() -> void:
 	SteamBridge._message = SteamBridge.OFF_NOTICE
 	assert_bool(SteamBridge.available()).is_false()
 	# Act
-	var box: VBoxContainer = auto_free(MainMenu.identity_block())
+	var box: VBoxContainer = auto_free(MenuIdentity.foot())
 	SteamBridge._ok = was_ok
 	SteamBridge._message = was_msg
 	var texts := _labels(box, [])
@@ -59,9 +59,9 @@ func test_version_sits_at_the_bottom_right_of_the_main_menu_and_its_pages() -> v
 	var v := mm.find_child("BuildVersion", true, false) as Label
 	# Assert: right aligned, its right edge at the top bar's right inset, on the foot's line, below the series box
 	assert_object(v).is_not_null()
-	assert_str(v.text).is_equal("v0.8.26")   # tools/bump_version.py rewrites this literal on every release
+	assert_str(v.text).is_equal("v0.8.28")   # tools/bump_version.py rewrites this literal on every release
 	var r := v.get_global_rect()
-	assert_float(r.end.x).is_equal_approx(1600.0 - MainMenu.VERSION_RIGHT, 1.0)
+	assert_float(r.end.x).is_equal_approx(1600.0 - MenuIdentity.VERSION_RIGHT, 1.0)
 	assert_float(r.position.y).is_equal_approx(MainMenu.FOOT_POS.y, 1.0)
 	assert_int(v.horizontal_alignment).is_equal(HORIZONTAL_ALIGNMENT_RIGHT)
 	var foot := mm.find_child("IdentityBlock", true, false) as Control
@@ -71,4 +71,4 @@ func test_version_sits_at_the_bottom_right_of_the_main_menu_and_its_pages() -> v
 	await get_tree().process_frame
 	var pv := mm.page_view.find_child("BuildVersion", true, false) as Label
 	assert_object(pv).is_not_null()
-	assert_float(pv.get_global_rect().end.x).is_equal_approx(1600.0 - MainMenu.VERSION_RIGHT, 1.0)
+	assert_float(pv.get_global_rect().end.x).is_equal_approx(1600.0 - MenuIdentity.VERSION_RIGHT, 1.0)

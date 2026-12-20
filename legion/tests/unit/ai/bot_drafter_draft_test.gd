@@ -82,7 +82,7 @@ func test_bot_opens_every_category_before_its_first_pick() -> void:
 		opened.append(String(cmd["category"]))
 		assert_str(s.submit(BOT, cmd)).is_empty()
 	# Assert: every category with picks has an offer before the first pick.
-	for cat in Series.draft_order_default(s.cfg["draft"]["quota"]):
+	for cat in SeriesDraft.categories_of(s.cfg["draft"]["quota"]):
 		assert_bool(s.draft[BOT]["offers"].has(cat)).override_failure_message("no %s offer" % cat).is_true()
 	assert_array(s.draft[BOT]["picked"]).is_empty()
 
@@ -105,15 +105,15 @@ func test_basic_unit_is_chosen_to_supply_the_fusion_materials() -> void:
 	# Arrange: a Fusion that needs a Dragon Unit and a Lightning Unit, and the default Water Mage basic.
 	var cards := [GOJIRUN, LONE_WARRIOR]
 	# Act
-	var build := BotDrafter.best_build(cards, [FUSION_CONFIGURATION, RUNE_STONE], 3, Series.default_basic())
+	var build := _drafter().best_build(cards, [FUSION_CONFIGURATION, RUNE_STONE], 3, Series.default_basic())
 	# Assert
 	assert_int(int(build["basic"])).is_equal(BASIC_DRAGON_LIGHTNING)
 
 
 func test_draft_bonus_follows_the_extra_deck_route() -> void:
 	# Arrange / Act
-	var fusion := BotDrafter.best_build([ABYSSLORD, LONE_WARRIOR], [FUSION_CONFIGURATION, RUNE_STONE], 3, Series.default_basic())
-	var arcane := BotDrafter.best_build([LEGENDARY_SWORDSMAN, LONE_WARRIOR], [FUSION_CONFIGURATION, RUNE_STONE], 3, Series.default_basic())
+	var fusion := _drafter().best_build([ABYSSLORD, LONE_WARRIOR], [FUSION_CONFIGURATION, RUNE_STONE], 3, Series.default_basic())
+	var arcane := _drafter().best_build([LEGENDARY_SWORDSMAN, LONE_WARRIOR], [FUSION_CONFIGURATION, RUNE_STONE], 3, Series.default_basic())
 	# Assert
 	assert_int(int(fusion["bonus"])).is_equal(FUSION_CONFIGURATION)
 	assert_int(int(arcane["bonus"])).is_equal(RUNE_STONE)

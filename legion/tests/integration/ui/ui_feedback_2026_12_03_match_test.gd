@@ -159,7 +159,7 @@ func test_fb12_rewards_list_order_with_a_gap_before_the_basic_rewards() -> void:
 			keys.append((c as RewardRow).key)
 		elif c.name == "BasicGap":
 			gap_at = keys.size()
-			assert_float((c as Control).custom_minimum_size.y).is_greater_equal(GameRewardPanels.BASIC_GAP_COMPACT)
+			assert_float((c as Control).custom_minimum_size.y).is_greater_equal(GameRewardPanels.BASIC_GAP)
 	assert_array(keys).is_equal(["draft", "remove", "duplicate", "upgrade", "add", "basic", "extra_basic"])
 	assert_int(gap_at).is_equal(5)                              # after Add, before Change basic units
 
@@ -192,8 +192,8 @@ func _open_pick() -> int:
 
 ## A point inside the card pick (the pane's card well), on none of its cards.
 func _spot_in_pick() -> Vector2:
-	var tr: Rect2 = gs.prompt.tray.get_global_rect()
-	var cards := gs.prompt.tray.find_children("*", "CardWidget", true, false).map(func(w): return (w as Control).get_global_rect().grow(4.0))
+	var tr: Rect2 = gs.prompt.well.tray.get_global_rect()
+	var cards := gs.prompt.well.tray.find_children("*", "CardWidget", true, false).map(func(w): return (w as Control).get_global_rect().grow(4.0))
 	for yy in range(int(tr.position.y) + 2, int(tr.end.y) - 2, 3):
 		for xx in range(int(tr.position.x) + 2, int(tr.end.x) - 2, 3):
 			var pnt := Vector2(xx, yy)
@@ -217,8 +217,8 @@ func _field_card_spot() -> Vector2:
 func test_fb13_board_card_behind_the_pick_modal_gets_no_hover() -> void:
 	# Arrange
 	await _open_pick()
-	assert_bool(gs.prompt.tray.visible).override_failure_message("pending %s" % str(m.pending.get("kind", ""))).is_true()
-	var well := gs.prompt.tray.get_global_rect()
+	assert_bool(gs.prompt.well.tray.visible).override_failure_message("pending %s" % str(m.pending.get("kind", ""))).is_true()
+	var well := gs.prompt.well.tray.get_global_rect()
 	for k in gs.board.slots.keys():
 		assert_bool(well.intersects((gs.board.slots[k]["zone_node"] as Control).get_global_rect())).override_failure_message(k).is_false()
 	var spot := _spot_in_pick()
@@ -250,5 +250,5 @@ func test_fb13_the_pick_modal_and_prompt_plate_are_modal_surfaces() -> void:
 	# Act
 	var modals := get_tree().get_nodes_in_group(GameHoverController.MODAL_GROUP)
 	# Assert
-	assert_bool(gs.prompt.tray in modals).is_true()
+	assert_bool(gs.prompt.well.tray in modals).is_true()
 	assert_bool(gs.prompt.ctx_banner in modals).is_true()

@@ -6,8 +6,8 @@ extends RefCounted
 ## the tutorial entry. Scripted shot runs set `persist` to false (like SeriesStore.DIR), so they
 ## never flip the real flag.
 
-## Settings file the flag lives in (the same file as UIStyle's options).
-const PATH := "user://ui_settings.cfg"
+## The settings file the flag lives in; tests may point it at one of their own.
+static var PATH := UserSettings.PATH
 const SECTION := "progress"
 const KEY := "has_played"
 
@@ -22,9 +22,7 @@ static var _loaded: bool = false
 static func has_played() -> bool:
 	if persist and not _loaded:
 		_loaded = true
-		var cf := ConfigFile.new()
-		if cf.load(PATH) == OK:
-			_played = bool(cf.get_value(SECTION, KEY, false))
+		_played = bool(UserSettings.value(SECTION, KEY, false, PATH))
 	return _played or not SeriesStore.list().is_empty()
 
 
@@ -35,12 +33,8 @@ static func mark_played() -> void:
 	if was or _played:
 		return
 	_played = true
-	if not persist:
-		return
-	var cf := ConfigFile.new()
-	cf.load(PATH)  # keep the other sections; a missing file is fine
-	cf.set_value(SECTION, KEY, true)
-	cf.save(PATH)
+	if persist:
+		UserSettings.store(SECTION, {KEY: true}, PATH)
 
 
 ## Test hook: forgets the in-memory state (the next `has_played` rereads the file when persisting).

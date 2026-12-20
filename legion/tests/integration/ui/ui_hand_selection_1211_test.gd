@@ -6,6 +6,8 @@ extends GdUnitTestSuite
 ## be clicked"): a selected hand card stays lifted with its action row while another card is hovered, and a fast exit
 ## to the field leaves it so.
 
+const FastWait := preload("res://tests/helpers/fast_wait.gd")
+
 var host: LocalHost
 var gs: GameScreen
 var m: MatchEngine
@@ -47,7 +49,7 @@ func _w(uid: int) -> CardWidget:
 
 
 func _settle() -> void:
-	await get_tree().create_timer(0.6).timeout
+	await FastWait.settle(0.6)
 
 
 func test_a_selected_card_stays_large_with_its_row_while_another_card_is_hovered() -> void:

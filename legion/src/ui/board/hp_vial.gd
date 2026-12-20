@@ -361,12 +361,12 @@ static func quart_out(t: float, d: float) -> float:
 
 ## Ember count for a hit of `amount` HP (3-6).
 static func ember_count(amount: int) -> int:
-	return clampi(3 + amount / 6, 3, 6)
+	return clampi(3 + int(amount / 6.0), 3, 6)
 
 
 ## Sparkle count for a heal of `amount` HP (5-8).
 static func sparkle_count(amount: int) -> int:
-	return clampi(5 + amount / 5, 5, 8)
+	return clampi(5 + int(amount / 5.0), 5, 8)
 
 
 ## Tileable 64 x 32 value-noise texture (two octaves, deterministic), shared by every vial.
@@ -692,8 +692,8 @@ func _start_fade(kind: String, a: float, b: float, t: float) -> void:
 	_fade_t0 = t
 
 
-func _punch(scale: float, t: float) -> void:
-	_punch_scale = scale
+func _punch(punch_scale: float, t: float) -> void:
+	_punch_scale = punch_scale
 	_punch_t0 = t
 
 

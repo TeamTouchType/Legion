@@ -42,7 +42,7 @@ const DESC_LEAD := 22.0
 
 const CLOTH := Color("14100d")
 const EDGE := Color(0.788, 0.631, 0.369, 0.7)        # #c9a15e b3
-const EDGE_HI := Color("f3dda4")
+const EDGE_HI := Gilt.GOLD_L
 const INNER_LINE := Color(0.788, 0.631, 0.369, 0.22)
 const ART_EDGE := Color(0.831, 0.686, 0.416, 0.8)    # #D4AF6Acc
 const ART_TRIM := Color(0.953, 0.867, 0.643, 0.333)  # #F3DDA455
@@ -108,15 +108,14 @@ func set_hot(on: bool) -> void:
 	if on == _hot:
 		return
 	_hot = on
-	if _tw != null and _tw.is_valid():
-		_tw.kill()
 	var to := 1.0 if on else 0.0
 	if UIStyle.reduce_motion or not is_inside_tree():
+		if _tw != null and _tw.is_valid():
+			_tw.kill()
 		_set_lift(to)
 		return
-	_tw = create_tween()
-	_tw.tween_method(_set_lift, lift, to, UIStyle.dur(UNFURL_IN if on else UNFURL_OUT)).set_trans(Tween.TRANS_CUBIC) \
-		.set_ease(Tween.EASE_OUT if on else Tween.EASE_IN_OUT)
+	_tw = UIStyle.ease_to(self, _tw, _set_lift, lift, to, UIStyle.dur(UNFURL_IN if on else UNFURL_OUT), Tween.TRANS_CUBIC,
+		Tween.EASE_OUT if on else Tween.EASE_IN_OUT)
 
 
 ## True while hot (hovered or focused).
@@ -220,7 +219,7 @@ static var _rod_tex: GradientTexture2D
 
 static func _rod_grad() -> GradientTexture2D:
 	if _rod_tex == null:
-		_rod_tex = Gilt.vgrad([Color("f6e2a8"), Color("a87b3e")])
+		_rod_tex = Gilt.vgrad([Gilt.GOLD_GRAD[0], Color("a87b3e")])
 	return _rod_tex
 
 
@@ -265,10 +264,9 @@ func _art(r: Rect2, k: float) -> void:
 		draw_texture_rect_region(art, r.grow(-1.0), GiltBanner.art_region(Vector2(art.get_size()), r.grow(-1.0).size, art_focus))
 	# linear-gradient(180deg, transparent 55%, #0B0908b3 100%)
 	var g0 := Color(0.043, 0.035, 0.031, 0.0)
-	var g1 := Color(0.043, 0.035, 0.031, 0.7)
+	var g1 := Gilt.INK_SOFT
 	var ym := r.position.y + r.size.y * 0.55
-	draw_polygon(PackedVector2Array([Vector2(r.position.x, ym), Vector2(r.end.x, ym), r.end, Vector2(r.position.x, r.end.y)]),
-		PackedColorArray([g0, g0, g1, g1]))
+	GiltDraw.wash_down(self, Rect2(r.position.x, ym, r.size.x, r.end.y - ym), g0, g1)
 	# inset 0 0 24px #000000b3
 	for i in 8:
 		var d := float(i) * 3.0

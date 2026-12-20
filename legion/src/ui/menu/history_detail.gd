@@ -23,11 +23,17 @@ const HERO_H := 220.0
 ## The body's padding (left, top, right, bottom) and the gap between its parts (the design's).
 const PAD := Vector4(34, 24, 34, 22)
 const GAP := 16
+## The least left under the actions, and how far the column's scroll bar (6 px) stands out into the page's margin.
+const FOOT_MIN := 12.0
+const PARTS_BAR_OUT := 6
 const CARD := Vector2(120, 168)
 const PREVIEW := 6
 const CARD_GAP := 12
 ## Game cards narrower than this scroll sideways (a long series).
 const GAME_MIN_W := 230.0
+## The games' scroll bar, and the room it takes under the cards.
+const SCROLL_BAR_H := 4.0
+const SCROLL_BAR_ROOM := 12.0
 const RESULT_PX := 54
 ## The hero title's size, and the least it is set to before it is cut short.
 const TITLE_PX := 34
@@ -45,6 +51,9 @@ const RESULT_LOOK := {
 var record: Dictionary
 var hero: Hero
 var body: VBoxContainer
+var _parts: VBoxContainer
+var _parts_margin: MarginContainer
+var _actions: HBoxContainer
 var save_button: SaveDeckButton
 var view_button: GiltButton
 var tiles: Array[HistoryParts.StatTile] = []
@@ -69,29 +78,27 @@ func _init(r: Dictionary, saved_as: String = "") -> void:
 	body.add_theme_constant_override("separation", GAP)
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(body)
+	var parts := _add_parts()
 	var row := HBoxContainer.new()
 	row.name = "Stats"
 	row.add_theme_constant_override("separation", 12)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.add_child(row)
+	parts.add_child(row)
 	for t in stat_tiles(r):
 		var tile := HistoryParts.StatTile.new(String(t[0]), String(t[1]), String(t[2]))
 		row.add_child(tile)
 		tiles.append(tile)
 	if String(r["kind"]) == RunHistory.KIND_CAMPAIGN:
-		body.add_child(_section("Path taken"))
-		body.add_child(HistoryParts.PathStrip.new(r["path"], int(r["floors"]), String(r["result"]) == "defeat",
+		parts.add_child(_section("Path taken"))
+		parts.add_child(HistoryParts.PathStrip.new(r["path"], int(r["floors"]), String(r["result"]) == "defeat",
 			r.get("arts", [])))
 	else:
-		body.add_child(_section("Games"))
-		body.add_child(_games(r["games"]))
-	body.add_child(_section("Final deck"))
-	body.add_child(_deck_row(r))
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.add_child(spacer)
+		parts.add_child(_section("Games"))
+		parts.add_child(_games(r["games"]))
+	parts.add_child(_section("Final deck"))
+	parts.add_child(_deck_row(r))
 	var acts := HBoxContainer.new()
+	_actions = acts
 	acts.name = "Actions"
 	acts.alignment = BoxContainer.ALIGNMENT_END
 	acts.add_theme_constant_override("separation", 14)
@@ -115,6 +122,7 @@ func _init(r: Dictionary, saved_as: String = "") -> void:
 	view_button.disabled = (r["deck"] as Array).is_empty()
 	view_button.pressed.connect(func(): full_deck_requested.emit())
 	acts.add_child(view_button)
+	_fit_parts()
 
 
 ## The five tiles of record `r`: [icon, value, label] each.
@@ -148,28 +156,64 @@ func _section(text: String) -> GiltSection:
 	return s
 
 
+## The column of everything above the actions. The actions always stay in the frame: the column scrolls when it is too tall
+## for the room above them (games with many rewards).
+func _add_parts() -> VBoxContainer:
+	_parts = VBoxContainer.new()
+	_parts.name = "Parts"
+	_parts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_parts.add_theme_constant_override("separation", GAP)
+	_parts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_parts_margin = MarginContainer.new()
+	_parts_margin.name = "PartsMargin"
+	_parts_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_parts_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(_parts_margin)
+	var scroll := SmoothScroll.new()
+	scroll.name = "PartsScroll"
+	UIStyle.apply_thin_scrollbar(scroll)
+	scroll.add_child(_parts)
+	_parts_margin.add_child(scroll)
+	_parts.minimum_size_changed.connect(_fit_parts)
+	resized.connect(_fit_parts)
+	return _parts
+
+
+func _fit_parts() -> void:
+	var need := _parts.get_combined_minimum_size().y + GAP
+	var room := size.y - HERO_H - PAD.y - GAP - _actions.get_combined_minimum_size().y - FOOT_MIN
+	_parts_margin.custom_minimum_size.y = clampf(need, 0.0, maxf(0.0, room))
+	# It clips only when it scrolls (a lifted card may reach over the edge), its bar in the page's margin.
+	var scrolls := need - GAP > room
+	(_parts_margin.get_child(0) as Control).clip_contents = scrolls
+	_parts_margin.add_theme_constant_override("margin_right", -PARTS_BAR_OUT if scrolls else 0)
+
+
+## The games side by side. They share the page's width; when it is too narrow for all of them they keep a readable width and
+## scroll sideways.
 func _games(games: Array) -> Control:
-	var h := HBoxContainer.new()
-	h.name = "Games"
-	h.add_theme_constant_override("separation", 12)
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var avail := 1004.0 - PAD.x - PAD.z
-	var fits := games.size() * GAME_MIN_W + (games.size() - 1) * 12.0 <= avail
+	var row := HBoxContainer.new()
+	row.name = "Games"
+	row.add_theme_constant_override("separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for i in games.size():
 		var c := HistoryParts.GameCard.new(games[i], i + 1)
-		if not fits:
-			c.custom_minimum_size.x = GAME_MIN_W
-			c.size_flags_horizontal = Control.SIZE_FILL
-		h.add_child(c)
-	if fits:
-		return h
-	# A long series (best of 7 and more): the cards keep a readable width and scroll sideways.
-	var sc := SmoothScroll.new()
-	sc.name = "GamesScroll"
-	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.add_child(h)
-	h.minimum_size_changed.connect(func(): sc.custom_minimum_size.y = h.get_combined_minimum_size().y + 12.0)
-	return sc
+		c.custom_minimum_size.x = GAME_MIN_W
+		row.add_child(c)
+	var scroll := SmoothScroll.new()
+	scroll.name = "GamesScroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.get_h_scroll_bar().custom_minimum_size.y = SCROLL_BAR_H
+	scroll.add_child(row)
+	# The bar takes its own room under the cards, only while there is one.
+	var fit := func() -> void:
+		var need := row.get_combined_minimum_size()
+		scroll.custom_minimum_size.y = need.y + (SCROLL_BAR_ROOM if need.x > scroll.size.x else 0.0)
+	row.minimum_size_changed.connect(fit)
+	scroll.resized.connect(fit)
+	return scroll
 
 
 func _deck_row(r: Dictionary) -> HBoxContainer:
@@ -179,7 +223,7 @@ func _deck_row(r: Dictionary) -> HBoxContainer:
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ids := HistoryParts.preview_ids(r, PREVIEW)
 	for id in ids:
-		var w := CardWidget.new().setup(GameRewardPanels.card_view(Series.card_summary(int(id)), []), "hand")
+		var w := CardWidget.new().setup(DeckView.card_view(Series.card_summary(int(id)), []), "hand")
 		GameUi.resize_card(w, CARD)
 		w.auto_hover = true
 		w.right_pressed.connect(_inspect)
@@ -249,7 +293,7 @@ class Hero:
 		var ki := Gilt.icon_rect("map" if campaign else "swords", 13.0, Gilt.GOLD)
 		ki.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		kind.add_child(ki)
-		var kt := RunHistory.kind_text(r).to_upper()
+		var kt := HistoryText.kind_text(r).to_upper()
 		if not campaign:
 			var bo := int(r["best_of"])
 			kt += "  ·  " + ("SINGLE GAME" if bo <= 1 else "BEST OF %d" % bo)
@@ -266,7 +310,7 @@ class Hero:
 		when.add_theme_constant_override("separation", 6)
 		when.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		left.add_child(when)
-		for part in [["calendar", RunHistory.date_text(int(r["t"]))], ["hourglass", RunHistory.duration_text(int(r["secs"]))]]:
+		for part in [["calendar", HistoryText.date_text(int(r["t"]))], ["hourglass", HistoryText.duration_text(int(r["secs"]))]]:
 			var ic := Gilt.icon_rect(String(part[0]), 13.0, Gilt.GOLD)
 			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			when.add_child(ic)
@@ -291,7 +335,7 @@ class Hero:
 		result.trail = HistoryDetail.RESULT_TRACK
 		result.refresh()
 		add_child(result)
-		sub_label = Gilt.eyebrow(RunHistory.subline(r), 17, Gilt.PARCH, 1.5)
+		sub_label = Gilt.eyebrow(HistoryText.subline(r), 17, Gilt.PARCH, 1.5)
 		sub_label.name = "Subline"
 		sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		sub_label.visible = sub_label.text != ""

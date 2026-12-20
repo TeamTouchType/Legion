@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://src/dev/dev_driver.gd"
 ## Dev screenshot gallery for CardWidget / TypeIcons (F02-03/11/12/14/15). Run WINDOWED:
 ##   godot --path legion -s res://tests/visual/card_gallery.gd -- <output dir>
 ## Writes one PNG per page (kinds, field, icons, states, details) built from real CardDB cards.
@@ -8,7 +8,7 @@ var _page: Control
 var _uid := 100
 
 
-func _initialize() -> void:
+func _prepare() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		_out_dir = args[0]

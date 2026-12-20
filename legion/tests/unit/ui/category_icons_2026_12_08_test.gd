@@ -48,7 +48,7 @@ func test_every_category_icon_is_the_same_height_and_centred() -> void:
 func test_draft_category_row_shows_the_category_icon() -> void:
 	for c in ["unit", "spell", "trap", "power", "extra"]:
 		# Arrange / Act
-		var row: RewardRow = auto_free(DeckSelectView.CategoryRow.new(c, c.capitalize(), 2, [Color.BLACK, Color.BLACK, Gilt.GOLD, Gilt.IVORY]))
+		var row: RewardRow = auto_free(DraftView.CategoryRow.new(c, c.capitalize(), 2, [Color.BLACK, Color.BLACK, Gilt.GOLD, Gilt.IVORY]))
 		# Assert
 		assert_object(row.icon_tex).override_failure_message("row %s" % c).is_same(CardIcons.category(c))
 
@@ -56,7 +56,7 @@ func test_draft_category_row_shows_the_category_icon() -> void:
 ## Owner, 8 Dec 2026: the Draft a card pennants show no fan of card backs and no "3 offers" count.
 func test_draft_pennant_draws_no_card_fan_or_offers_count() -> void:
 	# Arrange
-	var b: CategoryBanner = auto_free(CategoryBanner.new("unit", "Unit", 3))
+	var b: CategoryBanner = auto_free(CategoryBanner.new("unit", "Unit"))
 	var src: String = (b.get_script() as GDScript).source_code
 	# Assert: the fan and the count are gone from the pennant's drawing.
 	assert_bool(b.has_method("_fan")).is_false()

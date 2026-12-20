@@ -46,7 +46,6 @@ const GLOW_SPLAYED := 0.34
 static var showcase_seed: int = -1
 ## Fills the fan only if the showcase pool ever holds fewer than three cards.
 const FIXED_TRIO := ["Chaos Witch", "The Legendary Swordsman", "Wukong, Monk of Agility"]
-const UNIT_CATS := ["unit", "fusion", "arcane", "spirit", "basic_unit"]
 
 ## The card widgets [left, centre, right].
 var cards: Array[CardWidget] = []
@@ -73,16 +72,7 @@ func _init(ids: Array = []) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	glow = TextureRect.new()
 	glow.name = "Glow"
-	var g := Gradient.new()
-	g.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	gt.fill = GradientTexture2D.FILL_RADIAL
-	gt.fill_from = Vector2(0.5, 0.5)
-	gt.fill_to = Vector2(1.0, 0.5)
-	gt.width = 256
-	gt.height = 256
-	glow.texture = gt
+	glow.texture = RadialTexture.of([Color.WHITE, Color(1, 1, 1, 0)], [0.0, 1.0])
 	glow.modulate = GLOW
 	glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	glow.stretch_mode = TextureRect.STRETCH_SCALE
@@ -91,7 +81,7 @@ func _init(ids: Array = []) -> void:
 	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(glow)
 	if ids.size() < 3:
-		ids = MenuCardFan.showcase_ids("")
+		ids = MenuCardFan.showcase_ids()
 	# Draw order: left, right, centre (the centre card sits on top).
 	var order := [ids[0], ids[2], ids[1]]
 	var widgets := {}
@@ -125,12 +115,12 @@ func is_paused() -> bool:
 	return paused_when.is_valid() and bool(paused_when.call())
 
 
-## The pointer the fan follows: `p`, unless `hovered` (the GUI control under the pointer) is drawn over the
+## The pointer the fan follows: `p`, unless `under_pointer` (the GUI control under the pointer) is drawn over the
 ## fan (a dialog's scrim, the cog's dropdown, a panel over the menu): then far away, so the menu behind a
 ## modal gets no hover (owner, 9 Dec 2026: the profile dialog's icons lifted the cards above it). The fan
 ## reads the pointer in _input, before the GUI, so it must ask the GUI who has it.
-func pointer_for(p: Vector2, hovered: Control) -> Vector2:
-	return Vector2(-1e6, -1e6) if MenuCardFan.covers(self, hovered) else p
+func pointer_for(p: Vector2, under_pointer: Control) -> Vector2:
+	return Vector2(-1e6, -1e6) if MenuCardFan.covers(self, under_pointer) else p
 
 
 ## True when GUI control `h` is over `fan`: later than it in the tree (drawn above it) and neither one of
@@ -214,7 +204,7 @@ func set_splayed(on: bool, instant: bool = false) -> void:
 			h.splay_k = to
 		glow.modulate.a = ga
 		return
-	_tw = create_tween().set_parallel(true)
+	_tw = UIStyle.retween(self, _tw).set_parallel(true)
 	for h in holders:
 		var t := _tw.tween_property(h, "splay_k", to, UIStyle.dur(SPLAY_IN if on else SPLAY_OUT))
 		if on:
@@ -238,8 +228,8 @@ func _set_hovered(h: FanCard) -> void:
 ## [left, centre, right] showcase card ids (owner, 7 Dec 2026): three different cards drawn at random, each time the
 ## menu is built, from the showcase pool (showcase_pool: the 3-cost units, the Arcane units costing 2 or more and the
 ## 3-cost Spirit units). `rng` decides the draw (tests and drivers pass a seeded one; showcase_seed >= 0 seeds it
-## too). `_save_id` is kept for the caller (the fan no longer follows the saved series' deck).
-static func showcase_ids(_save_id: String = "", rng: RandomNumberGenerator = null) -> Array:
+## too).
+static func showcase_ids(rng: RandomNumberGenerator = null) -> Array:
 	CardDB.ensure_loaded()
 	if rng == null:
 		rng = RandomNumberGenerator.new()
@@ -272,25 +262,6 @@ static func showcase_pool() -> Array:
 		if (cat == "unit" and cost == 3) or (cat == "arcane" and cost >= 2) or (cat == "spirit" and cost == 3):
 			out.append(id)
 	out.sort()
-	return out
-
-
-## Up to `n` distinct unit ids from `ids`, strongest (ATK + DEF) first; ties by id.
-static func strongest(ids: Array, n: int) -> Array:
-	var seen := {}
-	var units: Array = []
-	for v in ids:
-		var id := int(v)
-		if seen.has(id) or not CardDB.has(id) or not CardDB.is_collectible(id):
-			continue
-		seen[id] = true
-		var d := CardDB.get_def(id)
-		if String(d.get("category", "")) in UNIT_CATS:
-			units.append([int(d.get("atk", 0) if d.get("atk") != null else 0) + int(d.get("def", 0) if d.get("def") != null else 0), id])
-	units.sort_custom(func(a, b): return a[0] > b[0] or (a[0] == b[0] and a[1] < b[1]))
-	var out: Array = []
-	for u in units.slice(0, n):
-		out.append(u[1])
 	return out
 
 

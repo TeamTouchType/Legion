@@ -62,7 +62,7 @@ static func spice_deck(rng: RandomNumberGenerator) -> Array:
 	for d in CardDB.all():
 		if d["category"] == "basic_unit":
 			basics.append(int(d["id"]))
-		elif d["category"] in ["unit", "spell", "trap", "power"] and Series.is_offerable(int(d["id"])):
+		elif d["category"] in ["unit", "spell", "trap", "power"] and CardOffers.is_offerable(int(d["id"])):
 			pool.append(int(d["id"]))
 	var b: int = basics[rng.randi_range(0, basics.size() - 1)]
 	var deck := [b, b, b, b]

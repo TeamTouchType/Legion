@@ -17,6 +17,8 @@ const FUSION_LABORATORY := 89      # Power
 const SABOTEURS_GUILD := 166       # Power
 
 
+var _decks := BotDeckScore.new(BotWeights.new())
+
 func _rewards_series(seed_value: int) -> Series:
 	var s := Series.new()
 	s.setup({"seed": seed_value, "best_of": 3, "names": ["A", "B"]})
@@ -52,7 +54,7 @@ func test_reward_plan_takes_two_rewards_when_they_beat_one_big_one() -> void:
 	# Arrange: 4 points; Add a card (4) +10 against Upgrade (2) +7 and Duplicate (2) +6.
 	var options := [_option("reward_upgrade", 2, 7.0, 3), _option("reward_choose", 4, 10.0), _option("reward_duplicate", 2, 6.0, 5)]
 	# Act
-	var plan := BotDrafter.best_plan(options, 4)
+	var plan := _drafter().best_plan(options, 4)
 	# Assert
 	var kinds: Array = plan.map(func(o): return String(o["cmd"]["t"]))
 	assert_array(kinds).is_equal(["reward_upgrade", "reward_duplicate"])
@@ -62,7 +64,7 @@ func test_reward_plan_takes_the_big_reward_when_it_is_worth_more() -> void:
 	# Arrange
 	var options := [_option("reward_upgrade", 2, 3.0, 3), _option("reward_choose", 4, 12.0), _option("reward_duplicate", 2, 4.0, 5)]
 	# Act
-	var plan := BotDrafter.best_plan(options, 4)
+	var plan := _drafter().best_plan(options, 4)
 	# Assert
 	assert_int(plan.size()).is_equal(1)
 	assert_str(String(plan[0]["cmd"]["t"])).is_equal("reward_choose")
@@ -72,7 +74,7 @@ func test_reward_plan_never_uses_one_copy_twice_and_fits_the_points() -> void:
 	# Arrange: an upgrade and a removal of the same copy, and a repeatable Draft a card.
 	var options := [_option("reward_upgrade", 2, 9.0, 3), _option("reward_remove", 1, 8.0, 3), _option("reward_type", 1, 2.0)]
 	# Act
-	var plan := BotDrafter.best_plan(options, 4)
+	var plan := _drafter().best_plan(options, 4)
 	# Assert
 	var cost := 0
 	var targets := {}
@@ -172,7 +174,7 @@ func test_bot_picks_the_best_scoring_starter_deck() -> void:
 	s.setup({"seed": 2, "deck_mode": "starter"})
 	var best := 0
 	for i in s.starters.size():
-		if BotDeckScore.score(s.starters[i]["main"] + s.starters[i]["extra"]) > BotDeckScore.score(s.starters[best]["main"] + s.starters[best]["extra"]):
+		if _decks.score(s.starters[i]["main"] + s.starters[i]["extra"]) > _decks.score(s.starters[best]["main"] + s.starters[best]["extra"]):
 			best = i
 	# Act
 	var cmd := _drafter().series_command(s)

@@ -20,11 +20,11 @@ func _init(p_text: String = "", p_size: int = 38, p_track: float = 6.0) -> void:
 	font_size = p_size
 	track = p_track
 	var f := Gilt.heading_font(track, 600)
-	_shadow = Gilt._label("", font_size, Color(0, 0, 0, 0.5), f)
+	_shadow = Gilt.label("", font_size, Color(0, 0, 0, 0.5), f)
 	_shadow.add_theme_constant_override("outline_size", 3)
 	_shadow.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.25))
 	add_child(_shadow)
-	_fill = Gilt._label("", font_size, Color.WHITE, f)
+	_fill = Gilt.label("", font_size, Color.WHITE, f)
 	var m := ShaderMaterial.new()
 	m.shader = load(SHADER)
 	var asc := f.get_ascent(font_size)

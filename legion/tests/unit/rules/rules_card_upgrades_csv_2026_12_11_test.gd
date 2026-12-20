@@ -373,7 +373,7 @@ func test_dimension_traveller_goes_to_the_bottom_of_spent_the_first_time() -> vo
 	var old_spent := TB.card(m, 0, TB.WATER, "spent")
 	var u := _field(m, 0, TB.FIRE, 0, ["dimension_traveller"])
 	# Act
-	m._leave_field(u, "exhaust", "effect")
+	m._leave_field(u, "exhaust")
 	# Assert: Spent, under the card already there; then Exhausted for real the next time.
 	assert_str(String(m.cards[u]["zone"])).is_equal("spent")
 	assert_int(int(m.players[0]["spent"][0])).is_equal(u)

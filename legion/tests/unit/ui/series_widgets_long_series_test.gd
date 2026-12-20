@@ -34,15 +34,8 @@ func _medallion(best: int) -> SeriesMedallion:
 	return m
 
 
-func _card(best: int, names: Array = ["Ana", "Ben"]) -> SeriesResults:
-	var r: SeriesResults = auto_free(SeriesResults.new().setup(SeriesResults.model(_view(best, _alternating(best), names), 0)))
-	r.size = r.custom_minimum_size
-	return r
-
-
 func _compact(best: int, names: Array) -> SeriesScoreboard:
 	var sb: SeriesScoreboard = auto_free(SeriesScoreboard.new())
-	sb.compact = true
 	sb.name_max = GameMenu.SERIES_NAME_MAX
 	sb.show_model(SeriesResults.model(_view(best, _alternating(best), names), 0), "t")
 	return sb
@@ -72,57 +65,6 @@ func test_medallion_keeps_its_full_size_sockets_up_to_best_of_seven() -> void:
 	assert_float(_medallion(3).socket_step()).is_equal(SeriesMedallion.SOCKET_STEP)
 	# Best of 11 shrinks, but stays a readable gem.
 	assert_float(_medallion(11).socket_r()).is_greater_equal(9.0)
-
-
-# ---------------------------------------------------------------- SeriesResults (hover card)
-
-func test_results_card_games_stay_inside_the_card_and_apart() -> void:
-	for best in LENGTHS:
-		var r := _card(best)
-		var reach := SeriesResults.GAME_R + 7.0   # the breathing outer ring
-		for i in best:
-			var p := r.game_pos(i)
-			assert_bool(p.x - reach >= 0.0 and p.x + reach <= r.size.x and p.y + SeriesResults.GAME_R + 45.0 <= r.size.y) \
-				.override_failure_message("bo%d game %d at %s in %s" % [best, i + 1, p, r.size]).is_true()
-			for j in range(i + 1, best):
-				assert_float(p.distance_to(r.game_pos(j))).override_failure_message("bo%d games %d, %d" % [best, i + 1, j + 1]) \
-					.is_greater_equal(2.0 * SeriesResults.GAME_R + 8.0)
-
-
-func test_results_card_uses_two_rows_from_best_of_seven() -> void:
-	assert_int(SeriesResults.rows_for(5)).is_equal(1)
-	assert_int(SeriesResults.rows_for(7)).is_equal(2)
-	var r := _card(11)
-	assert_float(r.size.y).is_equal(SeriesResults.H + SeriesResults.ROW_STEP)
-	assert_float(r.game_pos(5).y).is_equal(r.game_pos(0).y)            # games 1-6 on the first row
-	assert_float(r.game_pos(6).y).is_greater(r.game_pos(5).y)          # 7-11 on the second
-	# The second row sits centred under the first (staggered by half a slot).
-	assert_float(absf((r.game_pos(6).x + r.game_pos(10).x) / 2.0 - r.size.x / 2.0)).is_less(0.5)
-
-
-func test_results_card_game_labels_fit_their_slot() -> void:
-	var f := Gilt.heading_font(1.5)
-	for best in LENGTHS:
-		var r := _card(best)
-		for i in best:
-			var px := r.label_px(i)
-			assert_int(px).is_greater_equal(SeriesResults.LABEL_MIN_PX)
-			var w := f.get_string_size("GAME %d" % (i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-			assert_float(w).override_failure_message("bo%d GAME %d is %.1f px in a %.1f slot" % [best, i + 1, w, r._slot_w()]) \
-				.is_less_equal(r._slot_w() - AIR)
-
-
-func test_results_card_win_gems_fit_beside_the_score() -> void:
-	for best in LENGTHS:
-		var r := _card(best, LONG_NAMES)
-		var need: int = int(best) / 2 + 1
-		var gr := r.gem_r()
-		assert_float(r.gem_step() - 2.0 * gr).override_failure_message("bo%d gems touch" % best).is_greater_equal(AIR)
-		for left in [true, false]:
-			var edge := r.size.x / 2.0 + (-1.0 if left else 1.0) * r._gem_start()
-			var outer := r.gem_pos(left, need - 1, edge)
-			assert_bool(outer.x - gr >= SeriesResults.EDGE - 0.01 and outer.x + gr <= r.size.x - SeriesResults.EDGE + 0.01) \
-				.override_failure_message("bo%d outer gem %s" % [best, outer]).is_true()
 
 
 # ---------------------------------------------------------------- SeriesScoreboard (in-game menu)

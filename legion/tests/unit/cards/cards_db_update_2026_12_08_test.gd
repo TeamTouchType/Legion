@@ -30,13 +30,6 @@ const MAGE_WATER := 1              # Basic Mage (Water) 8/8
 const MAGE_FIRE := 110             # Basic Mage (Fire) 8/8, same name as 1
 
 
-func _answer_all(m: MatchEngine, n: int = 12) -> void:
-	for i in n:
-		if m.pending.is_empty():
-			return
-		m.submit(m.pending["player"], {"t": "choose", "id": m.pending["id"], "indices": [0]})
-
-
 func _ability_idx(id: int, label_part: String) -> int:
 	var abs: Array = CardScripts.get_entry(id).get("abilities", [])
 	for i in abs.size():
@@ -149,7 +142,7 @@ func test_c019_loak_curses_the_unit_then_copies_its_atk_def() -> void:
 	var foe := TB.unit(m, 1, MAGE_WATER, 0, "atk", 14, 12)
 	var loak := TB.special(m, 0, LOAK, 0)
 	assert_str(TB.choose_uids(m, [foe])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(foe, "curse")).is_equal(1)
 	assert_int(m.status_count(foe, "debilitate")).is_equal(0)
 	assert_int(m.atk_of(loak)).is_equal(14)
@@ -166,7 +159,7 @@ func test_c057_geolock_changes_unprotected_stances_on_summon() -> void:
 	var other := TB.unit(m, 1, MAGE_WATER, 2, "def")
 	TB.special(m, 0, GEOLOCK, 1)
 	assert_str(TB.choose(m, ["Yes"])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(String(m.cards[front]["stance"])).is_equal("def")
 	assert_str(String(m.cards[other]["stance"])).is_equal("atk")
 	assert_str(String(m.cards[behind]["stance"])).is_equal("atk")
@@ -187,7 +180,7 @@ func test_c067_void_basilisk_applies_one_debilitate_on_summon() -> void:
 	var foe := TB.unit(m, 1, MAGE_WATER, 0)
 	TB.special(m, 0, VOID_BASILISK, 0)
 	assert_str(TB.choose_uids(m, [foe])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(foe, "debilitate")).is_equal(1)
 
 
@@ -214,7 +207,7 @@ func test_c079_akakaiju_can_apply_infiltrate_to_any_unit_on_summon() -> void:
 	TB.special(m, 0, AKAKAIJU, 0)
 	assert_bool(foe in CF.offered(m)).is_true()
 	assert_str(TB.choose_uids(m, [foe])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(foe, "infiltrate")).is_equal(1)
 	assert_str(String(m.cards[foe]["stance"])).is_equal("atk")
 
@@ -232,7 +225,7 @@ func test_c104_earthquake_puts_an_opposing_attack_stance_unit_in_defence() -> vo
 	assert_bool(a in offered and c in offered).is_true()
 	assert_bool(b in offered).is_false()                          # already in Defence: nothing to change
 	assert_str(TB.choose_uids(m, [c])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(String(m.cards[c]["stance"])).is_equal("def")
 	assert_str(String(m.cards[a]["stance"])).is_equal("atk")
 
@@ -269,7 +262,7 @@ func test_c172_tyde_destroys_a_spell_or_trap() -> void:
 	assert_bool(trap in offered).is_true()
 	assert_bool(foe in offered).is_false()
 	assert_str(TB.choose_uids(m, [trap])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, trap)).is_equal("spent")
 	assert_int(m.status_count(foe, "debilitate")).is_equal(0)
 
@@ -285,7 +278,7 @@ func test_c175_boom_destroys_a_unit_with_a_rune_on_summon_and_leaves_stances() -
 	TB.special(m, 0, BOOM, 0)
 	assert_array(CF.offered(m)).contains_exactly([runed])
 	assert_str(TB.choose_uids(m, [runed])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, runed)).is_equal("spent")
 	assert_str(String(m.cards[plain]["stance"])).is_equal("atk")
 
@@ -300,7 +293,7 @@ func test_c175_boom_moves_a_rune_once_per_turn() -> void:
 	assert_str(TB.ability(m, boom)).is_equal("")
 	assert_str(TB.choose_uids(m, [runed])).is_equal("")
 	assert_str(TB.choose_uids(m, [mine])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, runed)).is_equal("unit")
 	assert_int(m.status_count(runed, "rune")).is_equal(1)
 	assert_int(m.status_count(mine, "rune")).is_equal(1)
@@ -321,7 +314,7 @@ func test_c181_solomon_exhausts_an_adjacent_unit_for_4_atk_while_on_the_field() 
 	assert_bool(beside in offered).is_true()
 	assert_bool(far in offered).is_false()
 	assert_str(TB.choose_uids(m, [beside])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, beside)).is_equal("exhaust")
 	assert_int(m.atk_of(sol)).is_equal(30)
 	assert_str(String((m.cards[sol]["mods"] as Array)[-1]["until"])).is_equal("field")
@@ -340,7 +333,7 @@ func test_c198_muscle_gains_4_atk_when_its_attack_does_not_destroy() -> void:
 	var mus := TB.unit(m, 1, MUSCLE, 0)                           # 20/6
 	var wall := TB.unit(m, 0, MAGE_WATER, 0, "def", null, 30)
 	assert_str(TB.attack(m, mus, wall)).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_bool(m.unit_on_field(wall)).is_true()
 	assert_int(m.atk_of(mus)).is_equal(24)
 	assert_str(String((m.cards[mus]["mods"] as Array)[-1]["until"])).is_equal("field")
@@ -352,7 +345,7 @@ func test_c198_muscle_gains_nothing_when_its_attack_destroys() -> void:
 	var mus := TB.unit(m, 1, MUSCLE, 0)
 	var foe := TB.unit(m, 0, MAGE_WATER, 0, "atk")
 	assert_str(TB.attack(m, mus, foe)).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_bool(m.unit_on_field(foe)).is_false()
 	assert_int(m.atk_of(mus)).is_equal(20)
 
@@ -363,15 +356,15 @@ func test_c198_muscle_gains_stack_across_attacks() -> void:
 	var mus := TB.unit(m, 1, MUSCLE, 0)
 	var wall := TB.unit(m, 0, MAGE_WATER, 0, "def", null, 40)
 	assert_str(TB.attack(m, mus, wall)).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	CF.end_turn(m)
-	_answer_all(m)
+	TB.answer_all(m)
 	CF.end_turn(m)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.active).is_equal(1)
 	TB.to_battle(m)
 	assert_str(TB.attack(m, mus, wall)).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.atk_of(mus)).is_equal(28)
 
 
@@ -388,7 +381,7 @@ func test_c201_heretic_retain_no_longer_reduces_the_cost() -> void:
 	assert_array(CF.labels(m)).contains_exactly(["Destroy a Power", "Apply 1 Retain to a card in Hand"])
 	assert_str(TB.choose(m, ["Retain"])).is_equal("")
 	assert_str(TB.choose_uids(m, [h])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(h, "retain")).is_equal(1)
 	assert_int(m.current_cost(h)).is_equal(printed)
 	assert_int(CF.hp(m, 0)).is_equal(GameCore.START_HP - 8)
@@ -407,7 +400,7 @@ func test_c211_prophecy_offers_reveal_instead_of_debilitate() -> void:
 	assert_str(TB.choose_uids(m, [foe])).is_equal("")
 	assert_array(CF.labels(m)).contains_exactly(["1 Nimble", "1 Pierce", "1 Infiltrate", "1 Curse"])
 	assert_str(TB.choose(m, ["1 Curse"])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(foe, "curse")).is_equal(1)
 	assert_bool(m.is_revealed(foe)).is_false()
 	assert_bool(m.has_any_debuff(foe)).is_true()
@@ -458,7 +451,7 @@ func test_c235_drawing_a_basic_of_the_declared_name_and_type_is_the_declared_car
 	var hp0 := CF.hp(m, 0)
 	TB.cast(m, 0, PREMONITION)
 	assert_str(TB.choose(m, ["Basic Mage"])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(TB.log_text(m)).contains("draws the declared card")
 	assert_int(CF.hp(m, 0)).is_equal(hp0)
 

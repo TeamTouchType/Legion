@@ -36,7 +36,7 @@ func before_test() -> void:
 
 
 func _put(p: int, id: int, slot: int) -> int:
-	var uid := m._create_instance(id, p)
+	var uid := TB.instance(m, id, p)
 	m.cards[uid]["zone"] = "limbo"
 	m.place_unit(uid, p, slot, "atk")
 	m.cards[uid]["summoned_turn"] = m.turn - 1
@@ -44,7 +44,7 @@ func _put(p: int, id: int, slot: int) -> int:
 
 
 func _new(p: int, id: int, zone: String) -> int:
-	var uid := m._create_instance(id, p)
+	var uid := TB.instance(m, id, p)
 	m.cards[uid]["zone"] = zone
 	m.players[p][zone].append(uid)
 	return uid

@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://src/dev/dev_driver.gd"
 ## Development-only driver for the end of a game (owner feedback 22 Oct, J9 J10 J12 J13 J15). Run windowed:
 ##   godot --path legion -s res://src/dev/eog_shots.gd -- --no-steam --eog-shots=<abs dir> --mode=<mode> [--size=1600x1000]
 ## Modes:
@@ -15,26 +15,19 @@ extends SceneTree
 var main: Node
 var host: LocalHost
 var m: MatchEngine
-var out_dir := ""
 var mode := ""
 var _pass := 0
 var _fail := 0
 
 
-func _initialize() -> void:
-	var size := Vector2i(1600, 1000)
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--eog-shots="):
-			out_dir = a.split("=", true, 1)[1]
-		elif a.begins_with("--mode="):
-			mode = a.split("=")[1]
-		elif a.begins_with("--size="):
-			var p := a.split("=")[1].split("x")
-			size = Vector2i(int(p[0]), int(p[1]))
+func _configure(args: PackedStringArray) -> void:
+	out_dir = flag_value(args, "eog-shots")
+	mode = flag_value(args, "mode")
+	win = parse_size(flag_value(args, "size"), DEFAULT_SIZE)
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-	DisplayServer.window_set_size(size)
-	root.size = size
+
+
+func _prepare() -> void:
 	_run.call_deferred()
 
 
@@ -53,7 +46,7 @@ func _run() -> void:
 	host.handle(1, {"t": "pick_starter", "index": 3})
 	await _wait(0.4)
 	m = host.series.game
-	main.screen._coin_shown[String(main.screen.view.get("save_id", "local"))] = true
+	GameOpening.coin_shown[String(main.screen.view.get("save_id", "local"))] = true
 	for n in main.screen.get_children():
 		if n is CoinFlip:
 			n.queue_free()
@@ -63,10 +56,6 @@ func _run() -> void:
 
 
 # ---------------------------------------------------------------- helpers
-
-func _wait(sec: float) -> void:
-	await create_timer(sec).timeout
-
 
 func _gs() -> GameScreen:
 	return main.screen
@@ -168,7 +157,7 @@ func _cards_over_modal() -> Array:
 	var modal_z := _abs_z(gs.overlays.overlay)
 	for n in gs.find_children("*", "CardWidget", true, false):
 		var w := n as CardWidget
-		if not w.is_visible_in_tree() or gs.overlays.overlay.is_ancestor_of(w) or gs.overlays.pile_popup.is_ancestor_of(w):
+		if not w.is_visible_in_tree() or gs.overlays.overlay.is_ancestor_of(w) or gs.overlays.deck_modal.host.is_ancestor_of(w):
 			continue
 		if _abs_z(w) >= modal_z:
 			out.append(String(w.view.get("name", "?")))
@@ -220,7 +209,7 @@ func _mode_kill() -> void:
 	for i in 14:
 		await _wait(0.25)
 		await _snap("04_seq_%02d" % i)
-		if gs.fx._game_end.is_active():
+		if gs.fx.game_end.is_active():
 			saw_end = true
 	_check("J9 the victory look played", saw_end)
 	await _wait(3.5)
@@ -309,15 +298,10 @@ func _mode_corners() -> void:
 	zoom.scale = Vector2(3, 3)
 	zoom.position = Vector2(20, 20)
 	back.add_child(zoom)
-	var picks: Control = gs.overlays.rewards._picks_plate(2, 4)
+	var picks: Control = gs.overlays.rewards._picks_plate(2)
 	picks.position = Vector2(4, 4)
 	zoom.add_child(picks)
-	var tile := ChoiceTile.new("Add a card", "Pick a card type.", Color("5fa86a"))
-	tile.position = Vector2(4, 72)
-	tile.size = Vector2(140, 112)
-	zoom.add_child(tile)
 	var hp := HousePanel.new("Series", "Best of 3", Vector2(10, 10), 4)
-	hp.arm = 22.0
 	hp.position = Vector2(160, 72)
 	hp.size = Vector2(200, 140)
 	zoom.add_child(hp)
@@ -338,7 +322,7 @@ func _mode_menu() -> void:
 	await _wait(0.6)
 	await _snap("00_menu")
 	var keys := []
-	for c in (gs.menu.game_menu as HousePanel).body.get_children():
+	for c in gs.menu.menu_body.get_children():
 		if c is Button and (c as Button).visible:
 			keys.append(String(c.name))
 	_check("J13 Concede game comes below Return to menu", keys.find("Menu_return") >= 0 and keys.find("Menu_concede") > keys.find("Menu_return"), str(keys))

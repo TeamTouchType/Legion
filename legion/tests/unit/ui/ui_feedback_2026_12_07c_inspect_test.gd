@@ -36,7 +36,6 @@ func _info(v: Dictionary) -> CardInfo:
 
 func _pane(v: Dictionary) -> CardDetailsPanel:
 	var p: CardDetailsPanel = auto_free(CardDetailsPanel.new())
-	p.gilt = true
 	p.show_card(v)
 	return p
 

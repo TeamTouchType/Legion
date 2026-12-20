@@ -110,11 +110,13 @@ static func stance_variants(a: Dictionary, tutorial: bool = false) -> Array:
 	return out
 
 
+## What tells one action of a card from its others: kind, ability index, stance, attack mode and target.
+static func _act_key(a: Dictionary) -> String:
+	return "%s/%s/%s/%s/%s" % [a["t"], a.get("idx", ""), a.get("stance", ""), a.get("mode", ""), a.get("target", "")]
+
+
 static func _act_sig(acts: Array) -> String:
-	var parts := []
-	for a in acts:
-		parts.append("%s/%s/%s/%s/%s/%s/%s" % [a["t"], a.get("idx", ""), a.get("stance", ""), a.get("mode", ""), a.get("target", ""), a["ok"], a.get("reason", "")])
-	return "|".join(parts)
+	return "|".join(acts.map(func(a): return "%s/%s/%s" % [_act_key(a), a["ok"], a.get("reason", "")]))
 
 
 func _row_wanted() -> bool:
@@ -158,7 +160,7 @@ func rebuild() -> void:
 	_sig = _sig_for(uid, acts)
 	if acts.is_empty():
 		return
-	var tr := gs.hover.shown_rect(it)   # against the card as it shows (lifted, or at rest)
+	var shown := gs.hover.shown_rect(it)   # against the card as it shows (lifted, or at rest)
 	var kind: String = it["kind"]
 	var n := acts.size()
 	var hand := kind == "hand"
@@ -166,7 +168,7 @@ func rebuild() -> void:
 	var gap := BUTTON_GAP
 	var cols := 1 if (hand or n <= 2) else 2
 	var rows := int(ceil(float(n) / float(cols)))
-	var w := maxf(tr.size.x, ONE_COL_W if cols == 1 else TWO_COL_W)
+	var w := maxf(shown.size.x, ONE_COL_W if cols == 1 else TWO_COL_W)
 	var bw := (w - gap * float(cols - 1)) / float(cols)
 	# Owner (21 Oct): labels show whole. A button widens to its longest label instead of cutting it.
 	var labels := []
@@ -175,7 +177,7 @@ func rebuild() -> void:
 	bw = maxf(bw, label_fit_width(labels))
 	w = bw * float(cols) + gap * float(cols - 1)
 	var total := rows * bh + (rows - 1) * gap
-	var place := _place(it, tr, w, total)
+	var place := _place(it, shown, w, total)
 	var x := place.x
 	var top := place.y
 	var box := Control.new()
@@ -190,7 +192,7 @@ func rebuild() -> void:
 		var b := ActionButton.new(txt, String(a.get("icon_kind", a["t"])), String(a.get("stance", "")), kbf)
 		b.size = Vector2(bw, bh)
 		b.custom_minimum_size = Vector2(bw, bh)
-		b.position = Vector2(float(i % cols) * (bw + gap), float(int(i / cols)) * (bh + gap))
+		b.position = Vector2(float(i % cols) * (bw + gap), float(int(i / float(cols))) * (bh + gap))
 		b.tooltip_text = String(a.get("full", a["label"])) + ("" if a["ok"] else "\n" + String(a["reason"]))
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if a["ok"] else Control.CURSOR_FORBIDDEN   # L22: a refused action
 		# D9: hovering an effect that targets field cards previews the valid targets until the pointer leaves.
@@ -227,15 +229,15 @@ func rebuild() -> void:
 
 ## The window-px top-left of a row `w` x `total` px for item `it` showing at global rect `tr`: above a hand card,
 ## just below a field card (above it when that would run into my hand), kept on the play field.
-func _place(it: Dictionary, tr: Rect2, w: float, total: float) -> Vector2:
-	var x := tr.get_center().x - w / 2.0
+func _place(it: Dictionary, shown: Rect2, w: float, total: float) -> Vector2:
+	var x := shown.get_center().x - w / 2.0
 	var top := 0.0
 	if it["kind"] == "hand":
-		top = tr.position.y - total - 6.0
+		top = shown.position.y - total - 6.0
 	else:
-		top = tr.end.y + 4.0
+		top = shown.end.y + 4.0
 		if top + total > gs.size.y - GameScreen.HAND_H + 4.0 and it["own"]:
-			top = tr.position.y - total - 4.0
+			top = shown.position.y - total - 4.0
 	x = clampf(x, 4.0, maxf(4.0, gs.play_area.end.x - w - 4.0))
 	top = maxf(top, GameScreen.TOP_H + 2.0)
 	return Vector2(x, top)
@@ -274,9 +276,9 @@ func run_action(uid: int, a: Dictionary) -> void:
 		legal.append(x)                          # as sent (a stance-less summon: the authority's default)
 		if not x.has("stance"):
 			legal.append_array(stance_variants(x))
+	var key := _act_key(a)
 	for b in legal:
-		if b.get("uid", -1) == uid and b["t"] == a["t"] and b.get("idx", -1) == a.get("idx", -1) \
-				and b.get("stance", "") == a.get("stance", "") and b.get("mode", "") == a.get("mode", "") 				and b.get("target", -1) == a.get("target", -1) and b["ok"]:
+		if b["ok"] and b.get("uid", -1) == uid and _act_key(b) == key:
 			still = true
 	if not still or gs.locked():
 		Sfx.play("deny")
@@ -421,14 +423,6 @@ class ActionButton extends JuicyButton:
 		add_theme_color_override("font_disabled_color", Gilt.DIM)
 		queue_redraw()
 
-	## Draws the button lit with the hover line and gold text while `on` (the keyboard's choice, or a
-	## duel control whose flow is under way).
-	func set_lit(on: bool) -> void:
-		if on == keyboard_pick:
-			return
-		keyboard_pick = on
-		_restyle()
-
 	func _process(delta: float) -> void:
 		super(delta)
 		if latched and not plain:
@@ -518,7 +512,7 @@ class ActionButton extends JuicyButton:
 				PackedColorArray([c0, c1, c1, c0]))
 		if latch:
 			# L5: a breathing ember glow inside the latched button.
-			var b := 0.5 if UIStyle.reduce_motion else 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) / 1000.0 * TAU / 1.4)
+			var b := 0.5 * UIStyle.breathe(float(Time.get_ticks_msec()) / 1000.0, 1.0, 1.4)
 			var e0 := Color(LATCH_EMBER, 0.18 + 0.14 * b)
 			var e1 := Color(LATCH_EMBER, 0.02)
 			draw_polygon(PackedVector2Array([Vector2(1, 1), Vector2(size.x - 1, 1), Vector2(size.x - 1, size.y - 1), Vector2(1, size.y - 1)]),

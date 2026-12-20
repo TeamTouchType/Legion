@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 ## in any OptionButton plays dropdown_select once (borrowing select.wav until its own take ships);
 ## building a form (select() in code) is silent; the open list's rows give the rate-limited hover cue.
 
+const TestPointer := preload("res://tests/helpers/test_pointer.gd")
 var _nodes: Array = []
 
 
@@ -13,6 +14,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	TestPointer.park()
 	for n in _nodes:
 		if is_instance_valid(n):
 			if n.is_inside_tree():
@@ -135,6 +137,7 @@ func test_m_popup_hover_sounds_once_per_new_row() -> void:
 	# Arrange
 	var ob := _dropdown(4)
 	var pm := ob.get_popup()
+	Sfx._reset_hover()   # the resting pointer may have hovered the dropdown itself
 	# Act / Assert: a new row plays; the same row again is silent; another row plays (past the limiter).
 	assert_bool(Sfx.popup_hover(pm, 1)).is_true()
 	assert_bool(Sfx.popup_hover(pm, 1)).is_false()

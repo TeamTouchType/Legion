@@ -84,8 +84,11 @@ static func play(host: Node, items: Array, from: Vector2 = Vector2.INF, sound: b
 	var tree := host.get_tree()
 	# Two frames: a frame without a physics step runs process_frame before the containers' deferred sort, so the
 	# items would not be in place yet after one.
-	tree.process_frame.connect(func():
-		tree.process_frame.connect(func(): _start(host, gen, from, sound), CONNECT_ONE_SHOT), CONNECT_ONE_SHOT)
+	var start := _start.bind(host.get_instance_id(), gen, from, sound)   # by id: the host may be freed meanwhile
+	var arm := func() -> void:
+		if not tree.process_frame.is_connected(start):   # the first frame can reach this twice in one emission
+			tree.process_frame.connect(start, CONNECT_ONE_SHOT)
+	tree.process_frame.connect(arm, CONNECT_ONE_SHOT)
 	return true
 
 
@@ -115,8 +118,9 @@ static func cancel(host: Node) -> void:
 	_settle(host)
 
 
-static func _start(host: Node, gen: int, from: Vector2, sound: bool) -> void:
-	if not is_instance_valid(host) or not host.is_inside_tree() or int(host.get_meta(_GEN, 0)) != gen:
+static func _start(host_id: int, gen: int, from: Vector2, sound: bool) -> void:
+	var host := instance_from_id(host_id) as Node
+	if host == null or not host.is_inside_tree() or int(host.get_meta(_GEN, 0)) != gen:
 		return
 	var shown: Array = []
 	for c in _items(host):

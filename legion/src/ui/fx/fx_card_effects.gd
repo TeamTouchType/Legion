@@ -5,13 +5,15 @@ extends FxPart
 ## FxPlayer schedule; everything transient is undone by FxPlayer.finish_all() through the
 ## cleanups registered here.
 
-const DISSOLVE_SHADER := "res://assets/shaders/dissolve.gdshader"
 ## Glow colour meaning "no glow".
 const NO_GLOW := Color(1, 1, 1, 0)
 ## Dust puff at a card's foot when it lands.
 const DUST_COLOR := Color("c8b896")
-## Effect-target arrow (F03-18): seconds fading in, shown, then fading out. Owner feedback
-## 2026-10-18: longer, so it is noticed (was 0.55 s + 0.3 s).
+## Sparks of an ordinary hit, and the colours of a turn to Defense and to Attack.
+const HIT_SPARK := Color("ffe08a")
+const TO_DEFENSE := Color("8ec5ff")
+const TO_ATTACK := Color("ff9a7a")
+## Effect-target arrow: seconds fading in, shown (long enough to be noticed), then fading out.
 const EFFECT_ARROW_IN := 0.12
 const EFFECT_ARROW_HOLD := 1.4
 const EFFECT_ARROW_FADE := 0.45
@@ -23,12 +25,16 @@ const ATTACK_WIND := 0.08
 const ATTACK_LUNGE := 0.11
 const ATTACK_HOLD := 0.04
 const ATTACK_RETURN := 0.13
-## Seconds (before UIStyle.dur) an arriving card (summon, play, and the B5 summon ghost) flies from the
+## A unit moving zone (Nimble) slides from its old zone to its new one over MOVE_S (before UIStyle.dur), lifted a little
+## and glowing in Nimble's colour; reduced motion: the glow alone.
+const MOVE_S := 0.45
+const MOVE_GLOW := Color("6ff0e0")
+## Seconds (before UIStyle.dur) an arriving card (summon, play, and the ghost of a summon already gone) flies from the
 ## hand to its slot and lands (its dust puff and glow).
 const ARRIVE_FLY := 0.22
 ## The hit of each arrival cue (s into its file; design/audio/sfx-timing-2026-12-07.md), which FxPlayer
-## lands on the card's landing: summon's deep thump at its loudest 50 ms (owner, 7 Dec: the 0.18 s peak, not
-## the 0.07 s slap), card_play's snap and tap and card_set's muffled thud at their loudest 5 ms.
+## lands on the card's landing: summon's deep thump at its loudest 50 ms (the 0.18 s peak, not the 0.07 s
+## slap), card_play's snap and tap and card_set's muffled thud at their loudest 5 ms.
 const ARRIVE_HIT := {"summon": 0.18, "card_play": 0.10, "card_set": 0.02}
 
 
@@ -50,29 +56,21 @@ static func attack_impact_at() -> float:
 	return 0.0 if UIStyle.reduce_motion else ATTACK_WIND + ATTACK_LUNGE
 
 
-## Owner, 8 Dec 2026: a unit moving zone (Nimble) slides from its old zone to its new one over MOVE_S (before
-## UIStyle.dur), lifted a little and glowing in Nimble's colour; reduced motion: the glow alone.
-const MOVE_S := 0.45
-const MOVE_GLOW := Color("6ff0e0")
-
-
 ## Move event `from` -> `at` ({p, zone, slot}): the card now in `at` slides there from `from`'s zone.
 func move(from: Dictionary, at: Dictionary) -> void:
-	var it: Dictionary = _fx.screen.fx_slot_item(int(at["p"]), String(at.get("zone", "unit")), int(at["slot"]))
-	if it.is_empty():
+	var c := _fx.slot_card(at)
+	if c == null:
 		return
-	var w: CardWidget = it["widget"]
-	var holder: Control = it["holder"]
+	var w := c.w
+	var holder := c.holder
 	_fx.unhide(w)
 	_fx.add_cleanup(_fx.reset_widget.bind(w, holder))
-	w.fx_glow = Color(MOVE_GLOW, 0.75)
 	if UIStyle.reduce_motion:
-		var tr := _fx.new_tween()
-		tr.tween_property(w, "fx_glow", Color(MOVE_GLOW, 0.0), 0.3)
-		tr.tween_callback(_fx.reset_widget.bind(w, holder))
+		_glow_once(c, MOVE_GLOW, 0.75, 0.3)
 		return
-	var old_c: Vector2 = _fx.screen.fx_slot_global_rect(int(from["p"]), String(from.get("zone", "unit")), int(from["slot"])).get_center()
-	var new_c: Vector2 = holder.get_global_rect().get_center()
+	w.fx_glow = Color(MOVE_GLOW, 0.75)
+	var old_c := _fx.slot_rect(from).get_center()
+	var new_c := holder.get_global_rect().get_center()
 	w.fx_offset = old_c - new_c
 	holder.z_index = UiLayers.FX_CARD
 	var tw := _fx.new_tween()
@@ -86,19 +84,19 @@ func move(from: Dictionary, at: Dictionary) -> void:
 
 ## A card arrives in its slot from the owner's hand anchor (summon / play).
 func arrive(p: int, zone: String, slot: int) -> void:
-	var it: Dictionary = _fx.screen.fx_slot_item(p, zone, slot)
-	if it.is_empty():
+	var c := _fx.slot_card({"p": p, "zone": zone, "slot": slot})
+	if c == null:
 		return
-	var w: CardWidget = it["widget"]
-	var holder: Control = it["holder"]
+	var w := c.w
+	var holder := c.holder
 	_fx.unhide(w)
 	var rect: Rect2 = holder.get_global_rect()
 	_fx.add_cleanup(_fx.reset_widget.bind(w, holder))
 	if UIStyle.reduce_motion:
 		w.modulate.a = 0.0
-		var tr := _fx.new_tween()
-		tr.tween_property(w, "modulate:a", 1.0, 0.08)
-		tr.tween_callback(_fx.reset_widget.bind(w, holder))
+		var quick := _fx.new_tween()
+		quick.tween_property(w, "modulate:a", 1.0, 0.08)
+		quick.tween_callback(_fx.reset_widget.bind(w, holder))
 		return
 	var origin: Vector2 = _fx.screen.hand_anchor(p)
 	w.fx_offset = origin - rect.get_center()
@@ -121,49 +119,21 @@ func arrive(p: int, zone: String, slot: int) -> void:
 
 ## Attack event `e`: wind-up, lunge, impact on the target (card flash + shake or player-plate pulse), return.
 func attack(e: Dictionary) -> void:
-	var screen: Control = _fx.screen
-	var from: Dictionary = e["from"]
-	var to: Dictionary = e["to"]
-	var it: Dictionary = screen.fx_slot_item(int(from["p"]), "unit", int(from["slot"]))
-	if it.is_empty():
+	var c := _fx.slot_card(e["from"])
+	if c == null:
 		return
-	var w: CardWidget = it["widget"]
-	var holder: Control = it["holder"]
-	var start_c: Vector2 = holder.get_global_rect().get_center()
-	var target_c: Vector2
-	var tw_item: Dictionary = {}
-	var direct: bool = to.get("direct", false)
-	if direct:
-		target_c = screen.side_center(int(to["p"]))   # middle of the defender's side of the board
-	else:
-		tw_item = screen.fx_slot_item(int(to["p"]), "unit", int(to["slot"]))
-		target_c = screen.fx_slot_global_rect(int(to["p"]), "unit", int(to["slot"])).get_center()
-	var dir := target_c - start_c
-	var impact := func():
-		if direct:
-			var pl: PlayerPlate = screen.plate_of(int(to["p"]))
-			pl.pulse()
-			_fx.shake(pl, 6.0)
-		elif not tw_item.is_empty():
-			var tw_w: CardWidget = tw_item["widget"]
-			var tw_h: Control = tw_item["holder"]
-			var fl := _fx.new_tween()
-			tw_w.fx_flash = 0.8
-			fl.tween_property(tw_w, "fx_flash", 0.0, UIStyle.dur(0.12))
-			if not UIStyle.reduce_motion:
-				var sh := _fx.new_tween()
-				for dx in [6.0, -6.0, 4.0, -2.0, 0.0]:
-					sh.tween_property(tw_w, "fx_offset:x", dx, UIStyle.dur(0.03))
-				sh.tween_callback(_fx.reset_widget.bind(tw_w, tw_h))
-				_fx.add_cleanup(_fx.reset_widget.bind(tw_w, tw_h))
-		_fx.burst(FxBurst.Kind.SPARK, start_c + dir * (0.6 if not direct else 0.55), Color("ffe08a"), 8, 36.0, 0.25)
+	var w := c.w
+	var holder := c.holder
+	var start_c := holder.get_global_rect().get_center()
+	var dir := _target_centre(e["to"]) - start_c
+	var impact := _attack_lands.bind(e["to"], start_c + dir * (0.55 if e["to"].get("direct", false) else 0.6))
 	_fx.add_cleanup(_fx.reset_widget.bind(w, holder))
 	if UIStyle.reduce_motion:
 		w.fx_glow = Color(UIStyle.TARGET, 0.8)
-		var tr := _fx.new_tween()
-		tr.tween_callback(impact)
-		tr.tween_property(w, "fx_glow", Color(UIStyle.TARGET, 0.0), 0.15)
-		tr.tween_callback(_fx.reset_widget.bind(w, holder))
+		var quick := _fx.new_tween()
+		quick.tween_callback(impact)
+		quick.tween_property(w, "fx_glow", Color(UIStyle.TARGET, 0.0), 0.15)
+		quick.tween_callback(_fx.reset_widget.bind(w, holder))
 		return
 	var wind := -dir.normalized() * 8.0
 	var lunge := dir * 0.6
@@ -177,18 +147,48 @@ func attack(e: Dictionary) -> void:
 	tw.tween_callback(_fx.reset_widget.bind(w, holder))
 
 
-## K4: attack event `e` was declared and waits for a Trap prompt (FxPlayer.stage_attacks): the attacker
+## Global point an attack on `to` aims at: the target unit, or the middle of the defender's side for a direct attack.
+func _target_centre(to: Dictionary) -> Vector2:
+	if bool(to.get("direct", false)):
+		return _fx.screen.side_center(int(to.get("p", 0)))
+	return _fx.slot_rect(to).get_center()
+
+
+## An attack on `to` lands: the target flashes and shakes (a direct one hits the player's plate), sparks at `spark_at`.
+func _attack_lands(to: Dictionary, spark_at: Vector2) -> void:
+	if bool(to.get("direct", false)):
+		var pl := _fx.screen.plate_of(int(to["p"]))
+		pl.pulse()
+		_fx.shake(pl, 6.0)
+	else:
+		_take_hit(_fx.slot_card(to))
+	_fx.burst(FxBurst.Kind.SPARK, spark_at, HIT_SPARK, 8, 36.0, 0.25)
+
+
+func _take_hit(c: SlotCard) -> void:
+	if c == null:
+		return
+	c.w.fx_flash = 0.8
+	var fl := _fx.new_tween()
+	fl.tween_property(c.w, "fx_flash", 0.0, UIStyle.dur(0.12))
+	if UIStyle.reduce_motion:
+		return
+	var sh := _fx.new_tween()
+	for dx in [6.0, -6.0, 4.0, -2.0, 0.0]:
+		sh.tween_property(c.w, "fx_offset:x", dx, UIStyle.dur(0.03))
+	sh.tween_callback(_fx.reset_widget.bind(c.w, c.holder))
+	_fx.add_cleanup(_fx.reset_widget.bind(c.w, c.holder))
+
+
+## Attack event `e` was declared and waits for a Trap prompt (FxPlayer.stage_attacks): the attacker
 ## rears back from its target and glows in the target colour, then settles. It never lunges or touches
 ## the target: the strike plays when the battle resolves. Reduced motion: the glow only.
 func declare(e: Dictionary) -> void:
-	var screen: Control = _fx.screen
-	var from: Dictionary = e.get("from", {})
-	var to: Dictionary = e.get("to", {})
-	var it: Dictionary = screen.fx_slot_item(int(from.get("p", -1)), "unit", int(from.get("slot", -1)))
-	if it.is_empty():
+	var c := _fx.slot_card(e.get("from", {}))
+	if c == null:
 		return
-	var w: CardWidget = it["widget"]
-	var holder: Control = it["holder"]
+	var w := c.w
+	var holder := c.holder
 	_fx.add_cleanup(_fx.reset_widget.bind(w, holder))
 	var col := Color(UIStyle.TARGET, 0.55)   # softer than the strike's 0.8: the card art stays readable while it waits
 	var tw := _fx.new_tween()
@@ -199,9 +199,7 @@ func declare(e: Dictionary) -> void:
 		tw.tween_callback(_fx.reset_widget.bind(w, holder))
 		return
 	var start_c: Vector2 = holder.get_global_rect().get_center()
-	var target_c: Vector2 = screen.side_center(int(to.get("p", 0))) if bool(to.get("direct", false)) \
-		else screen.fx_slot_global_rect(int(to.get("p", 0)), "unit", int(to.get("slot", 0))).get_center()
-	var back := -(target_c - start_c).normalized() * 10.0
+	var back := -(_target_centre(e.get("to", {})) - start_c).normalized() * 10.0
 	holder.z_index = UiLayers.FX_CARD
 	w.pivot_offset = w.size / 2.0
 	tw.set_parallel(true)
@@ -217,21 +215,21 @@ func declare(e: Dictionary) -> void:
 
 ## The card at `at` changed ATK / DEF: a short gold glow.
 func stat(at: Dictionary) -> void:
-	var it: Dictionary = _fx.screen.fx_slot_item(int(at["p"]), String(at["zone"]), int(at["slot"]))
-	if it.is_empty():
+	var c := _fx.slot_card(at)
+	if c == null:
 		return
-	var w: CardWidget = it["widget"]
+	var w := c.w
 	w.fx_glow = Color(UIStyle.GOLD_HI, 0.6)
-	_clear_glow_on_finish(w)
+	_fx.add_cleanup_on(w, func(cw: CardWidget) -> void: cw.fx_glow = NO_GLOW)
 	var tw := _fx.new_tween()
 	tw.tween_property(w, "fx_glow", Color(UIStyle.GOLD_HI, 0.0), UIStyle.dur(0.3))
 
 
-## A chosen effect target (F03-18): the targeting arrow flashes from the source card at `from` to
+## A chosen effect target: the targeting arrow flashes from the source card at `from` to
 ## the card at `at`, then fades. Shown to both seats; the source is a board position only.
 func effect_arrow(from: Dictionary, at: Dictionary) -> void:
-	var ra: Rect2 = _fx.screen.fx_slot_global_rect(int(from["p"]), String(from["zone"]), int(from["slot"]))
-	var rb: Rect2 = _fx.screen.fx_slot_global_rect(int(at["p"]), String(at["zone"]), int(at["slot"]))
+	var ra := _fx.slot_rect(from)
+	var rb := _fx.slot_rect(at)
 	if ra.size == Vector2.ZERO or rb.size == Vector2.ZERO:
 		return
 	var arrow := ArrowLayer.new()
@@ -242,7 +240,7 @@ func effect_arrow(from: Dictionary, at: Dictionary) -> void:
 	arrow.modulate.a = 0.0
 	_fx.add_node(arrow)
 	arrow.queue_redraw()
-	var tw := _fx.tail_tween()   # L4: its long fade never holds the next view back
+	var tw := _fx.tail_tween()   # its long fade never holds the next view back
 	tw.tween_property(arrow, "modulate:a", 1.0, UIStyle.dur(EFFECT_ARROW_IN))
 	tw.tween_interval(UIStyle.dur(EFFECT_ARROW_HOLD))
 	tw.tween_property(arrow, "modulate:a", 0.0, UIStyle.dur(EFFECT_ARROW_FADE))
@@ -253,21 +251,18 @@ func effect_arrow(from: Dictionary, at: Dictionary) -> void:
 ## turns from the old orientation (-/+90 degrees about its centre) into place with a small scale
 ## bounce, a glint and a short label.
 func stance(p: int, slot: int, to: String) -> void:
-	var it: Dictionary = _fx.screen.fx_slot_item(p, "unit", slot)
-	if it.is_empty():
+	var c := _fx.slot_card({"p": p, "slot": slot})
+	if c == null:
 		return
-	var w: CardWidget = it["widget"]
-	var holder: Control = it["holder"]
+	var w := c.w
+	var holder := c.holder
 	var to_def := to == "def"
-	var col := Color("8ec5ff") if to_def else Color("ff9a7a")
+	var col := TO_DEFENSE if to_def else TO_ATTACK
 	_fx.add_cleanup(_fx.reset_widget.bind(w, holder))
 	var rect: Rect2 = holder.get_global_rect()
 	_fx.float_text("Defense" if to_def else "Attack", col, rect.get_center() + Vector2(0, -rect.size.y * 0.32), 15, 20.0, 0.7, false, false)
 	if UIStyle.reduce_motion:
-		w.fx_glow = Color(col, 0.8)
-		var tr := _fx.new_tween()
-		tr.tween_property(w, "fx_glow", Color(col, 0.0), 0.25)
-		tr.tween_callback(_fx.reset_widget.bind(w, holder))
+		_glow_once(c, col, 0.8, 0.25)
 		return
 	w.pivot_offset = w.size / 2.0
 	w.rotation = -PI / 2.0 if to_def else PI / 2.0
@@ -290,29 +285,20 @@ func stance(p: int, slot: int, to: String) -> void:
 ## status gain (no label, no colour code). Reduced motion: the glow only. Everything is undone by
 ## reset_widget, also from finish_all().
 func trigger(at: Dictionary) -> void:
-	var it: Dictionary = _fx.screen.fx_slot_item(int(at["p"]), String(at["zone"]), int(at["slot"]))
-	if it.is_empty():
+	var c := _fx.slot_card(at)
+	if c == null:
 		return
-	var w: CardWidget = it["widget"]
-	var holder: Control = it["holder"]
+	var w := c.w
+	var holder := c.holder
 	var col := UIStyle.GOLD_HI
 	_fx.add_cleanup(_fx.reset_widget.bind(w, holder))
-	var tw := _fx.new_tween()
 	if UIStyle.reduce_motion:
-		w.fx_glow = Color(col, 0.9)
-		tw.tween_property(w, "fx_glow", Color(col, 0.0), 0.3)
-		tw.tween_callback(_fx.reset_widget.bind(w, holder))
+		_glow_once(c, col, 0.9, 0.3)
 		return
+	var tw := _fx.new_tween()
 	var grect := w.get_global_rect()
 	var foot := Vector2(grect.get_center().x, grect.end.y - 6.0)
-	var ring := FxRuneRing.new()
-	ring.col = col
-	ring.radius = grect.size.length() * 0.5
-	ring.position = _fx.fx_pos(grect.get_center())
-	_fx.add_node(ring)
-	var rt := _fx.new_tween()
-	rt.tween_property(ring, "t", 1.0, UIStyle.dur(0.5))
-	rt.tween_callback(_fx.free_node.bind(ring))
+	_rune_ring(col, grect.size.length() * 0.5, grect.get_center(), 0.5)
 	holder.z_index = UiLayers.FX_CARD
 	w.pivot_offset = w.size / 2.0
 	# Opening glint on its own track so it does not hold up the sequence below.
@@ -336,13 +322,16 @@ func _dust_puff(global_foot: Vector2) -> void:
 	_fx.burst(FxBurst.Kind.DUST, global_foot, DUST_COLOR, 6, 46.0, 0.35)
 
 
-## Registers a cleanup that removes the glow from `w` when the effects are skipped.
-func _clear_glow_on_finish(w: CardWidget) -> void:
-	_fx.add_cleanup_on(w, func(c: CardWidget) -> void: c.fx_glow = NO_GLOW)
+## Reduced motion: the card only glows in `col`, fading over `secs`.
+func _glow_once(c: SlotCard, col: Color, peak: float, secs: float) -> void:
+	c.w.fx_glow = Color(col, peak)
+	var tw := _fx.new_tween()
+	tw.tween_property(c.w, "fx_glow", Color(col, 0.0), secs)
+	tw.tween_callback(_fx.reset_widget.bind(c.w, c.holder))
 
 
 ## Damped horizontal shake of a slot widget about its rest position; `k` runs 0 -> 1. Drives the
-## widget's fx_offset (F02), so a lifted (hovered) card is shaken in place and never re-anchored.
+## widget's fx_offset, so a lifted (hovered) card is shaken in place and never re-anchored.
 func _shake_x(k: float, w: CardWidget, amp: float) -> void:
 	if is_instance_valid(w):
 		w.fx_offset = Vector2(amp * sin(k * TAU * 3.0) * (1.0 - k), 0.0)

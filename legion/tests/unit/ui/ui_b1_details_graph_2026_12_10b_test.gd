@@ -33,7 +33,6 @@ func after_test() -> void:
 
 func _pane(view: Dictionary) -> CardDetailsPanel:
 	var p: CardDetailsPanel = auto_free(CardDetailsPanel.new())
-	p.gilt = true
 	p.size = Vector2(300, 800)
 	host.add_child(p)
 	p.show_card(view, [])

@@ -1,7 +1,6 @@
 class_name CustomiseCardScreen
-extends Control
-## The Customise Card screen (owner, 10 Dec 2026 evening, design/card-collection.md; design card-customisation.png):
-## one card's copies, cosmetics and mastery. Opened from the Collection's Card Details (Customise) over the card list,
+extends ScreenPage
+## The Customise Card screen (design/card-collection.md): one card's copies, cosmetics and mastery. Opened from the Collection's Card Details (Customise) over the card list,
 ## which stays as it was underneath: Back (the crumb, Esc, the gamepad's cancel) returns to it.
 ##
 ## Under the game's top bar ("< CARD LIST", CUSTOMISE CARD between diamonds, the live gem count and the menu) on a
@@ -9,7 +8,7 @@ extends Control
 ## - left: the card's name, its Race · Type · Category line with an EXTRA DECK chip for Fusion / Arcane / Spirit, the
 ##   big preview on a glowing pedestal (idle float, twinkling sparkles) wearing the previewed variant's finish / art and
 ##   the chosen border, the ORIGINAL ART / ALT ART pill (Extra Deck cards), the PREVIEWING line, and the BORDER
-##   chooser (owner: "a way to choose which border is used once you've unlocked them"): Standard, Bronze, Silver,
+##   chooser: Standard, Bronze, Silver,
 ##   Gold, Elemental as small framed chips; an unlocked one equips at once (CardCollection.set_border; the preview
 ##   re-frames with a flash), a locked one is dim with a lock and its tooltip says what unlocks it.
 ## - YOUR COLLECTION: "N copies owned", the ORIGINAL ART row (Common, Foil, Gilded, Holo) and for Extra Deck cards the
@@ -22,12 +21,7 @@ extends Control
 ## The panels rise in as it opens, the tiles and chips stagger in and the track fills. Reduce motion keeps it still.
 ## The screen changes the collection only through CardCollection (buy_copy, set_border; the spin screen spins).
 
-## Emitted once when the screen starts closing (Back).
-signal closed
-
-const STAGE := Vector2(1600, 1000)
-## The spin screen (group P4): loaded by path so this screen never depends on it to compile.
-const SPIN_SCREEN_PATH := "res://src/ui/collection/card_spin_screen.gd"
+const STAGE := StageLayout.STAGE
 ## Stage rects (design px).
 const LEFT_X := 48.0
 const LEFT_W := 500.0
@@ -55,7 +49,6 @@ const ACTIONS_W := 330.0
 const RISE_PX := 18.0
 
 var card_id := -1
-var header: GiltTopBar
 var stage: Control
 ## Left column.
 var name_label: Label
@@ -90,22 +83,21 @@ var next_rows: VBoxContainer
 ## The stage-wide effects layer (purchase sparks).
 var fx: CustomiseParts.Sparkles
 ## The spin screen while it is open.
-var spin_screen: Control
+var spin_screen: CardSpinScreen
 ## The variant key the preview shows.
 var preview_key := "common"
 
 var _base_view: Dictionary = {}
 var _left_col: Control
-var _leaving := false
 var _local := false
-var _gem_rev := -1
+## The preview and its pedestal stand still (Reduced motion) and are drawn so.
+var _still := false
 var _t := 0.0
 var _flip_tw: Tween
 ## The border equip flash around the preview (1 -> 0) and its colour.
 var _flash_k := 0.0
 var _flash_col := Gilt.GOLD_L
 var _bars: Array = []
-var _spin_gems_before := 0
 
 
 ## Opens the screen for card `id` as a full-rect child of `host` and returns it (null for an unknown card).
@@ -126,13 +118,9 @@ func _ready() -> void:
 	CardDB.ensure_loaded()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(GiltBackdrop.new("page"))
+	add_backdrop()
 	_base_view = MatchView.summary_view(Series.card_summary(card_id))
-	stage = Control.new()
-	stage.name = "Stage"
-	stage.size = STAGE
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(stage)
+	stage = StageLayout.make(self)
 	_build_left()
 	_build_collection()
 	_build_mastery()
@@ -140,24 +128,18 @@ func _ready() -> void:
 	fx.name = "Fx"
 	fx.size = STAGE
 	stage.add_child(fx)
-	header = GiltTopBar.new("Card list", "Customise card", true)
-	add_child(header)
-	header.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	header.offset_bottom = GiltTopBar.H
-	header.back_pressed.connect(close)
+	add_top_bar("Card list", "Customise card")
 	resized.connect(_fit)
 	_fit()
 	preview_key = best_key()
 	refresh()
 	CardCollection.events().changed.connect(_on_collection_changed)
+	GemBank.events().changed.connect(_refresh_buttons, CONNECT_DEFERRED)
 	_intro()
 
 
-## The window-fitted stage (as GemShopScreen): its height or width filled, centred.
 func _fit() -> void:
-	var k := minf(size.x / STAGE.x, size.y / STAGE.y) if size.x > 0.0 and size.y > 0.0 else 1.0
-	stage.scale = Vector2(k, k)
-	stage.position = ((size - STAGE * k) / 2.0).floor()
+	StageLayout.place(stage, size)
 
 
 # ---------------------------------------------------------------------------------------------------------- building
@@ -200,7 +182,6 @@ func _build_left() -> void:
 	preview = CardWidget.new()
 	preview.name = "Preview"
 	preview.auto_hover = false
-	preview.show_tooltip = false
 	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pedestal.add_child(preview)
 	sparkles = CustomiseParts.Sparkles.new()
@@ -327,7 +308,6 @@ func _build_collection() -> void:
 	copies_label.size = Vector2(300, 18)
 	body.add_child(copies_label)
 	# The variant rows.
-	var rows_w := bw - ACTIONS_W - 26.0
 	var extra := is_extra()
 	var tile := TILE_SMALL if extra else TILE_LARGE
 	var keys_rows: Array = [CardCollection.FINISHES.map(func(f): return String(f))]
@@ -404,7 +384,7 @@ func _odds_box() -> Control:
 	v.add_child(Gilt.eyebrow("SPIN ODDS", 12, Gilt.GOLD, 3.0))
 	var o := CardCollection.odds()
 	for f in CardCollection.FINISHES:
-		v.add_child(_odds_row(CustomiseParts.Swatch.new(String(f), 13.0), String(CustomiseParts.FINISH_NAMES[f]),
+		v.add_child(_odds_row(CustomiseParts.Swatch.new(String(f), 13.0), String(FinishLook.NAMES[f]),
 			float(o.get(f, 0.0)), Gilt.IVORY, "Odds_" + String(f)))
 	if is_extra():
 		var sep := Control.new()
@@ -532,8 +512,7 @@ func _draw_next_box() -> void:
 	# A warm wash from the right (design: -90deg #F0C06A1a -> transparent).
 	var c0 := Color(0.941, 0.753, 0.416, 0.0)
 	var c1 := Color(0.941, 0.753, 0.416, 0.1)
-	next_box.draw_polygon(PackedVector2Array([r.position + Vector2(2, 2), Vector2(r.end.x - 2, 2), r.end - Vector2(2, 2),
-		Vector2(2, r.end.y - 2)]), PackedColorArray([c0, c1, c1, c0]))
+	GiltDraw.wash(next_box, r.grow(-2.0), c0, c1)
 	GiltDraw.box(next_box, r, Color.TRANSPARENT, Gilt.GOLD, 4.0)
 
 
@@ -616,7 +595,7 @@ func view_of(key: String, with_border: bool = true) -> Dictionary:
 
 ## "PREVIEWING  ALT ART · SUPER" / "PREVIEWING  GILDED" (no art word for a card with one art).
 func previewing_text() -> String:
-	var nm := String(CustomiseParts.TILE_NAMES.get(preview_key, preview_key)).to_upper()
+	var nm := String(FinishLook.SHORT.get(preview_key, preview_key)).to_upper()
 	if not is_extra():
 		return "PREVIEWING  %s" % nm
 	return "PREVIEWING  %s  ·  %s" % ["ALT ART" if preview_key.begins_with("alt_") else "ORIGINAL ART", nm]
@@ -643,7 +622,6 @@ func refresh() -> void:
 
 
 func _refresh_buttons() -> void:
-	_gem_rev = GemBank.revision
 	spin_button.set_disabled_reason(CardCollection.spin_block_reason(card_id))
 	buy_button.set_price(CardCollection.buy_price(card_id))   # a Unit's next copy costs more with every copy owned
 	buy_button.set_disabled_reason(CardCollection.buy_block_reason(card_id))
@@ -724,14 +702,12 @@ func _show_preview(animate: bool) -> void:
 		var t: CustomiseParts.VariantTile = tiles[k]
 		t.selected = k == preview_key and t.owned
 	previewing_label.text = previewing_text()
-	previewing_swatch.finish = CustomiseParts.look_of(preview_key)
+	previewing_swatch.finish = FinishLook.of(preview_key)
 	if not animate or UIStyle.reduce_motion or not is_inside_tree():
 		_set_preview_view()
 		return
-	if _flip_tw != null and _flip_tw.is_valid():
-		_flip_tw.kill()
 	preview.pivot_offset = CARD_SIZE / 2.0
-	_flip_tw = create_tween()
+	_flip_tw = UIStyle.retween(self, _flip_tw)
 	_flip_tw.tween_property(preview, "scale:x", 0.0, UIStyle.dur(0.12)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	_flip_tw.tween_callback(_set_preview_view)
 	_flip_tw.tween_property(preview, "scale:x", 1.0, UIStyle.dur(0.16)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -802,12 +778,11 @@ func choose_border(b: String) -> bool:
 func _frame_flash(b: String) -> void:
 	_flash_col = CustomiseParts.elemental_color(card_id) if b == "elemental" \
 		else (CustomiseParts.METAL[b][1] if CustomiseParts.METAL.has(b) else Gilt.GOLD_L)
-	var tw := create_tween()
-	tw.tween_method(func(k: float): _flash_k = k; pedestal.queue_redraw(), 1.0, 0.0, UIStyle.dur(0.6)) \
+	own_tween().tween_method(func(k: float): _flash_k = k; pedestal.queue_redraw(), 1.0, 0.0, UIStyle.dur(0.6)) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	if not UIStyle.reduce_motion:
 		preview.pivot_offset = CARD_SIZE / 2.0
-		var pt := create_tween()
+		var pt := own_tween()
 		pt.tween_property(preview, "scale", Vector2.ONE * 1.035, UIStyle.dur(0.12)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		pt.tween_property(preview, "scale", Vector2.ONE, UIStyle.dur(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		var c := preview.position + CARD_SIZE / 2.0
@@ -820,7 +795,7 @@ func _frame_flash(b: String) -> void:
 ## GemShortDialog. Returns the copy ({}).
 func buy() -> Dictionary:
 	var why := CardCollection.buy_block_reason(card_id)
-	if GemShortDialog.offer_if_short(why, self):   # owner, 14 Dec 2026, #13: offer the gem shop
+	if GemShortDialog.offer_if_short(why, self):
 		return {}
 	if why != "":
 		Sfx.play("deny")
@@ -838,41 +813,26 @@ func buy() -> Dictionary:
 	return c
 
 
-## SPIN: opens the spin screen (it spends and plays the spin; `finished` brings back the last copy won). Without the
-## spin screen the spin is made here and shown like a purchase.
+## SPIN: opens the spin screen, which spends and plays the spin; its `finished` brings back the copies won.
 func spin() -> void:
 	if spin_open():
 		Sfx.play("deny")
 		return
 	var why := CardCollection.spin_block_reason(card_id)
-	if GemShortDialog.offer_if_short(why, self):   # owner, 14 Dec 2026, #13: offer the gem shop
+	if GemShortDialog.offer_if_short(why, self):
 		return
 	if why != "":
 		Sfx.play("deny")
 		return
-	var before := GemBank.total()
-	var counts := owned_counts()
-	var scr: Script = load(SPIN_SCREEN_PATH) if ResourceLoader.exists(SPIN_SCREEN_PATH) else null
-	if scr != null:
-		_spin_gems_before = before
-		var s: Variant = scr.call("open", self, card_id)
-		if s is Control:
-			spin_screen = s
-			var counts_before := counts
-			(s as Control).connect("finished", func(_copy: Dictionary):
-				var won: Array = (s as Object).get("copies") if (s as Object).get("copies") is Array else [_copy]
-				spin_screen = null
-				_gained(won.filter(func(x): return x is Dictionary and not (x as Dictionary).is_empty()), _spin_gems_before,
-					counts_before, true))
+	var gems_before := GemBank.total()
+	var counts_before := owned_counts()
+	var s := CardSpinScreen.open(self, card_id)
+	if s == null:
 		return
-	_local = true
-	var c := CardCollection.spin(card_id)
-	_local = false
-	if c.is_empty():
-		Sfx.play("deny")
-		return
-	Sfx.play("reward_reveal")
-	_gained([c], before, counts, true)
+	spin_screen = s
+	s.finished.connect(func(_copy: Dictionary):
+		spin_screen = null
+		_gained(s.copies, gems_before, counts_before, true))
 
 
 ## True while the spin screen is open over this screen.
@@ -910,29 +870,30 @@ func _pop_label(l: Label) -> void:
 		return
 	l.pivot_offset = l.size / 2.0
 	l.add_theme_color_override("font_color", Gilt.GOLD_L)
-	var tw := create_tween()
+	var tw := own_tween()
 	tw.tween_property(l, "scale", Vector2.ONE * 1.12, UIStyle.dur(0.12))
 	tw.tween_property(l, "scale", Vector2.ONE, UIStyle.dur(0.25)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func(): l.add_theme_color_override("font_color", Gilt.MUTED))
 
 
 func _on_collection_changed() -> void:
-	if _local or _leaving or spin_open() or not is_inside_tree():
+	if _local or is_leaving() or spin_open() or not is_inside_tree():
 		return
 	refresh()
 
 
 # ------------------------------------------------------------------------------------------------------- navigation
 
-## Back to the card list: fades out and frees itself (`closed` at once). Idempotent.
+## Back to the card list, as the crumb and Esc.
 func close() -> void:
-	if _leaving:
+	back()
+
+
+## Fades out and frees itself (`closed` at once).
+func leave() -> void:
+	if is_leaving():
 		return
-	_leaving = true
-	Sfx.play("back")
-	if CardCollection.events().changed.is_connected(_on_collection_changed):
-		CardCollection.events().changed.disconnect(_on_collection_changed)
-	closed.emit()
+	super()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if not is_inside_tree():
 		queue_free()
@@ -945,23 +906,18 @@ func close() -> void:
 func _exit_tree() -> void:
 	if CardCollection.events().changed.is_connected(_on_collection_changed):
 		CardCollection.events().changed.disconnect(_on_collection_changed)
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if _leaving or spin_open() or not is_visible_in_tree():
-		return
-	if KeyBinds.is_cancel(event):
-		get_viewport().set_input_as_handled()
-		close()
+	if GemBank.events().changed.is_connected(_refresh_buttons):
+		GemBank.events().changed.disconnect(_refresh_buttons)
 
 
 # -------------------------------------------------------------------------------------------------------- animation
 
 func _process(dt: float) -> void:
+	if UIStyle.reduce_motion and _still:
+		return
 	_t += dt
-	if GemBank.revision != _gem_rev:
-		_refresh_buttons()
-	if not UIStyle.reduce_motion and preview != null and (_flip_tw == null or not _flip_tw.is_running()):
+	_still = UIStyle.reduce_motion
+	if not _still and preview != null and (_flip_tw == null or not _flip_tw.is_running()):
 		preview.position.y = CARD_TOP + sin(_t * TAU / FLOAT_PERIOD) * FLOAT_PX
 	if pedestal != null:
 		pedestal.queue_redraw()
@@ -1001,10 +957,10 @@ func _intro() -> void:
 	Sfx.play("panel_open")
 	if UIStyle.reduce_motion:
 		modulate.a = 0.0
-		create_tween().tween_property(self, "modulate:a", 1.0, UIStyle.motion("reduced"))
+		own_tween().tween_property(self, "modulate:a", 1.0, UIStyle.motion("reduced"))
 		return
 	modulate.a = 0.0
-	var tw := create_tween().set_parallel(true)
+	var tw := own_tween().set_parallel(true)
 	tw.tween_property(self, "modulate:a", 1.0, UIStyle.dur(0.18))
 	var blocks := [[_left_col, 0.04], [collection_panel, 0.1], [mastery_panel, 0.16]]
 	for bd in blocks:

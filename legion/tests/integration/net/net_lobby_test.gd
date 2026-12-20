@@ -10,14 +10,10 @@ extends "res://tests/integration/qa/qa_net_base.gd"
 const LOBBY_CFG := {"seed": 41, "best_of": 3, "deck_mode": "starter"}
 
 
-func port() -> int:
-	return 24841
-
-
 ## Hosts a held lobby and lets the client join; returns once the client has the host's lobby view.
 func _lobby(cfg: Dictionary = LOBBY_CFG) -> void:
-	assert_str(host.host_enet(port(), cfg.duplicate(true), true)).is_empty()
-	assert_str(client.join_enet("127.0.0.1", port())).is_empty()
+	assert_str(host.host_enet(port, cfg.duplicate(true), true)).is_empty()
+	assert_str(client.join_enet("127.0.0.1", port)).is_empty()
 	assert_bool(await _wait(func(): return host.remote_peer != 0 and client.in_lobby)) \
 		.override_failure_message("the client never received the host's lobby view").is_true()
 
@@ -35,7 +31,7 @@ func _ready_up(on: bool = true) -> void:
 
 func test_held_host_waits_in_a_lobby_and_shows_as_hosting() -> void:
 	# Act
-	assert_str(host.host_enet(port(), LOBBY_CFG.duplicate(true), true)).is_empty()
+	assert_str(host.host_enet(port, LOBBY_CFG.duplicate(true), true)).is_empty()
 	# Assert: a lobby, no series under way, friends see "Hosting · Best of 3"
 	assert_bool(host.in_lobby).is_true()
 	assert_bool(host.is_active()).is_false()
@@ -284,7 +280,7 @@ func test_the_guest_leaving_frees_the_seat_and_regates_the_start() -> void:
 	roots.append(croot2)
 	var c2 := NetSession.new()
 	croot2.add_child(c2)
-	assert_str(c2.join_enet("127.0.0.1", port())).is_empty()
+	assert_str(c2.join_enet("127.0.0.1", port)).is_empty()
 	assert_bool(await _wait(func(): return host.remote_peer != 0 and c2.in_lobby)).is_true()
 	assert_bool(c2.is_spectator).is_false()
 	assert_bool(host.spectators.is_empty()).is_true()
@@ -307,7 +303,7 @@ func test_the_host_leaving_closes_the_lobby_for_the_guest() -> void:
 
 
 func test_closing_the_host_resets_presence_to_online() -> void:
-	assert_str(host.host_enet(port(), LOBBY_CFG.duplicate(true), true)).is_empty()
+	assert_str(host.host_enet(port, LOBBY_CFG.duplicate(true), true)).is_empty()
 	assert_str(String(SteamBridge.presence["state"])).is_equal("hosting")
 	host.close()
 	assert_str(String(SteamBridge.presence["state"])).is_equal("online")
@@ -318,7 +314,7 @@ func test_a_resumed_series_asked_to_hold_waits_in_its_own_lobby() -> void:
 	# skip the lobby); net_resume_lobby_test covers the lobby itself.
 	var s := Series.new()
 	s.setup({"seed": 3, "best_of": 3, "deck_mode": "starter", "names": ["Host", "Guest"]})
-	assert_str(host.host_enet(port(), {"resume": s}, true)).is_empty()
+	assert_str(host.host_enet(port, {"resume": s}, true)).is_empty()
 	assert_bool(host.in_lobby).is_true()
 	assert_bool(host.resume_lobby).is_true()
 	assert_object(host.series).is_same(s)
@@ -327,7 +323,7 @@ func test_a_resumed_series_asked_to_hold_waits_in_its_own_lobby() -> void:
 func test_a_resumed_series_not_asked_to_hold_starts_at_once() -> void:
 	var s := Series.new()
 	s.setup({"seed": 3, "best_of": 3, "deck_mode": "starter", "names": ["Host", "Guest"]})
-	assert_str(host.host_enet(port(), {"resume": s})).is_empty()
+	assert_str(host.host_enet(port, {"resume": s})).is_empty()
 	assert_bool(host.in_lobby).is_false()
 	assert_bool(host.resume_lobby).is_false()
 

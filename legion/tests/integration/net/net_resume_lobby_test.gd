@@ -6,10 +6,6 @@ extends "res://tests/integration/qa/qa_net_base.gd"
 ## (the Steam transport shares every lobby path; on Steam the saved opponent is matched by Steam id).
 
 
-func port() -> int:
-	return 24853
-
-
 ## A series between games 1 and 2 (seat 0 won game 1), its seat 1 bound to LAN token `token`; per-seat deck modes.
 func _saved(token: String) -> Series:
 	var s := Series.new()
@@ -25,7 +21,7 @@ func _client_token() -> String:
 
 
 func _hold(s: Series) -> void:
-	assert_str(host.host_enet(port(), {"resume": s}, true)).is_empty()
+	assert_str(host.host_enet(port, {"resume": s}, true)).is_empty()
 
 
 func test_the_lobby_holds_the_saved_series_settings_locked() -> void:
@@ -55,7 +51,7 @@ func test_the_saved_opponent_is_seated_and_resume_carries_the_series_on() -> voi
 	var s := _saved(_client_token())
 	s.scores = [1, 0]
 	_hold(s)
-	assert_str(client.join_enet("127.0.0.1", port())).is_empty()
+	assert_str(client.join_enet("127.0.0.1", port)).is_empty()
 	assert_bool(await _wait(func(): return host.remote_peer != 0 and client.in_lobby)).is_true()
 	# The guest sees the saved series' lobby: locked settings, the score.
 	var cst := client.lobby_state()
@@ -84,7 +80,7 @@ func test_another_player_only_watches_a_saved_series_lobby() -> void:
 	# Arrange: the save belongs to someone else's token
 	_hold(_saved("0123456789abcdef01234567"))
 	# Act
-	assert_str(client.join_enet("127.0.0.1", port())).is_empty()
+	assert_str(client.join_enet("127.0.0.1", port)).is_empty()
 	# Assert: seated as a spectator, the seat stays free for the saved opponent
 	assert_bool(await _wait(func(): return client.is_spectator and client.in_lobby)).is_true()
 	assert_int(host.remote_peer).is_equal(0)
@@ -99,7 +95,7 @@ func test_a_guest_who_leaves_keeps_the_saved_seat_theirs() -> void:
 	var tok := _client_token()
 	var s := _saved(tok)
 	_hold(s)
-	assert_str(client.join_enet("127.0.0.1", port())).is_empty()
+	assert_str(client.join_enet("127.0.0.1", port)).is_empty()
 	assert_bool(await _wait(func(): return host.remote_peer != 0)).is_true()
 	var seated_name := String(s.names[1])
 	# Act

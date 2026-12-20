@@ -82,7 +82,6 @@ func _add_card() -> void:
 	card_widget.name = "Card"
 	card_widget.auto_hover = false
 	card_widget.flip_on_hover = false
-	card_widget.show_tooltip = false
 	card_widget.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(card_widget)
 	GameUi.resize_card(card_widget, CARD)

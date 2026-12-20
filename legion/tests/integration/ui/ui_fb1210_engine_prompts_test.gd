@@ -48,7 +48,7 @@ func _stance_buttons() -> Array:
 	var out := []
 	for b in gs.prompt.ctx_banner.find_children("*", "Button", true, false):
 		if (b as Control).is_visible_in_tree() and b.has_meta("option"):
-			var st := GamePromptBanner.stance_of((b as Button).text.replace("✓ ", ""))
+			var st := PromptRules.stance_of((b as Button).text.replace("✓ ", ""))
 			if st != "":
 				out.append(st)
 	return out

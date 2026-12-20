@@ -1,5 +1,5 @@
 extends "res://src/dev/f02_driver.gd"
-## Development-only driver behind src/dev/fb1207d_match_shots.gd (owner's third list of 7 Dec 2026,
+## Development-only driver (booted by fb1210_match_shots.gd, which builds on it; owner's third list of 7 Dec 2026,
 ## design/ui-feedback-2026-12-07c.md). A series against a scripted "bot" seat (the bot view, no BotPlayer: this
 ## driver plays both seats through the real LocalHost), seen from seat 0. Steps (`only` picks one):
 ##  "board":   my turn at rest; my plate has no "You" tag (D10), the table art left of the panels (D15).
@@ -32,8 +32,8 @@ func run(main_node: Node, dir: String) -> void:
 		Sfx.load_settings()
 	Sfx._muted = true
 	await _frames(5)
-	GameScreen._coin_shown.clear()
-	main._clear_screens()
+	GameOpening.coin_shown.clear()
+	main.clear_screens()
 	await _frames(2)
 	main._sessions._start_local_host({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Player", "Bot"],
 		"mode": "bot", "bot_deck_pick": false})
@@ -44,7 +44,7 @@ func run(main_node: Node, dir: String) -> void:
 	host.handle(1, {"t": "pick_starter", "index": 3})
 	await _frames(4)
 	m = host.series.game
-	gs._coin_shown[String(gs.view.get("save_id", "local"))] = true
+	GameOpening.coin_shown[String(gs.view.get("save_id", "local"))] = true
 	for n in gs.get_children():
 		if n is CoinFlip:
 			n.queue_free()
@@ -216,11 +216,11 @@ func _details() -> void:
 
 func _prompt() -> void:
 	host.handle(a, {"t": "spirit", "uid": uids["x_sand"], "stance": "atk"})
-	await _wait_for(func(): return gs.prompt.tray.visible, 5.0)
+	await _wait_for(func(): return gs.prompt.well.tray.visible, 5.0)
 	await _wait(0.8)
 	gs.skip_effects()
-	var cards := gs.prompt.tray.find_children("*", "CardWidget", true, false)
-	print("D3 tray visible %s cards %d pending %s max %s" % [gs.prompt.tray.visible, cards.size(), m.pending.get("kind", ""), m.pending.get("max", "")])
+	var cards := gs.prompt.well.tray.find_children("*", "CardWidget", true, false)
+	print("D3 tray visible %s cards %d pending %s max %s" % [gs.prompt.well.tray.visible, cards.size(), m.pending.get("kind", ""), m.pending.get("max", "")])
 	if cards.size() > 1:
 		print("D3 card0 %s card1 %s" % [(cards[0] as Control).get_global_rect(), (cards[1] as Control).get_global_rect()])
 	print("D3 expand button visible: ", (gs.prompt.ctx_banner as PromptPlate).expand_button.visible)
@@ -230,11 +230,11 @@ func _prompt() -> void:
 	if not cards.is_empty():
 		gs.selection.pick_option(int((cards[0] as CardWidget).get_meta("option", 0)) if (cards[0] as Node).has_meta("option") else 0)
 		await _wait(0.5)
-	gs.prompt.open_options()
+	gs.prompt.well.open_options()
 	await _wait(1.0)
-	print("D3 modal open: ", gs.prompt.options_open(), " layout ", gs.prompt.options_modal.current_layout() if gs.prompt.options_open() else {})
-	if gs.prompt.options_open():
-		var om = gs.prompt.options_modal
+	print("D3 modal open: ", gs.prompt.well.options_open(), " layout ", gs.prompt.well.options_modal.current_layout() if gs.prompt.well.options_open() else {})
+	if gs.prompt.well.options_open():
+		var om = gs.prompt.well.options_modal
 		var pnl: Control = om._panel
 		print("D3 modal rect %s  panel rect %s  panel min %s  scroll rect %s" % [om.get_global_rect(), pnl.get_global_rect(),
 			pnl.get_combined_minimum_size(), (om._scroll as Control).get_global_rect()])
@@ -242,7 +242,7 @@ func _prompt() -> void:
 		if cb != null:
 			print("D3 modal confirm rect %s visible %s disabled %s" % [cb.get_global_rect(), cb.is_visible_in_tree(), (cb as BaseButton).disabled])
 	await _save("d03b_options_modal")
-	gs.prompt.close_options()
+	gs.prompt.well.close_options()
 	await _wait(0.4)
 	gs.selection.cancel()
 	await _wait(0.4)

@@ -6,10 +6,6 @@ const SOUL_DEVOURER := 76      # may rune a unit when any unit is sacrificed (20
 const ENERGY_DISPEL := 140
 
 
-func port() -> int:
-	return 24792
-
-
 func test_trigger_order_prompts_reject_stale_duplicate_out_of_range_and_foreign_answers() -> void:
 	# Arrange
 	var m: MatchEngine = await _client_turn2()

@@ -16,7 +16,7 @@ extends Control
 
 ## Turn phases in order: [phase id, label].
 const PHASES := [["main1", "Setup"], ["battle", "Battle"], ["main2", "Recovery"]]
-## Kept for callers: the gap between the phase cells (px; the cells are only hit areas now).
+## The gap between the three phase cells (px): a node sits at each cell's centre.
 const GAP := 6.0
 ## Opacity of a played phase's name, the travelling light's time (s).
 const DONE_A := 0.75
@@ -43,9 +43,7 @@ var phase: String = "":
 		if a >= 0 and b > a and is_inside_tree() and not UIStyle.reduce_motion:
 			_from = a
 			_travel = 0.0
-			if _tw != null and _tw.is_valid():
-				_tw.kill()
-			_tw = create_tween()
+			_tw = UIStyle.retween(self, _tw)
 			_tw.tween_property(self, "_travel", 1.0, UIStyle.dur(TRAVEL_S)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 		else:
 			_travel = -1.0

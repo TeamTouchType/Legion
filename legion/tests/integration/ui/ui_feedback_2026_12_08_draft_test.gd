@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## Owner, 8 Dec 2026: "When you finish your draft picks, instead of showing you your deck in the middle with change
 ## basic/bonus card bottom right, put deck back to the bottom right like when drafting, and put the change
 ## basic/bonus card in the middle section and large, put the spread back behind the button bar chart icon button,
@@ -24,11 +24,6 @@ func after_test() -> void:
 		DirAccess.remove_absolute("%s/%s" % [DIR, fn])
 
 
-func _settle() -> void:
-	for i in 4:
-		await await_idle_frame()
-
-
 func _find(gs: GameScreen, n: String) -> Node:
 	return gs.overlays.overlay_box.find_child(n, true, false)
 
@@ -43,16 +38,16 @@ func _draft(picks: int, choose_basic: bool = false) -> Array:
 	gs.size = Vector2(1600, 1000)
 	add_child(gs)
 	await gs.attach(host.seats[0])
-	await _settle()
+	await settle()
 	var guard := 0
 	while not host.series.draft_complete(0) and guard < 80 and (picks < 0 or guard < picks):
 		host.handle(0, {"t": "draft_pick", "index": 0})
 		guard += 1
 	if choose_basic:
 		host.handle(0, DraftHelper.default_basic_cmd())
-	await _settle()
+	await settle()
 	gs.overlays.refresh()
-	await _settle()
+	await settle()
 	return [host, gs]
 
 
@@ -106,7 +101,7 @@ func test_finished_draft_keeps_your_draft_at_the_right_with_the_charts_behind_th
 	var grid := sp.find_child("YourDraft", true, false) as DeckCardGrid
 	assert_object(grid).is_not_null()
 	var copies := 0
-	var counts := DeckSelectView.draft_counts(gs.view["draft"])
+	var counts := DraftView.draft_counts(gs.view["draft"])
 	for id in counts:
 		copies += int(counts[id])
 	var tiles := 0
@@ -118,7 +113,7 @@ func test_finished_draft_keeps_your_draft_at_the_right_with_the_charts_behind_th
 	assert_object(btn).is_not_null()
 	# Act
 	btn.button_pressed = true
-	await _settle()
+	await settle()
 	# Assert
 	assert_object(_find(gs, "DeckComposition")).is_not_null()
 
@@ -138,4 +133,4 @@ func test_draft_series_header_is_smaller_while_drafting_and_once_finished() -> v
 		var sec := sp.find_child("SectionYourDraft", true, false) as Control
 		assert_float(sec.global_position.y - sp.global_position.y).is_less(360.0)
 		gs.queue_free()
-		await _settle()
+		await settle()

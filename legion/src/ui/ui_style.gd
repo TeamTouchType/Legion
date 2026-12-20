@@ -6,7 +6,6 @@ extends RefCounted
 # ---- palette (design/art/art-bible.md section 2) ----
 const BG := Color("0e0d0c")            # table_deep
 const TABLE_WOOD := Color("2a211a")
-const TABLE_INLAY := Color("3a2e22")
 const PANEL := Color("1f1c1a")         # panel_slate
 const PANEL_LIGHT := Color("2a2623")   # panel_raised
 const PANEL_INK := Color("12100f")
@@ -26,13 +25,9 @@ const TARGET := Color("ffd84a")
 ## Selection (#29): gold filigree corner brackets, the house accent; the cool blue is kept for the
 ## magic preview only (PREVIEW).
 const SELECT := Color("f0cf7a")
-## Neutral steel-silver of state chips (stance, protecting), apart from the element colours (#88).
-const STATE_STEEL := Color("b4b6bc")
 const HOVER := Color("f0cf7a")
 ## D12: hoverable status words (StatusHelp) are drawn in this lavender and underlined, on dark panels.
 const STATUS_LINK := Color("c3a2ff")
-## The same hue, darkened for light (parchment) surfaces.
-const STATUS_LINK_ON_LIGHT := Color("5e3aa8")
 const RUNE_BLUE := Color("5aa2ff")
 ## "This card can act now" highlight. Owner, 5 Dec 2026 (UI redesign): pale blue, not yellow (was
 ## f5c542 since 16 Oct). Distinct from TARGET (yellow, pulsing) by colour and behaviour.
@@ -40,17 +35,7 @@ const READY := Color("9fd8ff")
 ## Provisional combat-preview stat styling (F02-12): cyan, distinct from committed buff green / debuff red.
 const HOVER_GLOW := Color("fff6e4")
 const PREVIEW := Color("7fe6ff")
-## Material grain strengths (UiSurface): panels and plates (leather), buttons (brushed metal),
-## screen backdrops (wood) and the px one backdrop tile spans.
-const PANEL_GRAIN := 0.55
-const BUTTON_GRAIN := 0.24
-## Bright gold faces show the grain more strongly: a lighter touch there.
-const GOLD_GRAIN := 0.07
-## Soft top light on buttons (polished metal, user feedback 2026-10-18); halved while pressed.
-const BUTTON_SHEEN := 0.1
 const BACKDROP_GRAIN := 0.85
-const BACKDROP_TILE := 640.0
-const ZONE_TINT := {"unit": Color("3b2a1a"), "trap": Color("3a1c1c"), "power": Color("1a2142")}
 
 const TYPE_COLORS := {
 	"Water": Color("3f86d6"), "Fire": Color("d4533a"), "Earth": Color("5fae3c"),
@@ -73,11 +58,6 @@ const CATEGORY_NAMES := {
 }
 ## Cost-kind colours (G9, 7 Dec 2026: Fusion purple; 8 Dec 2026: Arcane light blue).
 const COST_COLORS := {"ap": Color("f2b544"), "arcane": Color("7fd0f5"), "spirit": Color("b4b6bc"), "fusion": Color("a874e0")}
-const STATUS_SHORT := {
-	"retain": "RET", "eternal": "SHD", "burn": "BRN", "pierce": "PRC", "cleanse": "CLN",
-	"paralyse": "PAR", "medic": "MED", "curse": "CRS", "poison": "PSN", "infiltrate": "INF", "blind": "BLD",
-	"nimble": "NIM", "debilitate": "DEB", "rune": "RUNE",
-}
 
 # ---- fonts ----
 ## L10 (owner, 5 Nov: "no default Arial looking font in the game"): every face is a FontVariation
@@ -91,8 +71,6 @@ const FONT_BOLD := "res://assets/fonts/body_bold.tres"
 const FONT_ITALIC := "res://assets/fonts/body_italic.tres"
 const FONT_BOLD_ITALIC := "res://assets/fonts/body_bold_italic.tres"
 const FONT_DISPLAY := "res://assets/fonts/display.tres"
-## The project-wide base theme (fonts only; colours and boxes come from make_theme()).
-const BASE_THEME := "res://assets/themes/base_theme.tres"
 const WGHT_TAG := 2003265652   # OpenType 'wght'
 
 static var _fonts := {}
@@ -158,8 +136,11 @@ static func font_display(weight: int = 600) -> Font:
 	return _fonts[key]
 
 
-# ---- settings (persisted in user://ui_settings.cfg) ----
-const SETTINGS_PATH := "user://ui_settings.cfg"
+# ---- settings (section [ui] of the settings file, UserSettings) ----
+## The settings file of this run (the player's, or the test file in automated runs).
+static var SETTINGS_PATH: String:
+	get:
+		return UserSettings.PATH
 static var reduce_motion: bool = false
 static var fast_anim: bool = false
 ## Window mode used until the player picks one in Settings.
@@ -188,14 +169,15 @@ static func load_settings() -> void:
 	if _settings_loaded:
 		return
 	_settings_loaded = true
-	var cf := ConfigFile.new()
-	if cf.load(SETTINGS_PATH) == OK:
-		reduce_motion = bool(cf.get_value("ui", "reduce_motion", false))
-		fast_anim = bool(cf.get_value("ui", "fast_anim", false))
-		window_mode = String(cf.get_value("ui", "window_mode", DEFAULT_WINDOW_MODE))
-		var aa := aa_from(cf)
-		aa_level = aa[0]
-		aa_explicit = aa[1]
+	var cf := UserSettings.read()
+	if cf.get_sections().is_empty():
+		return
+	reduce_motion = bool(cf.get_value("ui", "reduce_motion", false))
+	fast_anim = bool(cf.get_value("ui", "fast_anim", false))
+	window_mode = String(cf.get_value("ui", "window_mode", DEFAULT_WINDOW_MODE))
+	var aa := aa_from(cf)
+	aa_level = aa[0]
+	aa_explicit = aa[1]
 
 
 ## F13: the MSAA level a settings file asks for, as [level, explicit]. An explicit choice is kept; a
@@ -218,20 +200,16 @@ static func aa_from(cf: ConfigFile) -> Array:
 	return [lv, true]
 
 
-## Writes the UI settings to SETTINGS_PATH.
+## Writes the UI settings. They are read first if they were not yet, so defaults never replace the player's choices.
 static func save_settings() -> void:
-	var cf := ConfigFile.new()
-	cf.load(SETTINGS_PATH)   # keep other sections (e.g. [progress])
-	cf.set_value("ui", "reduce_motion", reduce_motion)
-	cf.set_value("ui", "fast_anim", fast_anim)
-	cf.set_value("ui", "window_mode", window_mode)
-	cf.set_value("ui", "aa_level", aa_level)
-	cf.set_value("ui", "aa_explicit", aa_explicit)
-	cf.save(SETTINGS_PATH)
+	load_settings()
+	UserSettings.store("ui", {"reduce_motion": reduce_motion, "fast_anim": fast_anim, "window_mode": window_mode,
+		"aa_level": aa_level, "aa_explicit": aa_explicit})
 
 
 ## Sets and saves the "reduced motion" option.
 static func set_reduce_motion(on: bool) -> void:
+	load_settings()
 	reduce_motion = on
 	save_settings()
 	CardCosmetics.apply_motion()   # P2: the shader-animated card finishes and borders hold still at once
@@ -239,12 +217,14 @@ static func set_reduce_motion(on: bool) -> void:
 
 ## Sets and saves the "fast animations" option.
 static func set_fast_anim(on: bool) -> void:
+	load_settings()
 	fast_anim = on
 	save_settings()
 
 
 ## Applies and saves the window mode (persisted; applied at start-up by main).
 static func set_window_mode(mode: String) -> void:
+	load_settings()
 	window_mode = mode
 	save_settings()
 	apply_window_mode()
@@ -264,6 +244,7 @@ static func apply_window_mode() -> void:
 
 ## Sets, saves and applies the MSAA level (0, 2, 4 or 8).
 static func set_aa_level(n: int) -> void:
+	load_settings()
 	aa_level = n
 	aa_explicit = true
 	save_settings()
@@ -288,32 +269,6 @@ static func msaa_for(level: int) -> Viewport.MSAA:
 	return Viewport.MSAA_DISABLED
 
 
-## Display and Anti-aliasing pickers (window mode, MSAA level).
-static func display_controls(fs: int) -> Control:
-	load_settings()
-	var g := GridContainer.new()
-	g.columns = 2
-	g.add_theme_constant_override("h_separation", 12)
-	g.add_theme_constant_override("v_separation", 6)
-	g.add_child(label("Display", fs, TEXT))
-	var ob := OptionButton.new()
-	for i in WINDOW_MODES.size():
-		ob.add_item(WINDOW_MODES[i][1], i)
-		if WINDOW_MODES[i][0] == window_mode:
-			ob.select(i)
-	ob.item_selected.connect(func(i): set_window_mode(WINDOW_MODES[i][0]))
-	g.add_child(ob)
-	g.add_child(label("Anti-aliasing", fs, TEXT))
-	var ab := OptionButton.new()
-	for i in AA_LEVELS.size():
-		ab.add_item(AA_LEVELS[i][1], i)
-		if int(AA_LEVELS[i][0]) == aa_level:
-			ab.select(i)
-	ab.item_selected.connect(func(i): set_aa_level(int(AA_LEVELS[i][0])))
-	g.add_child(ab)
-	return g
-
-
 ## Scales an animation duration (seconds) by the "fast animations" option.
 static func dur(sec: float) -> float:
 	return sec * (0.5 if fast_anim else 1.0)
@@ -324,7 +279,6 @@ static func dur(sec: float) -> float:
 const SPACE := {"xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 24, "xxl": 32, "xxxl": 48}
 ## Screen safe margins: HUD elements (Menu button, plates, sidebar) and full-page screens.
 const SAFE_HUD := 24
-const SAFE_PAGE := 32
 ## Content never sits closer than this to a frame line, a scrollbar or a filigree corner.
 const CONTENT_FLOOR := 12
 
@@ -392,8 +346,6 @@ const DEPTH := [
 ]
 ## Depth 3 adds a faint gold top rim; depth 4 frames add a gold outer glow of their own.
 const DEPTH_FLOAT_RIM := Color(0.941, 0.812, 0.478, 0.15)
-const DEPTH_MODAL_GLOW := Color(0.831, 0.651, 0.29, 0.35)
-const DEPTH_MODAL_GLOW_PX := 12
 
 
 ## Gives `sb` the drop shadow of depth level `depth` (DEPTH_TABLE .. DEPTH_MODAL, clamped) and
@@ -433,6 +385,12 @@ const MOTION := {
 ## Specular sweep repeat period (s) and the idle breathing amplitude (+/- brightness).
 const SWEEP_PERIOD := 6.0
 const BREATHE_AMP := 0.08
+## The offsets (px) of a refusal's shake, and where shake, pop and fade keep their tween on the node.
+const SHAKE := [-5.0, 5.0, -3.0, 3.0, 0.0]
+const SHAKE_REST := &"shake_rest"
+const SHAKE_TW := &"shake_tw"
+const POP_TW := &"pop_tw"
+const FADE_TW := &"fade_tw"
 ## panel_in: start scale and rise (px).
 const PANEL_IN_SCALE := 0.94
 const PANEL_IN_RISE := 12.0
@@ -453,13 +411,97 @@ static func tween_token(tw: Tween, obj: Object, prop: NodePath, value: Variant, 
 ## A fresh tween on `node`, kept in its metadata under `key`; the tween kept there before (a hover
 ## still easing in, say) is killed first, so two eases of one property never fight.
 static func restart_tween(node: Node, key: StringName) -> Tween:
+	kill_tween(node, key)
+	var tw := node.create_tween()
+	node.set_meta(key, tw)
+	return tw
+
+
+## Stops the tween restart_tween keeps on `node` under `key`, if one runs.
+static func kill_tween(node: Node, key: StringName) -> void:
 	if node.has_meta(key):
 		var old = node.get_meta(key)
 		if old is Tween and (old as Tween).is_valid():
 			(old as Tween).kill()
-	var tw := node.create_tween()
-	node.set_meta(key, tw)
+
+
+## A fresh tween on `node` in place of `old` (killed if it still runs): `_tw = UIStyle.retween(self, _tw)`.
+static func retween(node: Node, old: Tween) -> Tween:
+	if old != null and old.is_valid():
+		old.kill()
+	return node.create_tween()
+
+
+## Eases a number of `node` from `from` to `to` over `secs` (real seconds: UIStyle.motion or dur already applied),
+## handing it to `setter` each frame, in place of `old`:
+##     _tw = UIStyle.ease_to(self, _tw, _set_hover, hover_k, 1.0, UIStyle.motion("hover"))
+static func ease_to(node: Node, old: Tween, setter: Callable, from: float, to: float, secs: float,
+		trans: Tween.TransitionType = Tween.TRANS_LINEAR, ease_type: Tween.EaseType = Tween.EASE_IN_OUT) -> Tween:
+	var tw := retween(node, old)
+	tw.tween_method(setter, from, to, secs).set_trans(trans).set_ease(ease_type)
 	return tw
+
+
+## Counts a shown number from `from` to `to` over `secs` (before dur), handing the whole number to `show` each frame, in
+## place of `old`. Under reduce motion, or with `node` out of the tree, `to` shows at once and null comes back.
+static func count_to(node: Node, old: Tween, show: Callable, from: int, to: int, secs: float,
+		trans: Tween.TransitionType = Tween.TRANS_QUART) -> Tween:
+	if old != null and old.is_valid():
+		old.kill()
+	if reduce_motion or secs <= 0.0 or not node.is_inside_tree():
+		show.call(to)
+		return null
+	return ease_to(node, null, func(v: float) -> void: show.call(int(round(v))), float(from), float(to), dur(secs),
+		trans, Tween.EASE_OUT)
+
+
+## Fades `node` to alpha `to` over `secs` (before dur) in place of a fade still running on it. Under reduce motion, or
+## out of the tree, it is there at once and null comes back.
+static func fade(node: CanvasItem, to: float, secs: float) -> Tween:
+	if reduce_motion or not node.is_inside_tree():
+		kill_tween(node, FADE_TW)
+		node.modulate.a = to
+		return null
+	var tw := restart_tween(node, FADE_TW)
+	tw.tween_property(node, "modulate:a", to, dur(secs))
+	return tw
+
+
+## Fades `node` out (see fade), then frees it.
+static func fade_free(node: CanvasItem, secs: float) -> void:
+	var tw := fade(node, 0.0, secs)
+	if tw == null:
+		node.queue_free()
+	else:
+		tw.tween_callback(node.queue_free)
+
+
+## Shakes `c` sideways: to each offset of `swings` (px) in turn, `step` seconds each, and back to where it rested. A
+## second shake before the first ended starts again from the same resting place. Nothing under reduce motion.
+static func shake(c: Control, swings: Array = SHAKE, step: float = 0.035) -> void:
+	if c == null or reduce_motion or not c.is_inside_tree():
+		return
+	var rest: float = c.get_meta(SHAKE_REST, c.position.x)
+	c.set_meta(SHAKE_REST, rest)
+	var tw := restart_tween(c, SHAKE_TW)
+	for dx in swings:
+		tw.tween_property(c, "position:x", rest + float(dx), step)
+	tw.tween_callback(func() -> void:
+		c.position.x = rest
+		c.remove_meta(SHAKE_REST)
+		if c.get_parent() is Container:
+			(c.get_parent() as Container).queue_sort())
+
+
+## A beat on `c`: it jumps to scale `from` about its centre and settles back to its own size over `secs` (before dur).
+## Above 1 it swells (a card added), below 1 it gives way (a card picked). Nothing under reduce motion.
+static func pop(c: Control, from: float = 1.06, secs: float = 0.24) -> void:
+	if c == null or not is_instance_valid(c) or reduce_motion or not c.is_inside_tree():
+		return
+	c.pivot_offset = c.size / 2.0
+	var tw := restart_tween(c, POP_TW)
+	c.scale = Vector2(from, from)
+	tw.tween_property(c, "scale", Vector2.ONE, dur(secs)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## 1 +/- `amp` on the `breathe` sine at clock time `t` (s), for idle glows and pulsing rims;
@@ -538,37 +580,19 @@ static func flat(color: Color, border: Color = Color.TRANSPARENT, width: int = 0
 
 
 ## Label at `size` px in `color`; `wrap` word-wraps, `display` uses Cinzel 600.
-static func label(text: String, size: int = 14, color: Color = TEXT, wrap: bool = false, display: bool = false) -> Label:
+static func label(text: String, size: int = 14, color: Color = TEXT, wrap_text: bool = false, display: bool = false) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	if display:
 		l.add_theme_font_override("font", font_display(600))
-	if wrap:
+	if wrap_text:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 
 
-## Title label in the Cinzel display face at its default weight (menu and deck-builder headings).
-## Unlike `label(..., display = true)`, which uses the 600-weight variation.
-static func title_label(text: String, size: int, color: Color = GOLD) -> Label:
-	var l := label(text, size, color)
-	l.add_theme_font_override("font", font_title())
-	return l
-
-
-## Full-rect MarginContainer with the same margin on every side (screen-level layouts).
-static func full_rect_margin(px: int) -> MarginContainer:
-	var m := MarginContainer.new()
-	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
-		m.add_theme_constant_override("margin_" + side, px)
-	return m
-
-
-## The game's standard (JuicyButton) button in the bold body face, in the theme's Secondary
-## (bronze-iron) family. Same as secondary_button().
+## The match screen's plain button (JuicyButton) in the bold body face; its box is the theme's. Elsewhere use GiltButton.
 static func button(text: String, size: int = 14) -> Button:
 	var b := JuicyButton.new()
 	b.text = text
@@ -580,199 +604,13 @@ static func button(text: String, size: int = 14) -> Button:
 
 
 # ---- button families (design review 1.4.4) ----
-## Button heights (px): small, standard and the hero call to action; minimum width and the
-## horizontal padding of a sized button.
-const BUTTON_H := {"small": 36, "standard": 44, "hero": 52}
-const BUTTON_MIN_W := 120
-const BUTTON_PAD_X := 20
-## Horizontal text padding of every family (unsized buttons; the md token, its 16 px floor).
-const BUTTON_TEXT_PAD := 16
-## Secondary (bronze-iron) face: the middle of the #2b2724 -> #1d1a18 gradient (the sheen supplies
-## the top light), its border and hover state.
-const IRON := Color("252220")
 const SECONDARY_INNER_GLOW := Color(0.831, 0.651, 0.29, 0.2)
 ## Danger (ember) face and edges.
 const EMBER := Color("4a1714")
-const EMBER_EDGE := Color(0.91, 0.376, 0.353, 0.7)
-const EMBER_EDGE_HI := Color("ff8a7a")
-const EMBER_TEXT := Color("ffd8d2")
-const EMBER_INNER_GLOW := Color(0.91, 0.376, 0.353, 0.16)
-## Disabled (every family): readable label on a plain slate plate with no shadow and no grain.
-const DISABLED_EDGE := Color("3a342c")
 ## Keyboard focus ring: 2 px GOLD_HI, 3 px outside the button, pulsing on the breathe loop.
 const FOCUS_RING := GOLD_HI
 const FOCUS_RING_GAP := 3.0
 const FOCUS_RING_W := 2.0
-
-
-## The four state boxes of button family `family` ("primary", "secondary", "danger", "steel", "wine"):
-## {normal, hover, pressed, disabled} as StyleBoxes (grain and sheen on all but disabled).
-## Pressed sits 1 px lower (content margins) with a short shadow; hover glows per family.
-static func button_styles(family: String) -> Dictionary:
-	var face: Color
-	var edge: Color
-	var foot: Color
-	var hover_face: Color
-	var hover_edge: Color
-	var hover_glow := Color(0, 0, 0, 0)
-	var hover_glow_px := 0
-	var grain_name := UiSurface.METAL
-	var grain := BUTTON_GRAIN
-	match family:
-		"primary":
-			face = GOLD
-			edge = GOLD_HI
-			foot = GOLD.darkened(0.35)
-			hover_face = GOLD_HI
-			hover_edge = Color.WHITE
-			hover_glow = Color(GOLD_HI, 0.45)
-			hover_glow_px = 9
-			grain = GOLD_GRAIN
-		"danger":
-			face = EMBER
-			edge = EMBER_EDGE
-			foot = EMBER.darkened(0.45)
-			hover_face = EMBER.lightened(0.08)
-			hover_edge = EMBER_EDGE_HI
-			hover_glow = Color(BAD, 0.4)
-			hover_glow_px = 8
-			grain_name = UiSurface.LEATHER
-			grain = PANEL_GRAIN
-		"steel":   # the Defense answer (#34): cool steel-silver plate
-			face = Color("23272d")
-			edge = Color(STATE_STEEL, 0.7)
-			foot = Color("23272d").darkened(0.45)
-			hover_face = Color("2a2f36")
-			hover_edge = STATE_STEEL.lightened(0.2)
-			hover_glow = Color(STATE_STEEL, 0.35)
-			hover_glow_px = 8
-		"wine":
-			face = WINE
-			edge = WINE_EDGE.darkened(0.15)
-			foot = WINE_EDGE.darkened(0.15)
-			hover_face = WINE.lightened(0.1)
-			hover_edge = WINE_EDGE.lightened(0.35)
-			hover_glow = Color(WINE_EDGE, 0.4)
-			hover_glow_px = 8
-			grain_name = UiSurface.LEATHER
-			grain = PANEL_GRAIN
-		_:   # secondary
-			face = IRON
-			edge = BRONZE
-			foot = BRONZE.darkened(0.35)
-			hover_face = IRON.lightened(0.05)
-			hover_edge = Color(GOLD, 0.9)
-	var n := flat(face, edge, 1, 6)
-	n.border_width_bottom = 2
-	var h := flat(hover_face, hover_edge, 1, 6)
-	h.border_width_bottom = 2
-	var p := flat(face.darkened(0.15), edge, 1, 6)
-	var d := flat(PANEL, DISABLED_EDGE, 1, 6)
-	for s in [n, h, p, d]:
-		s.content_margin_left = BUTTON_TEXT_PAD
-		s.content_margin_right = BUTTON_TEXT_PAD
-		s.content_margin_top = 5
-		s.content_margin_bottom = 5
-	p.content_margin_top = 6
-	p.content_margin_bottom = 4
-	# StyleBoxFlat has one border colour: the gold face takes the darker foot all round (its 2 px
-	# bottom reads as the bevel), the dark faces keep their edge colour.
-	n.border_color = foot if family == "primary" else edge
-	lift(n, DEPTH_RAISED)
-	if hover_glow.a > 0.0:
-		lift_style(h, hover_glow, hover_glow_px, 0)
-	else:
-		lift(h, DEPTH_RAISED)
-	lift_style(p, Color(0, 0, 0, 0.3), 2, 1)   # 2026-12-03: softer (was 45 %), with DEPTH_RAISED
-	return {
-		"normal": UiSurface.box(n, grain_name, grain, BUTTON_SHEEN),
-		"hover": UiSurface.box(h, grain_name, grain, BUTTON_SHEEN),
-		"pressed": UiSurface.box(p, grain_name, grain, BUTTON_SHEEN * 0.5),
-		"disabled": d,
-	}
-
-
-## Applies family `family` to button `b` (styles, label colours, the click family and the inner
-## hover glow). The Secondary family is also the theme default of every plain Button.
-static func style_button(b: Button, family: String) -> Button:
-	var st := button_styles(family)
-	for k in st:
-		b.add_theme_stylebox_override(k, st[k])
-	b.add_theme_stylebox_override("hover_pressed", st["pressed"])
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())   # JuicyButton draws the ring
-	var text_col := TEXT
-	var hover_col := GOLD_HI
-	match family:
-		"primary":
-			text_col = ON_GOLD
-			hover_col = ON_GOLD
-		"danger":
-			text_col = EMBER_TEXT
-			hover_col = Color.WHITE
-		"wine":
-			text_col = Color("e2c9c3")
-			hover_col = TEXT
-		"steel":
-			text_col = Color("e6e9ee")
-			hover_col = Color.WHITE
-	b.add_theme_color_override("font_color", text_col)
-	b.add_theme_color_override("font_focus_color", text_col)
-	b.add_theme_color_override("font_hover_color", hover_col)
-	b.add_theme_color_override("font_pressed_color", hover_col)
-	b.add_theme_color_override("font_hover_pressed_color", hover_col)
-	b.add_theme_color_override("font_disabled_color", DISABLED)
-	b.set_meta(Sfx.FAMILY_META, family)
-	if b is JuicyButton:
-		var jb := b as JuicyButton
-		match family:
-			"secondary":
-				jb.hover_inner_glow = SECONDARY_INNER_GLOW
-			"danger":
-				jb.hover_inner_glow = EMBER_INNER_GLOW
-			_:
-				jb.hover_inner_glow = Color(0, 0, 0, 0)
-	return b
-
-
-## Sizes `b` to button size `kind` ("small" 36, "standard" 44, "hero" 52 px high), at least
-## BUTTON_MIN_W wide, with BUTTON_PAD_X of horizontal text padding. Returns `b`.
-static func size_button(b: Button, kind: String = "standard") -> Button:
-	var h := int(BUTTON_H.get(kind, BUTTON_H["standard"]))
-	b.custom_minimum_size = Vector2(maxf(b.custom_minimum_size.x, BUTTON_MIN_W), maxf(b.custom_minimum_size.y, h))
-	for st in ["normal", "hover", "pressed", "disabled", "hover_pressed"]:
-		if b.has_theme_stylebox_override(st):
-			var sb := b.get_theme_stylebox(st)
-			sb.content_margin_left = maxf(sb.content_margin_left, BUTTON_PAD_X)
-			sb.content_margin_right = maxf(sb.content_margin_right, BUTTON_PAD_X)
-	return b
-
-
-## Gold-filled primary action button (exactly one per view).
-static func primary_button(text: String, size: int = 15) -> Button:
-	return style_button(button(text, size), "primary")
-
-
-## Bronze-iron secondary button (Cancel, Close, Back, every non-primary action). Holds default
-## focus in a destructive confirmation.
-static func secondary_button(text: String, size: int = 15) -> Button:
-	return style_button(button(text, size), "secondary")
-
-
-## Ember danger button for destructive confirms (Concede, Delete deck, Quit to desktop, Remove).
-static func danger_button(text: String, size: int = 15) -> Button:
-	return style_button(button(text, size), "danger")
-
-
-## Face of a "stand down" button (D13 Skip for the rest of this turn): deep wine leather.
-const WINE := Color("3b1d22")
-const WINE_EDGE := Color("8a4b4f")
-
-
-## A secondary, "stand down" button (D13): deep wine leather with a rose-bronze edge and muted
-## text, clearly apart from the gold primary and the iron secondary. Hover warms the edge and
-## brightens the text.
-static func wine_button(text: String, size: int = 14) -> Button:
-	return style_button(button(text, size), "wine")
 
 
 ## The main menu's forest arch (4096x4096 JPEG). The game table is the player's choice
@@ -806,14 +644,14 @@ static func background(dim: float = 0.0, path: String = "") -> Control:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tr := TextureRect.new()
-	tr.texture = background_texture(path)
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # crisp when scaled below 4K
-	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(tr)
+	var tex_rect := TextureRect.new()
+	tex_rect.texture = background_texture(path)
+	tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	tex_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # crisp when scaled below 4K
+	tex_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(tex_rect)
 	if dim > 0.0:
 		var veil := ColorRect.new()
 		veil.color = Color(0, 0, 0, dim)
@@ -874,25 +712,6 @@ static func lift_style(sb: StyleBoxFlat, col: Color, sz: int, dy: int) -> void:
 	sb.shadow_offset = Vector2(0, dy)
 
 
-## Panel style (bronze trim on slate, rounded). `color` lets overlays use a denser fill.
-static func panel_style(color: Color = PANEL, border: Color = BRONZE, radius: int = 10) -> StyleBoxFlat:
-	var sb := flat(color, border, 2, radius)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 8
-	sb.shadow_color = Color(0, 0, 0, 0.35)
-	sb.shadow_size = 6
-	return sb
-
-
-## PanelContainer with `panel_style(color)` and a leather grain.
-static func panel(color: Color = PANEL) -> PanelContainer:
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiSurface.box(panel_style(color), UiSurface.LEATHER, PANEL_GRAIN))
-	return p
-
-
 ## Card-kind colour lifted for text on the dark log/panel background (dark blue and brown stay legible).
 static func category_text_color(cat: String) -> Color:
 	var c: Color = CATEGORY_COLORS.get(cat, TEXT)
@@ -911,10 +730,6 @@ const INSET_DARK := Color(0, 0, 0, 0.7)
 const INSET_LIGHT := Color(0.831, 0.651, 0.29, 0.12)
 const INSET_SHADOW_PX := 6.0
 const INSET_SHADOW_A := 0.6
-## F4 chip: the colour's share of the fill over ink, its border alpha and the top highlight.
-const CHIP_FILL_A := 0.22
-const CHIP_EDGE_A := 0.7
-const CHIP_HIGHLIGHT := Color(1, 1, 1, 0.1)
 
 
 ## F3 inset well style: PANEL_INK (or `fill`), engraved edges, an inner shadow from the top edge
@@ -933,37 +748,10 @@ static func inset_style(fill: Color = PANEL_INK, radius: int = 6, grain: float =
 	return d
 
 
-## F4 chip / pill / tag style in colour `col`: the colour at 22% over ink, a 1 px border at 70%,
-## a 1 px white top highlight at 10% and a 4 px top-lit gradient. Padding sm / xs.
-static func chip_style(col: Color, radius: int = 6) -> DepthBox:
-	var fill := PANEL_INK.lerp(Color(col, 1.0), CHIP_FILL_A)
-	var base := flat(fill, Color(col, CHIP_EDGE_A * col.a), 1, radius)
-	pad(base, "sm", "xs")
-	var d := DepthBox.new()
-	d.base = base
-	d.top_highlight = CHIP_HIGHLIGHT
-	d.top_band = Color(col.lightened(0.3), 0.18)
-	d.top_band_px = 4.0
-	return d
-
-
 ## An F3 inset PanelContainer (text wells, log, stat boxes, input fields).
 static func inset(fill: Color = PANEL_INK, grain: float = 0.0) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", inset_style(fill, 6, grain))
-	return p
-
-
-## An F4 chip: `text` at `size` px (bold body face) in a light tint of `col`, on chip_style(col).
-static func chip(text: String, col: Color, size: int = 12) -> PanelContainer:
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", chip_style(col))
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := label(text, size, col.lightened(0.45))
-	l.add_theme_font_override("font", font_bold())
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	p.add_child(l)
 	return p
 
 
@@ -984,7 +772,7 @@ static func apply_scrollbar_theme(th: Theme) -> Theme:
 	track.base.content_margin_top = 2
 	track.base.content_margin_bottom = 2
 	track.base = track.base   # re-sync the DepthBox's own margins
-	var side := (SCROLL_TRACK_W - SCROLL_THUMB_W) / 2
+	var side := int((SCROLL_TRACK_W - SCROLL_THUMB_W) / 2.0)
 	var thumbs := []
 	for c in [Color(GOLD, 0.62), Color(GOLD_HI, 0.95), GOLD_HI.lightened(0.25)]:
 		var g := flat(c, Color(0, 0, 0, 0), 0, 3)
@@ -1006,72 +794,37 @@ static func apply_scrollbar_theme(th: Theme) -> Theme:
 	return th
 
 
-## Check box icon (22 px), drawn at 4x and downsampled so its edges are smooth.
-static func _check_icon(on: bool) -> ImageTexture:
-	var n := 88
-	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	var rim := GOLD if on else Color(BRONZE, 1.0).lightened(0.15)
-	var fill := Color(0.12, 0.09, 0.04, 1.0) if on else Color(0.05, 0.045, 0.04, 0.95)
-	var r := 14.0
-	for y in n:
-		for x in n:
-			# Rounded square: distance to the inner rect.
-			var dx := maxf(maxf(8.0 + r - x, x - (n - 8.0 - r)), 0.0)
-			var dy := maxf(maxf(8.0 + r - y, y - (n - 8.0 - r)), 0.0)
-			var d := sqrt(dx * dx + dy * dy)
-			if d <= r:
-				img.set_pixel(x, y, rim if d > r - 7.0 else fill)
-	if on:
-		# Tick: two thick strokes.
-		var pts := [Vector2(24, 46), Vector2(39, 61), Vector2(66, 29)]
-		for i in 2:
-			var a: Vector2 = pts[i]
-			var b: Vector2 = pts[i + 1]
-			for y in n:
-				for x in n:
-					var p := Vector2(x, y)
-					var t := clampf((p - a).dot(b - a) / (b - a).length_squared(), 0.0, 1.0)
-					if p.distance_to(a + (b - a) * t) <= 6.5:
-						img.set_pixel(x, y, GOLD_HI)
-	img.resize(22, 22, Image.INTERPOLATE_LANCZOS)
-	return ImageTexture.create_from_image(img)
+## The thin gold scroll bar of the Gilt lists on `sc`: a 6 px track and thumb that lights on hover.
+static func apply_thin_scrollbar(sc: ScrollContainer) -> void:
+	var bar := sc.get_v_scroll_bar()
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(0.788, 0.631, 0.369, 0.08)
+	track.set_corner_radius_all(2)
+	track.content_margin_left = 3
+	track.content_margin_right = 3
+	var thumb := StyleBoxFlat.new()
+	thumb.bg_color = Color(0.831, 0.686, 0.416, 0.45)
+	thumb.set_corner_radius_all(2)
+	thumb.content_margin_left = 3
+	thumb.content_margin_right = 3
+	var hot := thumb.duplicate() as StyleBoxFlat
+	hot.bg_color = Color(0.953, 0.867, 0.643, 0.75)
+	bar.add_theme_stylebox_override("scroll", track)
+	bar.add_theme_stylebox_override("scroll_focus", track)
+	bar.add_theme_stylebox_override("grabber", thumb)
+	bar.add_theme_stylebox_override("grabber_highlight", hot)
+	bar.add_theme_stylebox_override("grabber_pressed", hot)
+	bar.custom_minimum_size.x = 6
 
 
-## Builds the game-wide Theme (buttons, scrollbars, tooltips, check boxes, labels).
+## Builds the game-wide Theme: the house defaults here, then the Gilt look (GiltTheme) for everything it covers.
 static func make_theme() -> Theme:
 	load_settings()
 	var th := Theme.new()
 	th.default_font = font_body()
 	th.default_font_size = 14
-	# Every plain Button is the Secondary (bronze-iron) family, brushed-metal grain (UiSurface).
-	var bs := button_styles("secondary")
-	for k in bs:
-		th.set_stylebox(k, "Button", bs[k])
-	th.set_stylebox("hover_pressed", "Button", bs["pressed"])
 	th.set_stylebox("focus", "Button", StyleBoxEmpty.new())   # JuicyButton draws the focus ring
-	# Scroll bars: an 8 px engraved ink track with a 6 px gold thumb that brightens on hover (#105).
-	apply_scrollbar_theme(th)
-	# Card-effect tooltips: near-black panel so the text reads over the board (user feedback).
-	var tip := flat(Color(0.035, 0.03, 0.025, 0.97), Color(GOLD, 0.55), 1, 6)
-	tip.content_margin_left = 10
-	tip.content_margin_right = 10
-	tip.content_margin_top = 7
-	tip.content_margin_bottom = 7
-	tip.shadow_color = Color(0, 0, 0, 0.6)
-	tip.shadow_size = 8
-	th.set_stylebox("panel", "TooltipPanel", tip)
-	th.set_color("font_color", "TooltipLabel", TEXT)
-	th.set_font("font", "TooltipLabel", font_body())
-	th.set_font_size("font_size", "TooltipLabel", 15)
-	th.set_font("font", "Button", font_bold())
-	th.set_color("font_color", "Button", TEXT)
-	th.set_color("font_hover_color", "Button", GOLD_HI)
-	th.set_color("font_pressed_color", "Button", GOLD_HI)
-	th.set_color("font_disabled_color", "Button", DISABLED)
-	th.set_color("font_color", "Label", TEXT)
-	# Check boxes: no button frame (it made ticked boxes look like stuck buttons), just a custom
-	# gold-rimmed box with a gold tick, and the label beside it.
+	# Check boxes: no button frame (it made ticked boxes look like stuck buttons), the box and its label beside it.
 	for st in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
 		var e := StyleBoxEmpty.new()
 		e.content_margin_left = 2
@@ -1079,99 +832,19 @@ static func make_theme() -> Theme:
 		e.content_margin_top = 3
 		e.content_margin_bottom = 3
 		th.set_stylebox(st, "CheckBox", e)
-	th.set_icon("unchecked", "CheckBox", _check_icon(false))
-	th.set_icon("checked", "CheckBox", _check_icon(true))
-	th.set_icon("unchecked_disabled", "CheckBox", _check_icon(false))
-	th.set_icon("checked_disabled", "CheckBox", _check_icon(true))
 	th.set_constant("h_separation", "CheckBox", 10)
-	th.set_color("font_color", "CheckBox", TEXT)
-	th.set_color("font_pressed_color", "CheckBox", TEXT)
-	th.set_color("font_hover_color", "CheckBox", GOLD_HI)
-	th.set_color("font_hover_pressed_color", "CheckBox", GOLD_HI)
 	th.set_color("font_focus_color", "CheckBox", TEXT)
-	th.set_color("default_color", "RichTextLabel", TEXT)
+	# [b][i] and [code] stay in the house face too (the engine default is a faux-bold sans).
 	th.set_font("normal_font", "RichTextLabel", font_body())
 	th.set_font("bold_font", "RichTextLabel", font_bold())
 	th.set_font("italics_font", "RichTextLabel", font_italic())
-	# L10: [b][i] and [code] stay in the house face too (the engine default was a faux-bold sans).
 	th.set_font("bold_italics_font", "RichTextLabel", font_bold_italic())
 	th.set_font("mono_font", "RichTextLabel", font_body())
-	apply_popup_theme(th)
-	# UI redesign (owner, 5 Dec 2026): the Gilt look over the house defaults.
-	GiltTheme.apply(th)
-	return th
-
-
-## Popup list rows: inner padding, row gap and the marker size (px).
-const POPUP_PAD := Vector2(10, 6)
-const POPUP_ROW_GAP := 6
-const POPUP_FONT := 15
-const POPUP_MARK := 14
-
-
-## L10 (extra): dropdown lists (OptionButton / PopupMenu) in the house style instead of the engine's
-## grey box: an ink panel with a bronze rim and a soft shadow, a faint gold hover band, body text at
-## 15 px, and a small gold diamond marking the chosen item. Returns `th`.
-static func apply_popup_theme(th: Theme) -> Theme:
-	var panel_sb := flat(Color(0.045, 0.038, 0.03, 0.98), Color(BRONZE, 0.95), 1, 6)
-	panel_sb.content_margin_left = POPUP_PAD.x / 2.0
-	panel_sb.content_margin_right = POPUP_PAD.x / 2.0
-	panel_sb.content_margin_top = POPUP_PAD.y
-	panel_sb.content_margin_bottom = POPUP_PAD.y
-	lift(panel_sb, DEPTH_FLOATING)
-	panel_sb.border_color = Color(BRONZE, 0.95)
-	th.set_stylebox("panel", "PopupMenu", panel_sb)
-	var hover := flat(Color(GOLD, 0.14), Color(GOLD, 0.35), 1, 4)
-	th.set_stylebox("hover", "PopupMenu", hover)
-	var sep := StyleBoxLine.new()
-	sep.color = Color(BRONZE, 0.6)
-	sep.thickness = 1
-	th.set_stylebox("separator", "PopupMenu", sep)
-	th.set_font("font", "PopupMenu", font_body())
-	th.set_font_size("font_size", "PopupMenu", POPUP_FONT)
-	th.set_color("font_color", "PopupMenu", TEXT)
-	th.set_color("font_hover_color", "PopupMenu", GOLD_HI)
 	th.set_color("font_disabled_color", "PopupMenu", DISABLED)
 	th.set_color("font_accelerator_color", "PopupMenu", TEXT_DIM)
-	th.set_color("font_separator_color", "PopupMenu", GOLD)
-	th.set_constant("v_separation", "PopupMenu", POPUP_ROW_GAP)
+	th.set_constant("v_separation", "PopupMenu", 6)
 	th.set_constant("h_separation", "PopupMenu", 8)
-	th.set_constant("item_start_padding", "PopupMenu", int(POPUP_PAD.x))
-	th.set_constant("item_end_padding", "PopupMenu", int(POPUP_PAD.x) + 6)
-	var on := _marker_icon(true)
-	var off := _marker_icon(false)
-	for k in ["radio_checked", "checked"]:
-		th.set_icon(k, "PopupMenu", on)
-		th.set_icon(k + "_disabled", "PopupMenu", on)
-	for k in ["radio_unchecked", "unchecked"]:
-		th.set_icon(k, "PopupMenu", off)
-		th.set_icon(k + "_disabled", "PopupMenu", off)
+	th.set_constant("item_start_padding", "PopupMenu", 10)
+	th.set_constant("item_end_padding", "PopupMenu", 16)
+	GiltTheme.apply(th)
 	return th
-
-
-static var _markers := {}
-
-
-## The popup row marker (POPUP_MARK px): a gold diamond for the chosen row, a blank of the same
-## size for the others so every label lines up. Drawn at 4x and downsampled. Cached.
-static func _marker_icon(on: bool) -> ImageTexture:
-	if _markers.has(on):
-		return _markers[on]
-	var n := POPUP_MARK * 4
-	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	if on:
-		var c := (n - 1) / 2.0
-		var r := n * 0.3
-		for y in n:
-			for x in n:
-				var d := absf(x - c) + absf(y - c)
-				if d <= r:
-					# Lit from above: a brighter upper half, a pale core.
-					var col := GOLD_HI if y < c else GOLD
-					if d < r * 0.35:
-						col = col.lerp(Color.WHITE, 0.35)
-					img.set_pixel(x, y, col)
-	img.resize(POPUP_MARK, POPUP_MARK, Image.INTERPOLATE_LANCZOS)
-	_markers[on] = ImageTexture.create_from_image(img)
-	return _markers[on]

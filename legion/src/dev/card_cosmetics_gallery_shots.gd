@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://src/dev/dev_driver.gd"
 ## Dev-only evidence for the card finishes and borders (P2, owner 10 Dec 2026; design finishes-borders). Renders the
 ## design's sheet with real CardWidgets in offscreen SubViewports (any size, independent of the window) and saves:
 ##   card_finishes_gallery   - Common, Foil, Gilded, Holographic, Alt Art Rare / Super / Ultra (design row 1)
@@ -17,22 +17,18 @@ const INK := Color("efe5d2")
 const SUB := Color("a89a82")
 const DATE_TAG := "_2026_12_11"
 
-var out_dir := ""
 var only := ""
 
 
-func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
-	out_dir = args[0] if args.size() > 0 and not String(args[0]).begins_with("--") else "user://card_cosmetics"
-	for a in args:
-		if String(a).begins_with("--only="):
-			only = String(a).split("=")[1]
+func _configure(args: PackedStringArray) -> void:
+	out_dir = first_plain_arg(args, "user://card_cosmetics")
+	only = flag_value(args, "only")
+	win = Vector2i(800, 500)
+	watchdog_sec = 120.0
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-	DisplayServer.window_set_size(Vector2i(800, 500))
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	OS.low_processor_usage_mode = false
-	create_timer(120.0).timeout.connect(func(): quit())
+
+
+func _prepare() -> void:
 	_go.call_deferred()
 
 
@@ -135,10 +131,6 @@ func _save(vp: SubViewport, name: String) -> void:
 	var img := vp.get_texture().get_image()
 	img.save_png(out_dir.path_join(name + DATE_TAG + ".png"))
 	print("saved ", name)
-
-
-func _wait(sec: float) -> void:
-	await create_timer(sec).timeout
 
 
 # ---------------------------------------------------------------- sheets

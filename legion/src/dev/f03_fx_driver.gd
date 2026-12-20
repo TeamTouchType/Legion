@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://src/dev/dev_driver.gd"
 ## Development-only visual driver for the F03 effects package (badges, ready glow, destroy / exhaust,
 ## special summons, game end). Run windowed:
 ##   godot --path legion -s res://src/dev/f03_fx_driver.gd -- --no-steam --fx-shots=<abs dir> --mode=<mode> [--size=1600x900]
@@ -14,30 +14,22 @@ extends SceneTree
 var main: Node
 var host: LocalHost
 var m: MatchEngine
-var out_dir := ""
 var mode := ""
 var tag := ""
 ## --calm: reduced motion (the calm variants).
 var calm := false
 
 
-func _initialize() -> void:
-	var size := Vector2i(1600, 900)
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--fx-shots="):
-			out_dir = a.split("=", true, 1)[1]
-		elif a.begins_with("--mode="):
-			mode = a.split("=")[1]
-		elif a.begins_with("--size="):
-			var p := a.split("=")[1].split("x")
-			size = Vector2i(int(p[0]), int(p[1]))
-		elif a == "--calm":
-			calm = true
-	tag = "%s%s_%dx%d" % [mode, "_calm" if calm else "", size.x, size.y]
+func _configure(args: PackedStringArray) -> void:
+	out_dir = flag_value(args, "fx-shots")
+	mode = flag_value(args, "mode")
+	win = parse_size(flag_value(args, "size"), Vector2i(1600, 900))
+	calm = "--calm" in args
+	tag = "%s%s_%dx%d" % [mode, "_calm" if calm else "", win.x, win.y]
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-	DisplayServer.window_set_size(size)
-	root.size = size
+
+
+func _prepare() -> void:
 	_run.call_deferred()
 
 
@@ -58,7 +50,7 @@ func _run() -> void:
 	m = host.series.game
 	# Skip the coin flip of game 1 (the "coin" mode keeps it).
 	if mode != "coin":
-		main.screen._coin_shown[String(main.screen.view.get("save_id", "local"))] = true
+		GameOpening.coin_shown[String(main.screen.view.get("save_id", "local"))] = true
 		for n in main.screen.get_children():
 			if n is CoinFlip:
 				n.queue_free()
@@ -66,10 +58,6 @@ func _run() -> void:
 
 
 # ---------------------------------------------------------------- helpers
-
-func _wait(sec: float) -> void:
-	await create_timer(sec).timeout
-
 
 func _show(p: int) -> void:
 	main.screen.attach(host.seats[p])
@@ -364,7 +352,7 @@ func _restart() -> void:
 	host.handle(1, {"t": "pick_starter", "index": 3})
 	await _wait(0.4)
 	m = host.series.game
-	main.screen._coin_shown[String(main.screen.view.get("save_id", "local"))] = true
+	GameOpening.coin_shown[String(main.screen.view.get("save_id", "local"))] = true
 	for n in main.screen.get_children():
 		if n is CoinFlip:
 			n.queue_free()

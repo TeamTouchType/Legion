@@ -625,13 +625,3 @@ static func element_rim_mesh(element: String, ps: Vector2, rad: float) -> CosMes
 	# Through the elemental shader a geometry vertex carries UV_GLOW (it breathes; no wreath sampling).
 	ring(m, ps, rad, -w / 2.0, w / 2.0, [], UV_GLOW, stops, RIM_DEG, a)
 	return m
-
-
-# ---------------------------------------------------------------- art fit
-
-## The cover fit of art texture `t` (size `ts`) on a face `face_size`: [uv offset, visible uv span] (the art centred,
-## its overflow cropped; GiltCardFace._art draws the same).
-static func art_fit(ts: Vector2, face_size: Vector2) -> Array:
-	var kk := maxf(face_size.x / ts.x, face_size.y / ts.y)
-	var vis := face_size / (ts * kk)
-	return [(Vector2.ONE - vis) / 2.0, vis]

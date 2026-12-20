@@ -187,7 +187,7 @@ class Row extends PanelContainer:
 	var entry: Dictionary
 	var _wash: StyleBoxFlat
 
-	func _init(p_entry: Dictionary, px: int, color: Color, gap: int = 6, wrap: bool = true) -> void:
+	func _init(p_entry: Dictionary, px: int, color: Color, gap: int = 6, wrap_text: bool = true) -> void:
 		entry = p_entry
 		name = "Source"
 		mouse_filter = Control.MOUSE_FILTER_PASS if effect() != "" else Control.MOUSE_FILTER_IGNORE
@@ -208,7 +208,7 @@ class Row extends PanelContainer:
 		var d := GiltDiamond.new(6.0)
 		d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r.add_child(d)
-		var l := Gilt.body(String(entry.get("text", "")), px, color, wrap)
+		var l := Gilt.body(String(entry.get("text", "")), px, color, wrap_text)
 		l.name = "Text"
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL

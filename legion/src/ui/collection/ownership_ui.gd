@@ -1,22 +1,13 @@
 class_name OwnershipUi
 extends RefCounted
-## Card ownership in the collection screens (owner, 10 Dec 2026, evening; design/card-collection.md): "all cards
-## should be locked by default for a custom deck, you must purchase them to unlock them, and you must purchase
-## multiple copies to use multiple in a deck". The shared pieces of the Collection, the deck builder, the variant
-## picker and the deck previews:
-## - is_locked(id): a collectible, non-free card with no copy owned. A locked card is dimmed with a lock badge
-##   (set_locked) and stays inspectable. Basic Units (free) and transformation-only forms never lock.
-## - PriceLabel: the gem price under a locked card in the grids, plain (the gem and the number, no box, not a button;
-##   owner, 11 Dec 2026). A click on the locked card buys its first copy at once (buy(); owner, 11 Dec 2026: "we
-##   don't need the confirmation dialog for unlocking a card, just unlock it with one click").
-## - Prices are per card (owner, 11 Dec 2026: "the price of a unit should go up by 50 for every copy you have"):
-##   price(id) / can_afford(id) read CardCollection.buy_price, and every price widget takes its card's id.
-## - buy(id, host, target): the purchase through CardCollection.buy_copy with its feedback: gems fly from the top
-##   bar's count to the card, the count rolls down (GiltTopBar.GemCount), the lock badge pops off and the card flashes.
-##   Not enough gems: the deny sound and GemShortDialog (owner, 14 Dec 2026, #13). (The Missing strip's per-card buy
-##   chips went on 11 Dec 2026.)
-## - variant_name(key) / variant_view(view, key): a variant's label and a card view wearing it (CardCollection's
-##   view keys "finish" / "alt_art" / "alt_rarity" / "border", drawn by the card renderer); FinishChip: a variant as a small badge.
+## Card ownership in the collection screens (design/card-collection.md), shared by the Collection, the deck builder, the
+## variant picker and the deck previews:
+## - is_locked(id): a collectible card that is not free and has no copy owned. It is dimmed under a lock badge
+##   (set_locked) and can still be inspected. Free cards and transformation-only forms never lock.
+## - buy(id, host, target): the purchase through CardCollection.buy_copy with its feedback: gems fly from the top bar's
+##   count to the card, the count rolls down, the lock springs open (UnlockFx). Not enough gems: GemShortDialog.
+## - PriceLabel and PriceTag: the gem and a card's price, small (under a locked card) and larger (a dialog).
+## - variant_view(view, key): a card view wearing a variant; FinishChip: a variant as a small badge.
 
 ## The modulate of a locked card (dimmed and cooled, still readable).
 const LOCK_TINT := Color(0.5, 0.48, 0.46, 1.0)
@@ -48,22 +39,10 @@ const FLY_STAGGER := 0.045
 const FLY_TIME := 0.42
 const FLY_PX := 18.0
 
-## The variants' names (CardCollection variant keys).
-const VARIANT_NAMES := {
-	"common": "Common", "foil": "Foil", "gilded": "Gilded", "holo": "Holographic",
-	"alt_rare": "Alt art · Rare", "alt_super": "Alt art · Super", "alt_ultra": "Alt art · Ultra",
-}
-## A variant's badge colour (FinishChip; holo and ultra are drawn as a rainbow).
-const VARIANT_COLORS := {
-	"common": Color("a89a82"), "foil": Color("cfdbe8"), "gilded": Color("e8b45a"), "holo": Color("c9a0ff"),
-	"alt_rare": Color("cfdbe8"), "alt_super": Color("e8b45a"), "alt_ultra": Color("c9a0ff"),
-}
-
-
 ## True when card `id` is locked for custom decks: a collectible card that is not free and has no copy owned (Basic
 ## Units too since the owner's 11 Dec 2026 "Do not unlock the basics by default").
 static func is_locked(id: int) -> bool:
-	if not CardDB.has(id) or CardBrowser.is_transform_only(id) or CardCollection.is_free(id):
+	if not CardDB.has(id) or CardQuery.is_transform_only(id) or CardCollection.is_free(id):
 		return false
 	return CardCollection.owned_count(id) <= 0
 
@@ -71,16 +50,6 @@ static func is_locked(id: int) -> bool:
 ## The gem price of the next copy of card `id` (CardCollection.buy_price: a Unit's rises with the copies owned).
 static func price(id: int) -> int:
 	return CardCollection.buy_price(id)
-
-
-## True when the player has the gems for the next copy of card `id`.
-static func can_afford(id: int) -> bool:
-	return GemBank.total() >= price(id)
-
-
-## Variant `key`'s name ("Common", "Holographic", "Alt art · Super"...).
-static func variant_name(key: String) -> String:
-	return String(VARIANT_NAMES.get(key, "Common"))
 
 
 ## Card view `view` wearing variant `key` (and border `border`, "" keeps the view's own): the default keys dropped,
@@ -167,14 +136,14 @@ static func buy(id: int, host: Control, target: Control = null, chip: Control = 
 		return {}
 	if why != "":
 		Sfx.play("deny")
-		shake(chip)
+		UIStyle.shake(chip)
 		return {}
 	var before := GemBank.total()
 	var was_locked := is_locked(id)
 	var copy := CardCollection.buy_copy(id)
 	if copy.is_empty():
 		Sfx.play("deny")
-		shake(chip)
+		UIStyle.shake(chip)
 		return {}
 	Sfx.play(BUY_SFX)
 	if was_locked and not is_locked(id) and not (target is CardWidget and target.has_meta("locked") and target.is_inside_tree()):
@@ -190,23 +159,14 @@ static func buy(id: int, host: Control, target: Control = null, chip: Control = 
 		if land > 0.0 and w.has_meta("locked"):
 			# The lock pops off as the gems land.
 			w.set_meta(UNLOCK_PENDING, true)
-			w.get_tree().create_timer(land).timeout.connect(func():
-				if is_instance_valid(w):
-					w.remove_meta(UNLOCK_PENDING)
-					set_locked(w, is_locked(id), true))
+			var tw := w.create_tween()   # the card's own: it goes with the card
+			tw.tween_interval(land)
+			tw.tween_callback(func():
+				w.remove_meta(UNLOCK_PENDING)
+				set_locked(w, is_locked(id), true))
 		else:
 			set_locked(w, is_locked(id), true)
 	return copy
-
-
-## A short horizontal shake of `c` (a refused action). Static under Reduce motion.
-static func shake(c: Control) -> void:
-	if c == null or UIStyle.reduce_motion or not c.is_inside_tree():
-		return
-	var x0 := c.position.x
-	var tw := c.create_tween()
-	for dx in [-5.0, 5.0, -3.0, 3.0, 0.0]:
-		tw.tween_property(c, "position:x", x0 + dx, 0.035)
 
 
 ## The top bar gem count on screen under `host` (null when none).
@@ -269,9 +229,9 @@ static func fly_gems(host: Control, target: Control) -> float:
 			g.scale = Vector2.ONE * lerpf(1.15, 0.55, k)
 			g.rotation = k * 1.4, 0.0, 1.0, t).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		tw.tween_property(g, "modulate:a", 0.0, UIStyle.dur(0.08))
-	layer.get_tree().create_timer(last + 0.2).timeout.connect(func():
-		if is_instance_valid(layer):
-			layer.queue_free())
+	var gone := layer.create_tween()
+	gone.tween_interval(last + 0.2)
+	gone.tween_callback(layer.queue_free)
 	return UIStyle.dur(FLY_TIME)
 
 
@@ -348,7 +308,7 @@ class LockBadge extends Control:
 		var r := size.x / 2.0
 		if glint > 0.0:   # the unlock's gold glint: a warm bloom behind the seal (the spin's soft radial glow)
 			var g := r * 4.2
-			draw_texture_rect(CardSpinFx.radial(Gilt.GOLD), Rect2(c - Vector2(g, g) / 2.0, Vector2(g, g)), false,
+			draw_texture_rect(GiltDraw.glow(Gilt.GOLD), Rect2(c - Vector2(g, g) / 2.0, Vector2(g, g)), false,
 				Color(1, 1, 1, 0.9 * glint))
 		GiltDraw.shadow(self, Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.55), r * 0.6, r * 0.12, r)
 		draw_circle(c, r, Color(0.051, 0.039, 0.035, 0.92))
@@ -376,7 +336,7 @@ class LockBadge extends Control:
 		draw_texture_rect_region(ic, Rect2(at, Vector2(s, s * CUT)), Rect2(0, 0, ts.x, ts.y * CUT), col)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 		if glint > 0.0:   # a star glint catching the seal's rim as the shackle springs
-			CardSpinFx.sparkle(self, c + Vector2(r, -r) * 0.72, r * 0.75 * glint, glint, Gilt.GOLD_L)
+			GiltDraw.sparkle(self, c + Vector2(r, -r) * 0.72, r * 0.75 * glint, glint, Gilt.GOLD_L)
 
 
 ## A card's first copy unlocking (owner, 11 Dec 2026: "a more fancy unlock sound ... and a little unlock icon
@@ -385,7 +345,7 @@ class LockBadge extends Control:
 ## - the seal tenses (0..0.07 s), then the shackle springs open about its hinge with a bounce of the seal and a gold
 ##   glint (open by UNLOCK_SNAP, as the clink strikes); the seal settles, floats up and fades (0.42..0.8 s);
 ## - the card's dim lifts with a soft fade (0.12..0.55 s) and a light flash;
-## - a few gold glints burst out over the card from the lock (CardSpinFx.sparkle, the spin's glint) and twinkle out.
+## - a few gold glints burst out over the card from the lock (GiltDraw.sparkle, the spin's glint) and twinkle out.
 ## Reduce motion: the lock shows open, then it and the dim just fade over UNLOCK_FADE (no movement, no glints).
 ## A hovered card (turned to its rules back, no dim or seal; owner, 11 Dec 2026, after 0.8.23): first a lead-in
 ## (`lead`: UNLOCK_TURN, UNLOCK_LEAD if only part turned) turns it to its front as the dim and the seal fade back in,
@@ -448,9 +408,7 @@ class UnlockFx extends Control:
 	func stop_turn() -> void:
 		if card == null or not is_instance_valid(card):
 			return
-		var ft = card.get_meta(&"flip_tw", null)
-		if ft is Tween and (ft as Tween).is_valid():
-			(ft as Tween).kill()
+		UIStyle.kill_tween(card, &"flip_tw")
 
 	## How far `x` is through [a, b] (0..1, clamped).
 	static func phase(x: float, a: float, b: float) -> float:
@@ -516,15 +474,15 @@ class UnlockFx extends Control:
 			var e := 0.5 - 0.5 * cos(k * PI)   # sine in-out, as the hover's own turn
 			ft = lerpf(turned, 0.0, e)
 			(card as CardWidget).flip_t = ft
-		var show := smoothstep(0.0, 1.0, k) * LockBadge.lock_k(ft)
-		card.modulate = start_mod.lerp(locked, show)
+		var shown_k := smoothstep(0.0, 1.0, k) * LockBadge.lock_k(ft)
+		card.modulate = start_mod.lerp(locked, shown_k)
 		if b != null:
 			b.open_k = 0.0
 			b.glint = 0.0
 			b.rise = 0.0
 			b.visible = ft < 0.5
 			b.scale = Vector2.ONE if still else Vector2(absf(cos(ft * PI)), 1.0)   # printed on the face: turns with it
-			b.alpha = show
+			b.alpha = shown_k
 			b.place()
 		queue_redraw()
 
@@ -568,65 +526,92 @@ class UnlockFx extends Control:
 			var pop := sin(lt * PI)   # grows in, twinkles out
 			var col := Color("f3c95a") * undo
 			col.a = 1.0
-			CardSpinFx.sparkle(self, pos, float(g[2]) * u * (0.4 + 0.8 * pop), pop, col)
+			GiltDraw.sparkle(self, pos, float(g[2]) * u * (0.4 + 0.8 * pop), pop, col)
 
 
-## The gem price under a locked card in the collection grids (owner, 11 Dec 2026: "the gem price underneath a card
-## should not be a button and not have the border/background, just the number and the icon"): the gem and the price
-## in Cinzel, pale gold, in ember red without the gems for a copy. Takes no input (a click on the card buys).
-## `card_id` (set_card): the card it prices.
+## The gem and a card's price, side by side: pale gold, or ember red without the gems for it. No box and no input (a
+## click on the card buys). This is the small one under a locked card in the grids; PriceTag is the larger one.
 class PriceLabel extends Control:
-	const GEM := 14.0
-	const GAP := 5.0
-	const FONT_PX := 14
+	## The card whose next copy it prices (set_card; -1: none, see set_price).
 	var card_id := -1
 	var price := 150
-	var _gem: Texture2D
 	## Whether it was last drawn affordable (the grids redraw it when the gems change).
 	var drawn_afford := true
+	var gem_px := 14.0
+	var gap := 5.0
+	var font_px := 14
+	var track := 1.0
+	## The height it asks for and the number's shadow.
+	var line_h := 20.0
+	var shadow := 0.5
+	var _gem: Texture2D
 
-	func _init() -> void:
+	func _init(id: int = -1) -> void:
 		name = "Price"
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		price = OwnershipUi.price(card_id)
 		_gem = load(GiltTopBar.GEM_ART) if ResourceLoader.exists(GiltTopBar.GEM_ART) else Gilt.icon("gem")
-		custom_minimum_size = Vector2(label_width(), 20)
+		set_card(id)
 		size = custom_minimum_size
 
-	## Prices card `id` (its next copy) and refits.
+	## Prices card `id`'s next copy and refits.
 	func set_card(id: int) -> void:
 		card_id = id
 		refresh()
 
 	## Reads its card's price again (after a purchase).
 	func refresh() -> void:
-		price = OwnershipUi.price(card_id)
-		custom_minimum_size.x = label_width()
+		set_price(OwnershipUi.price(card_id))
+
+	## Shows `p` gems, refitted to the number.
+	func set_price(p: int) -> void:
+		price = p
+		custom_minimum_size = Vector2(label_width(), line_h)
 		queue_redraw()
+
+	func _font() -> Font:
+		return Gilt.heading_font(track, 700)
 
 	## The width the gem and the number take.
 	func label_width() -> float:
-		var f := Gilt.heading_font(1.0, 700)
-		return ceilf(GEM + GAP + f.get_string_size(GemBank.text(price), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_PX).x)
+		return ceilf(_ink_width())
 
-	## True when it shows in ember red (the gems are short).
-	func short() -> bool:
-		return GemBank.total() < price
+	func _ink_width() -> float:
+		return gem_px + gap + _font().get_string_size(GemBank.text(price), HORIZONTAL_ALIGNMENT_LEFT, -1, font_px).x
+
+	## True when the player has the gems for the price it shows.
+	func affordable() -> bool:
+		return GemBank.total() >= price
 
 	## Redraws when the purse crossed the price since the last draw.
 	func sync_afford() -> void:
-		if drawn_afford != (GemBank.total() >= price):
+		if drawn_afford != affordable():
 			queue_redraw()
 
 	func _draw() -> void:
-		var afford := GemBank.total() >= price
+		var afford := affordable()
 		drawn_afford = afford
 		var cy := size.y / 2.0
 		if _gem != null:
-			draw_texture_rect(_gem, Rect2(0, cy - GEM / 2.0, GEM, GEM), false, Color(1, 1, 1, 1.0 if afford else 0.6))
-		var f := Gilt.heading_font(1.0, 700)
-		var y := cy + (f.get_ascent(FONT_PX) - f.get_descent(FONT_PX)) / 2.0
-		GiltDraw.text(self, f, Vector2(GEM + GAP, y), GemBank.text(price), FONT_PX, Gilt.GOLD_L if afford else Color(Gilt.BAD, 0.95), 0.5)
+			draw_texture_rect(_gem, Rect2(0, cy - gem_px / 2.0, gem_px, gem_px), false, Color(1, 1, 1, 1.0 if afford else 0.6))
+		var f := _font()
+		var y := cy + (f.get_ascent(font_px) - f.get_descent(font_px)) / 2.0
+		GiltDraw.text(self, f, Vector2(gem_px + gap, y), GemBank.text(price), font_px, Gilt.GOLD_L if afford else Color(Gilt.BAD, 0.95),
+			shadow)
+
+
+## The larger gem price (BuyCardDialog under its card, the Missing strip's total by set_price).
+class PriceTag extends PriceLabel:
+	func _init(id: int = -1) -> void:
+		gem_px = 22.0
+		gap = 8.0
+		font_px = 19
+		track = 1.5
+		line_h = 30.0
+		shadow = 0.6
+		super(id)
+
+	func label_width() -> float:
+		return _ink_width() + 4.0
 
 
 ## A variant as a small round badge beside its name (the variant picker's labels; never on a card, owner 11 Dec
@@ -655,17 +640,17 @@ class FinishChip extends Control:
 		draw_circle(c + Vector2(0, 1), r, Color(0, 0, 0, 0.5))
 		draw_circle(c, r, Color(0.051, 0.039, 0.035, 0.95))
 		var inner := r - 2.5
-		if key == "holo" or key == "alt_ultra":
-			var n := 6
-			var cols := [Color("ff7a8a"), Color("ffc46b"), Color("f6f08a"), Color("7be0a0"), Color("7ab8ff"), Color("c9a0ff")]
+		var look := FinishLook.of(key)
+		if look == "holo":
+			var n := FinishLook.WHEEL.size()
 			for i in n:
 				var a0 := TAU * i / n - PI / 2.0
 				var pts := PackedVector2Array([c])
 				for s in 5:
 					pts.append(c + Vector2.from_angle(a0 + TAU / n * s / 4.0) * inner)
-				draw_colored_polygon(pts, cols[i])
+				draw_colored_polygon(pts, FinishLook.WHEEL[i])
 		else:
-			var col: Color = OwnershipUi.VARIANT_COLORS.get(key, Gilt.MUTED)
+			var col: Color = FinishLook.FLAT[look]
 			draw_circle(c, inner, col.darkened(0.25))
 			draw_circle(c + Vector2(-inner * 0.25, -inner * 0.25), inner * 0.55, col.lightened(0.25))
 		draw_arc(c, r - 0.75, 0.0, TAU, 32, Color(Gilt.GOLD_L, 0.85), 1.2, true)
@@ -676,42 +661,3 @@ class FinishChip extends Control:
 				var rr := s if i % 2 == 0 else s * 0.45
 				pts.append(c + Vector2.from_angle(-PI / 2.0 + TAU * i / 10.0) * rr)
 			draw_colored_polygon(pts, Color(1, 1, 1, 0.95))
-
-
-## A gem price, larger (BuyCardDialog under its card; the Missing strip's Buy missing total): the gem and the price
-## in Cinzel; in ember red without the gems for it. `p_id`: the card whose next copy it prices; set_price() shows any
-## sum (the Missing strip's total).
-class PriceTag extends Control:
-	const PX := 22.0
-	const FONT_PX := 19
-	var price := 150
-	var _gem: Texture2D
-
-	func _init(p_id: int = -1) -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_gem = load(GiltTopBar.GEM_ART) if ResourceLoader.exists(GiltTopBar.GEM_ART) else Gilt.icon("gem")
-		set_price(OwnershipUi.price(p_id))
-
-	## Shows `p` gems, refitted to the number.
-	func set_price(p: int) -> void:
-		price = p
-		custom_minimum_size = Vector2(tag_width(), 30)
-		queue_redraw()
-
-	## The width the gem and the number take.
-	func tag_width() -> float:
-		var f := Gilt.heading_font(1.5, 700)
-		return PX + 8.0 + f.get_string_size(GemBank.text(price), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_PX).x + 4.0
-
-	## True when the player has the gems for the price it shows.
-	func affordable() -> bool:
-		return GemBank.total() >= price
-
-	func _draw() -> void:
-		var cy := size.y / 2.0
-		var afford := affordable()
-		if _gem != null:
-			draw_texture_rect(_gem, Rect2(0, cy - PX / 2.0, PX, PX), false, Color(1, 1, 1, 1.0 if afford else 0.6))
-		var f := Gilt.heading_font(1.5, 700)
-		var y := cy + (f.get_ascent(FONT_PX) - f.get_descent(FONT_PX)) / 2.0
-		GiltDraw.text(self, f, Vector2(PX + 8.0, y), GemBank.text(price), FONT_PX, Gilt.GOLD_L if afford else Color(Gilt.BAD, 0.95), 0.6)

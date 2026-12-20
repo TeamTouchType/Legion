@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## Owner feedback of 7 Dec 2026 on the menus (design/ui-feedback-2026-12-07.md): MM1 the profile on the
 ## left of the main menu's top bar, MM2 the settings cog on every menu screen, MM3 the symmetrical title
 ## rule, MM4 larger items, MM5 the card fan splays on hover with no highlight, MM6 Collection, MM7 the
@@ -27,17 +27,9 @@ func after_test() -> void:
 	UIStyle.reduce_motion = _motion
 
 
-func _host() -> Control:
-	var host := Control.new()
-	host.size = Vector2(1600, 1000)
-	add_child(host)
-	auto_free(host)
-	return host
-
-
 func _menu() -> MainMenu:
 	var mm := MainMenu.new(SessionOptions.new())
-	_host().add_child(mm)
+	host_control().add_child(mm)
 	return mm
 
 
@@ -94,19 +86,19 @@ func test_mm2_a_cog_section_opens_over_the_page_and_keeps_the_lobby() -> void:
 	assert_object(mm.cog_menu.anchor_button).is_same(mm.page_view.cog)
 	mm.cog_menu.rows[0].pressed.emit()
 	# The section shows over the dimmed page; the page and its lobby stay.
-	assert_str(mm._menu_leaf).is_equal("settings")
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("settings")
 	assert_str(mm.page).is_equal("host")
 	assert_bool(mm._scrim.visible).is_true()
 	assert_array(closed).is_empty()
 	# Esc closes the section first; the page is still there.
 	mm.step_back()
-	assert_str(mm._menu_leaf).is_equal("")
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("")
 	assert_str(mm.page).is_equal("host")
 	assert_array(closed).is_empty()
 
 
 func test_mm2_a_top_bar_with_gems_has_a_working_cog() -> void:
-	var host := _host()
+	var host := host_control()
 	var bar := GiltTopBar.new("Main menu", "", true)
 	host.add_child(bar)
 	assert_object(bar.cog).is_not_null()
@@ -132,7 +124,7 @@ func test_mm2_a_top_bar_with_gems_has_a_working_cog() -> void:
 
 
 func test_mm2_the_collection_screens_bar_has_the_cog() -> void:
-	var host := _host()
+	var host := host_control()
 	var bar := CollectionUi.frame(host, CollectionUi.TAB_DECKS)
 	assert_object(bar.cog).is_not_null()
 	for id in ["settings", "customisation", "stats", "credits"]:
@@ -179,7 +171,7 @@ func test_mm5_fan_cards_have_no_hover_highlight_and_take_no_pointer() -> void:
 func test_mm5_hovering_the_fan_splays_it_and_lifts_the_card_under_the_pointer() -> void:
 	UIStyle.reduce_motion = true   # poses are taken at once
 	var fan := MenuCardFan.new()
-	_host().add_child(fan)
+	host_control().add_child(fan)
 	fan.set_process(false)
 	await get_tree().process_frame
 	var rest := fan.holders.map(func(h): return [h.position, h.rotation])
@@ -212,7 +204,7 @@ func test_mm5_card_lifts_only_after_the_splay_has_started_moving_the_cards() -> 
 	# splay starts and goes to whichever card is under the pointer then.
 	UIStyle.reduce_motion = false
 	var fan := MenuCardFan.new()
-	_host().add_child(fan)
+	host_control().add_child(fan)
 	fan.set_process(false)
 	await get_tree().process_frame
 	var right: MenuCardFan.FanCard = fan.holders[1]
@@ -252,7 +244,7 @@ func test_mm5_rest_pose_is_the_designs() -> void:
 func test_mm5_side_card_is_found_under_the_pointer() -> void:
 	UIStyle.reduce_motion = true
 	var fan := MenuCardFan.new()
-	_host().add_child(fan)
+	host_control().add_child(fan)
 	fan.set_process(false)
 	await get_tree().process_frame
 	var left: MenuCardFan.FanCard = fan.holders[0]
@@ -264,7 +256,7 @@ func test_mm5_side_card_is_found_under_the_pointer() -> void:
 # ---------------------------------------------------------------- MM7
 
 func test_mm7_line_button_is_muted_at_rest_and_eases_to_the_full_art_on_hover() -> void:
-	var host := _host()
+	var host := host_control()
 	var b := GiltButton.new("Continue series", "primary")
 	host.add_child(b)
 	b.size = b.custom_minimum_size
@@ -273,21 +265,21 @@ func test_mm7_line_button_is_muted_at_rest_and_eases_to_the_full_art_on_hover() 
 	assert_bool(b.line_art.show_behind_parent).is_true()
 	assert_float(float(b.line_art.param("hover"))).is_equal(0.0)
 	var rest_col := b._label_color()
-	b._set_hover(true)
+	b.light(true)
 	await get_tree().create_timer(GiltButton.HOVER_IN + 0.15).timeout
 	await get_tree().process_frame
-	assert_float(b.hover_k()).is_equal_approx(1.0, 0.001)
+	assert_float(b.hover_k).is_equal_approx(1.0, 0.001)
 	assert_float(float(b.line_art.param("hover"))).is_equal_approx(1.0, 0.001)
 	# The label brightens from the muted parchment to ivory.
 	assert_float(b._label_color().get_luminance()).is_greater(rest_col.get_luminance())
-	b._set_hover(false)
+	b.light(false)
 	await get_tree().create_timer(GiltButton.HOVER_OUT + 0.15).timeout
 	await get_tree().process_frame
 	assert_float(float(b.line_art.param("hover"))).is_equal_approx(0.0, 0.001)
 
 
 func test_mm7_disabled_line_button_fades_and_other_kinds_have_no_art() -> void:
-	var host := _host()
+	var host := host_control()
 	var b := GiltButton.new("Start battle", "primary")
 	b.disabled = true
 	host.add_child(b)
@@ -307,8 +299,8 @@ func test_hg1_hg2_host_panel_has_no_title_rule_and_says_start_battle() -> void:
 	var leaf := mm.page_view.find_child("Leaf_host_online", true, false) as MenuLeaf
 	assert_bool(leaf.rule.visible).is_false()
 	var start := mm.page_view.find_child("Start", true, false) as GiltButton
-	assert_str(start.text).is_equal(MainMenu.HOST_START_TEXT)
-	assert_str(MainMenu.HOST_START_TEXT).is_equal("Start duel")   # owner, 10 Dec 2026, batch b (#28): "start duel"
+	assert_str(start.text).is_equal(LobbyPanel.START_TEXT)
+	assert_str(LobbyPanel.START_TEXT).is_equal("Start duel")   # owner, 10 Dec 2026, batch b (#28): "start duel"
 
 
 # ---------------------------------------------------------------- O30
@@ -316,17 +308,17 @@ func test_hg1_hg2_host_panel_has_no_title_rule_and_says_start_battle() -> void:
 func test_o30_cog_stays_lit_with_the_hand_cursor_while_its_menu_is_open() -> void:
 	var mm := _menu()
 	await get_tree().process_frame
-	assert_bool(mm.cog.lit()).is_false()
+	assert_bool(mm.cog.is_lit()).is_false()
 	mm.cog.pressed.emit()
 	assert_bool(mm.cog.held).is_true()
-	assert_bool(mm.cog.lit()).is_true()
+	assert_bool(mm.cog.is_lit()).is_true()
 	var dd := mm.cog_menu
 	var over_cog := dd.anchor_local.get_center()
 	assert_int(dd.cursor_at(over_cog)).is_equal(Control.CURSOR_POINTING_HAND)
 	assert_int(dd.cursor_at(Vector2(400, 600))).is_equal(Control.CURSOR_ARROW)
 	dd.close()
 	assert_bool(mm.cog.held).is_false()
-	assert_bool(mm.cog.lit()).is_false()
+	assert_bool(mm.cog.is_lit()).is_false()
 
 
 func test_o30_choosing_a_row_releases_the_cog() -> void:

@@ -46,9 +46,6 @@ const GRAIN := 0.16
 const RIM := Color(0.831, 0.686, 0.416, 0.7)
 ## Gap (px) between the opponent's plate and the docked notice.
 const DOCK_GAP := 10.0
-## Kept for drivers that measured the old docked notice (#38).
-const NOTCH := 6.0
-
 enum Phase { HIDDEN, DELAY, CENTRED, DOCKED, LEAVING }
 
 ## The animated title (its trailing dots run) and the explanation under it.
@@ -58,7 +55,7 @@ var sub: Label
 var anchors: Callable
 ## Asked every frame while shown; false clears the notice (optional).
 var wanted: Callable
-## Plays the appear cue (tests swap it).
+## Test seam. Plays the appear cue.
 var play_cue: Callable = func(): Sfx.play("opponent_responding")
 
 var phase: Phase = Phase.HIDDEN
@@ -99,9 +96,7 @@ func show_text(text: String, subline: String = "") -> void:
 	if text == "":
 		leave()
 		return
-	label.base = base_text(text)
-	label._n = -2
-	label._refresh(3 if not UIStyle.reduce_motion else -1)
+	label.set_line(base_text(text))
 	sub.text = subline
 	sub.visible = subline != ""
 	_layout()

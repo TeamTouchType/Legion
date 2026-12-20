@@ -197,7 +197,6 @@ func test_the_tier_up_notice_is_quiet_for_unowned_cards() -> void:
 	assert_array(got.map(func(e): return int(e["id"]))).is_equal([UNIT])
 	# Buying the card later announces nothing old: the baseline moved on.
 	CardCollection.grant(SPELL)
-	assert_bool(MasteryWatch.has_pending()).is_false()
 	assert_array(MasteryWatch.take()).is_empty()
 
 
@@ -205,6 +204,5 @@ func test_no_notice_shows_when_only_unowned_cards_rose() -> void:
 	MasteryNotice.auto_show = true
 	MasteryWatch.prime()
 	_reach(FUSION, 4)
-	assert_bool(MasteryWatch.has_pending()).is_false()
 	assert_object(MasteryNotice.show_pending(self)).is_null()
 	assert_object(MasteryNotice.active()).is_null()

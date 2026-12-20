@@ -74,9 +74,9 @@ func _init(d: Dictionary = {}, st: Dictionary = {}) -> void:
 	var cards: Array = d.get("cards", [])
 	if not bool(d.get("structure", false)):
 		missing = DeckStore.missing_copies(cards)
-	var show := DeckFacts.showcase(cards, 1)
-	if not show.is_empty():
-		_art_id = int(show[0])
+	var showcase := DeckFacts.showcase(cards, 1)
+	if not showcase.is_empty():
+		_art_id = int(showcase[0])
 		_art = CardArt.texture_for({"id": _art_id})
 	_info = VBoxContainer.new()
 	_info.name = "Info"
@@ -175,10 +175,7 @@ func texts() -> Array:
 func pulse() -> void:
 	if UIStyle.reduce_motion or not is_inside_tree():
 		return
-	if _pulse_tw != null and _pulse_tw.is_valid():
-		_pulse_tw.kill()
-	_pulse_tw = create_tween()
-	_pulse_tw.tween_method(_set_pulse, 1.0, 0.0, PULSE_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_pulse_tw = UIStyle.ease_to(self, _pulse_tw, _set_pulse, 1.0, 0.0, PULSE_TIME, Tween.TRANS_SINE, Tween.EASE_IN)
 
 
 func _set_pulse(v: float) -> void:
@@ -187,15 +184,17 @@ func _set_pulse(v: float) -> void:
 
 
 func _ease_hover(to: float) -> void:
-	if _hover_tw != null and _hover_tw.is_valid():
-		_hover_tw.kill()
 	if UIStyle.reduce_motion or not is_inside_tree():
-		_hover = to
-		queue_redraw()
+		if _hover_tw != null:
+			_hover_tw.kill()
+		_set_hover(to)
 		return
-	_hover_tw = create_tween()
-	_hover_tw.tween_method(func(k: float): _hover = k; queue_redraw(), _hover, to, HOVER_TIME) \
-		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_hover_tw = UIStyle.ease_to(self, _hover_tw, _set_hover, _hover, to, HOVER_TIME, Tween.TRANS_CUBIC, Tween.EASE_OUT)
+
+
+func _set_hover(k: float) -> void:
+	_hover = k
+	queue_redraw()
 
 
 func _apply() -> void:
@@ -234,8 +233,7 @@ func _draw() -> void:
 	var c0 := Color(0.067, 0.055, 0.047, 0.0)
 	var c1 := Color(0.067, 0.055, 0.047, 0.96)
 	var y0 := cover.size.y * 0.28
-	draw_polygon(PackedVector2Array([Vector2(1, y0), Vector2(size.x - 1, y0), Vector2(size.x - 1, cover.end.y), Vector2(1, cover.end.y)]),
-		PackedColorArray([c0, c0, c1, c1]))
+	GiltDraw.wash_down(self, Rect2(1, y0, size.x - 2.0, cover.end.y - y0), c0, c1)
 	if foot_h > 0.0:
 		# The footer (DeckTile): a darker well under a gold hairline fading out to both sides.
 		var fy := size.y - foot_h

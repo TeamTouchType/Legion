@@ -1,6 +1,6 @@
 class_name FxSerpent
 extends FxPart
-## The Divine Serpents' strike (B5, owner feedback 2026-10-20). When a Serpent's On Summon finds two
+## The Divine Serpents' strike. When a Serpent's On Summon finds two
 ## adjacent Serpents, the opponent takes 30 damage and every Serpent is destroyed. The batch carries the
 ## summon, the damage and the destructions together; instead of three plain destructions and a small HP
 ## number, the Serpents rise from their slots, coil together into one spirit serpent (the cards are
@@ -22,9 +22,8 @@ const STRIKE_AT := 1.3
 const IMPACT_AT := 1.48
 ## Seconds into serpent_strike.wav of its strike (the cue starts this long before STRIKE_AT, unscaled).
 const STRIKE_CUE_LEAD := 0.05
-## Seconds between the Serpent cards rising (each one's slot cracks with its own destroy cue). Item 5 (7 Dec
-## audit): at 0.06 s the second crack fell inside Sfx's MIN_INTERVAL_MS same-name limit and was dropped; at
-## 0.1 s both cracks play at normal speed, with a frame of slack (CUE_SLACK_MS).
+## Seconds between the Serpent cards rising (each one's slot cracks with its own destroy cue): long enough
+## that both cracks clear Sfx's MIN_INTERVAL_MS same-name limit at normal speed, with a frame of slack (CUE_SLACK_MS).
 const MERGE_STAGGER := 0.1
 ## Milliseconds of frame jitter allowed for on top of Sfx.MIN_INTERVAL_MS (tween callbacks land on frames).
 const CUE_SLACK_MS := 20
@@ -87,7 +86,7 @@ static func detect(events: Array, name_of: Callable = Callable()) -> Dictionary:
 
 
 ## Holds the struck plate's HP bar at its value before the strike from the moment the batch arrives (the
-## board renders the final HP at once); the impact or a click releases it. FxPlayer.play() calls it.
+## board renders the final HP at once); the impact or a click releases it. FxBatchPlanner calls it.
 func prepare(info: Dictionary) -> void:
 	var pl: PlayerPlate = _fx.screen.plate_of(int(info["opp"]))
 	if is_instance_valid(pl) and not pl.hp_held():
@@ -97,7 +96,7 @@ func prepare(info: Dictionary) -> void:
 ## Plays the strike `info` (from detect()) of `events`. `lethal` is the killing-blow info when this
 ## damage ends the game ({} otherwise): the victory / defeat look then starts after the impact.
 func play(info: Dictionary, events: Array, prev_mv: Dictionary, lethal: Dictionary = {}) -> void:
-	var screen: Control = _fx.screen
+	var screen := _fx.screen
 	var p := int(info["p"])
 	var opp := int(info["opp"])
 	var pl: PlayerPlate = screen.plate_of(opp)
@@ -111,15 +110,15 @@ func play(info: Dictionary, events: Array, prev_mv: Dictionary, lethal: Dictiona
 	for j in info["destroys"]:
 		var de: Dictionary = events[j]
 		var at: Dictionary = de["at"]
-		var key := FxPlayer.transient_key(int(at["p"]), "unit", int(at["slot"]))
+		var key := slot_key(at)
 		var g: CardWidget = _fx.take_transient(key)
 		if g == null:
-			g = _fx.destroy_ghost(de, prev_mv)
+			g = _fx.piles.hold_ghost(de, prev_mv)
 		if g == null:
 			continue
 		g.modulate.a = 1.0
 		ghosts.append(g)
-		slots.append(screen.fx_slot_global_rect(int(at["p"]), "unit", int(at["slot"])).get_center())
+		slots.append(_fx.slot_rect(at).get_center())
 	if reduced:
 		_calm(ghosts, pl, int(info["d"]), lethal)
 		return
@@ -170,32 +169,21 @@ func play(info: Dictionary, events: Array, prev_mv: Dictionary, lethal: Dictiona
 ## coil, shrinking and dissolving into the forming serpent, while its slot cracks (with the destroy cue when
 ## `cue`) and its remains fall to Spent.
 func _rise_and_merge(g: CardWidget, slot_c: Vector2, coil: Vector2, delay: float, p: int, cue: bool = true) -> void:
-	g.pivot_offset = g.size / 2.0
 	g.fx_glow = Color(WATER, 0.0)
-	var mat := ShaderMaterial.new()
-	mat.shader = load(FxCardEffects.DISSOLVE_SHADER)
-	mat.set_shader_parameter("edge_color", WATER.lightened(0.3))
+	var mat := FxGfx.dissolve(WATER.lightened(0.3))
 	g.material = mat
-	var ring := FxRuneRing.new()
-	ring.col = WATER
-	ring.radius = g.size.length() * 0.45
-	ring.position = _fx.fx_pos(slot_c)
-	_fx.add_node(ring)
-	var rt := _fx.new_tween()
-	rt.tween_interval(UIStyle.dur(delay))
-	rt.tween_property(ring, "t", 1.0, UIStyle.dur(0.6))
-	rt.tween_callback(_fx.free_node.bind(ring))
+	_rune_ring(WATER, (g.pivot_offset * 2.0).length() * 0.45, slot_c, 0.6, delay)
 	var lift := slot_c + Vector2(0, -26.0)
 	var start_ang := (slot_c - coil).angle()
 	var dist := slot_c.distance_to(coil)
 	var path := func(k: float) -> void:
 		if not is_instance_valid(g):
 			return
-		var e := FxSummonArt._in(k, 1.5)
+		var e := FxMath.ease_in(k, 1.5)
 		var ang := start_ang + e * TAU * 0.9
 		var pos := coil + Vector2(cos(ang), sin(ang) * 0.55) * dist * (1.0 - e)
 		pos = pos.lerp(lift, (1.0 - k) * (1.0 - k) * 0.6)
-		g.position = _fx.fx_pos(pos - g.size / 2.0)
+		g.position = _fx.fx_pos(pos - g.pivot_offset)
 		var sc := lerpf(1.1, 0.3, e)
 		g.scale = Vector2(sc, sc)
 		g.rotation = e * 3.2
@@ -203,34 +191,15 @@ func _rise_and_merge(g: CardWidget, slot_c: Vector2, coil: Vector2, delay: float
 	var tw := _fx.new_tween()
 	tw.tween_interval(UIStyle.dur(delay))
 	tw.tween_property(g, "fx_glow", Color(WATER, 1.0), UIStyle.dur(0.18))
-	tw.parallel().tween_property(g, "position", _fx.fx_pos(lift - g.size / 2.0), UIStyle.dur(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(g, "position", _fx.fx_pos(lift - g.pivot_offset), UIStyle.dur(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(g, "scale", Vector2(1.1, 1.1), UIStyle.dur(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func():
 		# The slot it left: cracks, embers and the remains dropping to the Spent pile (the destruction).
 		if cue:
 			Sfx.play("destroy", -4.0, 0.06)
-		var cr := FxSigil.new()
-		cr.kind = "crack"
-		cr.col = WATER
-		cr.radius = g.size.length() * 0.5
-		cr.position = _fx.fx_pos(slot_c)
-		_fx.add_node(cr)
-		var ct := _fx.new_tween()
-		ct.tween_property(cr, "t", 1.0, UIStyle.dur(0.5))
-		ct.tween_callback(_fx.free_node.bind(cr))
+		_sigil("crack", WATER, (g.pivot_offset * 2.0).length() * 0.5, slot_c, 0.5)
 		_fx.burst(FxBurst.Kind.EMBER, slot_c, WATER.lightened(0.3), 12, 56.0, 0.6)
-		var pile: Vector2 = _fx.screen.pile_anchor(p, "spent")
-		var mo := FxSigil.new()
-		mo.kind = "mote"
-		mo.col = WATER
-		mo.radius = 9.0
-		mo.position = _fx.fx_pos(slot_c)
-		_fx.add_node(mo)
-		var mt := _fx.new_tween()
-		mt.tween_property(mo, "position", _fx.fx_pos(pile), UIStyle.dur(0.5)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		mt.tween_callback(func():
-			_fx.burst(FxBurst.Kind.SPARK, pile, WATER.lightened(0.3), 8, 30.0, 0.3)
-			_fx.free_node(mo)))
+		_mote_to(slot_c, _anchor(p, "spent"), WATER, 9.0, 0.5, WATER.lightened(0.3)))
 	tw.tween_method(path, 0.0, 1.0, UIStyle.dur(REAR_AT - FORM_AT))
 	tw.tween_callback(func():
 		_fx.burst(FxBurst.Kind.SPARK, coil, WATER.lightened(0.5), 10, 50.0, 0.35)
@@ -246,35 +215,18 @@ func _impact(pl: PlayerPlate, c: Vector2, dmg: int, reach: float, lethal: Dictio
 	if is_instance_valid(pl):
 		pl.pulse()
 		_fx.shake(pl, 12.0)
-		var z0 := pl.z_index
-		pl.z_index = FxPlayer.STRUCK_PLATE_Z   # the struck plate reads above its own blast (UI review F12)
-		_fx.add_cleanup_on(pl, func(p: Control) -> void: p.z_index = z0)
-		var zt := _fx.new_tween()
-		zt.tween_interval(UIStyle.dur(1.2))
-		var pl_ref: WeakRef = weakref(pl)   # the plate can be freed before the tween ends
-		zt.tween_callback(func() -> void:
-			var p: Control = pl_ref.get_ref()
-			if p != null:
-				p.z_index = z0)
-	var b := FxBlast.new()
-	b.look = FxBlast.Look.BLAST
-	b.col = WATER
-	b.radius = reach * 1.6
-	b.position = _fx.fx_pos(c)
-	_fx.add_node(b)
-	var tb := _fx.new_tween()
-	tb.tween_property(b, "t", 1.0, UIStyle.dur(1.25))
-	tb.tween_callback(_fx.free_node.bind(b))
+		_fx.raise_plate(pl, 1.2)
+	_blast(FxBlast.Look.BLAST, c, WATER, reach * 1.6, 1.25)
 	_fx.burst(FxBurst.Kind.SPARK, c, WATER.lightened(0.5), 34, reach * 2.6, 0.8)
 	_fx.burst(FxBurst.Kind.EMBER, c, Color(0.85, 0.97, 1.0), 30, reach * 2.0, 1.1)
 	_fx.screen_flash(Color(0.88, 0.97, 1.0), 0.58, 0.02, 0.1, c)
 	_fx.distort(c, reach * 3.6, 0.7, 26.0, 0.0, Color(WATER, 0.12))
 	_fx.camera_shake(20.0, 0.8)
-	_fx.damage_number(c, dmg, WATER, 120)
+	_fx.strike.big_number(c, dmg, WATER, 120)
 	if not lethal.is_empty():
 		var tl := _fx.new_tween()
 		tl.tween_interval(UIStyle.dur(0.9))
-		tl.tween_callback(func(): _fx.start_game_end(int(lethal["winner"])))
+		tl.tween_callback(func(): _fx.game_end.start(int(lethal["winner"])))
 
 
 ## Reduced motion: the Serpent ghosts glow and fade where they stand, then the plate takes the damage.
@@ -291,9 +243,9 @@ func _calm(ghosts: Array, pl: PlayerPlate, dmg: int, lethal: Dictionary) -> void
 	tw.tween_callback(func():
 		Sfx.play("damage", 0.0, 0.0)
 		_release_hp(pl, false, not lethal.is_empty())
-		_fx.damage_number(pl.get_global_rect().get_center(), dmg, WATER, 96)
+		_fx.strike.big_number(pl.get_global_rect().get_center(), dmg, WATER, 96)
 		if not lethal.is_empty():
-			_fx.start_game_end(int(lethal["winner"])))
+			_fx.game_end.start(int(lethal["winner"])))
 
 
 ## Holds the plate's HP vial at the value before the strike (the board already shows the result); a

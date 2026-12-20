@@ -29,11 +29,6 @@ func _init(p_mode: String = "menu", p_image: Texture2D = null) -> void:
 	_apply()
 
 
-func set_image(t: Texture2D) -> void:
-	image = t
-	_apply()
-
-
 func _apply() -> void:
 	var m := _mat
 	match mode:

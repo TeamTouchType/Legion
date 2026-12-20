@@ -64,7 +64,7 @@ func test_pile_list_hides_the_details_cue() -> void:
 	# The cue belongs to the card details: an open pile or draft list (the empty "Your draft (0)" list
 	# showed it) never carries it, whatever the hidden details scroll would say.
 	var cue: ScrollCue = gs.details.scroll_cue
-	gs.details.show_pile("spent")
+	gs.piles.open("spent")
 	await await_idle_frame()
 	assert_bool(cue.shown).is_false()
 

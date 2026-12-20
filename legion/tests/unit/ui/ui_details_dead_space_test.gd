@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## H1 WP-7 duel side (design/design-review-2026-10-20.md #42, #43, #45): the Card Details empty state,
-## the art crop and the stat tiles.
+## and the art crop.
 
 
 func _unit_view() -> Dictionary:
@@ -51,15 +51,13 @@ func test_art_crop_region_of_a_unit_is_centred_thirty_percent_down() -> void:
 
 
 func test_the_gilt_strip_top_aligns_units_only() -> void:
-	for gilt in [true, false]:
-		var p: CardDetailsPanel = auto_free(CardDetailsPanel.new())
-		p.gilt = gilt
-		p.art_crop = true
-		p.show_card(_unit_view())
-		assert_bool(_crop_of(p).top_aligned).override_failure_message("unit, gilt %s" % gilt).is_true()
-		p.show_card({"uid": 4, "id": 230, "name": "Contracted Sweeper", "category": "spell", "cost_kind": "ap", "cost": 1,
-			"printed_cost": 1, "zone": "hand", "face_up": true, "statuses": {}, "text": "", "support": "full"})
-		assert_bool(_crop_of(p).top_aligned).override_failure_message("spell, gilt %s" % gilt).is_false()
+	var p: CardDetailsPanel = auto_free(CardDetailsPanel.new())
+	p.art_crop = true
+	p.show_card(_unit_view())
+	assert_bool(_crop_of(p).top_aligned).is_true()
+	p.show_card({"uid": 4, "id": 230, "name": "Contracted Sweeper", "category": "spell", "cost_kind": "ap", "cost": 1,
+		"printed_cost": 1, "zone": "hand", "face_up": true, "statuses": {}, "text": "", "support": "full"})
+	assert_bool(_crop_of(p).top_aligned).is_false()
 
 
 func _crop_of(p: CardDetailsPanel) -> CardDetailsPanel.ArtCrop:
@@ -73,26 +71,3 @@ func test_art_crop_height_follows_the_scroll() -> void:
 	assert_float(GameDetails.art_crop_height(1000.0)).is_equal(GameDetails.ART_MAX_H)
 	assert_float(GameDetails.art_crop_height(100.0)).is_equal(GameDetails.ART_MIN_H)
 	assert_float(GameDetails.art_crop_height(300.0)).is_equal(90.0)
-
-
-func test_stat_tiles_edge_echoes_the_card_badges() -> void:
-	# #45: ATK red, DEF blue, at 40%, and the base value stays readable under the number.
-	var p: CardDetailsPanel = auto_free(CardDetailsPanel.new())
-	p.show_card(_unit_view())
-	var tiles := []
-	_find_tiles(p, tiles)
-	assert_int(tiles.size()).is_equal(2)
-	var atk := (tiles[0] as PanelContainer).get_theme_stylebox("panel") as DepthBox
-	var def := (tiles[1] as PanelContainer).get_theme_stylebox("panel") as DepthBox
-	assert_float(atk.base.border_color.r).is_greater(atk.base.border_color.b)
-	assert_float(def.base.border_color.b).is_greater(def.base.border_color.r)
-	assert_float(atk.base.border_color.a).is_equal_approx(CardDetailsPanel.STAT_EDGE_A, 0.001)
-	assert_int(p.count_text("Base: 8")).is_equal(2)
-
-
-func _find_tiles(n: Node, out: Array) -> void:
-	for ch in n.get_children():
-		if ch is PanelContainer and (ch as PanelContainer).get_theme_stylebox("panel") is DepthBox and (ch as PanelContainer).size_flags_horizontal == Control.SIZE_EXPAND_FILL:
-			out.append(ch)
-		else:
-			_find_tiles(ch, out)

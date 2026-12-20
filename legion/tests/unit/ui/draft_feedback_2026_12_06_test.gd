@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 ## Your Deck's groups and no tags (P17, P19), the wait's card fit (P18) and the series page's cog (P16).
 ## Story: design/ui-feedback-2026-12-06.md P3-P6, P16-P19.
 
-const View := preload("res://src/ui/game/deck_select_view.gd")
+const View := preload("res://src/ui/game/draft_view.gd")
 ## A Fusion (Razeon Storm) and a spell (Fog of War) from data/cards.json; UNIT (a main-deck unit, the Water
 ## Mage basic unit) is set in before().
 const FUSION := 56
@@ -114,11 +114,11 @@ func test_p5_draft_counts_hold_picks_basic_copies_and_bonus() -> void:
 # ---------------------------------------------------------------- P3 / P4: the left list
 
 func test_p3_rows_say_how_many_remain_and_a_done_row_has_its_tick() -> void:
-	var v: DeckSelectView = View.new(null)
-	var ft: DeckSelectView.CategoryList = auto_free(v.category_tabs(_dr(false)))
+	var v: DraftView = View.new(null)
+	var ft: DraftView.CategoryList = auto_free(v.category_tabs(_dr(false)))
 	add_child(ft)
-	var unit := ft.tab("unit") as DeckSelectView.CategoryRow
-	var extra := ft.tab("extra") as DeckSelectView.CategoryRow
+	var unit := ft.tab("unit") as DraftView.CategoryRow
+	var extra := ft.tab("extra") as DraftView.CategoryRow
 	assert_str(unit.remaining_label.text).is_equal("2 remaining")
 	assert_object(unit.find_child("DoneTick", true, false)).is_null()
 	assert_bool(extra.remaining_label.visible).is_false()
@@ -129,27 +129,27 @@ func test_p3_rows_say_how_many_remain_and_a_done_row_has_its_tick() -> void:
 
 
 func test_p3_the_label_stays_clear_of_the_title() -> void:
-	var v: DeckSelectView = View.new(null)
-	var ft: DeckSelectView.CategoryList = auto_free(v.category_tabs(_dr(false)))
+	var v: DraftView = View.new(null)
+	var ft: DraftView.CategoryList = auto_free(v.category_tabs(_dr(false)))
 	ft.size = Vector2(330, 800)
 	add_child(ft)
 	await await_idle_frame()
-	var row := ft.tab("unit") as DeckSelectView.CategoryRow
+	var row := ft.tab("unit") as DraftView.CategoryRow
 	var title := row.get_node("Title") as Label
 	assert_float(title.position.x + title.size.x).is_less_equal(row.remaining_label.position.x)
 	assert_float(row.remaining_label.position.x + row.remaining_label.size.x).is_less_equal(row.size.x)
 
 
 func test_p4_drafted_gems_spread_across_the_wallet() -> void:
-	var l: DeckSelectView.CategoryList = auto_free(DeckSelectView.CategoryList.new())
+	var l: DraftView.CategoryList = auto_free(DraftView.CategoryList.new())
 	l.size = Vector2(330, 800)
 	l.set_progress(3, 12)
 	add_child(l)
 	await await_idle_frame()
-	var p := l.find_child("DraftPips", true, false) as DeckSelectView.SpreadPips
+	var p := l.find_child("DraftPips", true, false) as DraftView.SpreadPips
 	assert_object(p).is_not_null()
 	var wallet := l.find_child("Wallet", true, false) as Control
-	var body := (wallet as DeckSelectView.Wallet).body
+	var body := (wallet as DraftView.Wallet).body
 	assert_float(p.size.x).is_equal_approx(body.size.x, 0.5)
 	# First gem at the left edge, the last at the right edge.
 	assert_float(p.step() * 11.0 + p.pip_px).is_equal_approx(p.size.x, 0.5)
@@ -168,7 +168,7 @@ func test_p6_a_player_row_can_leave_its_score_out() -> void:
 # ---------------------------------------------------------------- P17 / P19 / P10: Your Deck
 
 func test_p19_your_deck_has_no_category_tags() -> void:
-	var v: DeckSelectView = View.new(null)
+	var v: DraftView = View.new(null)
 	var pane: Control = auto_free(v.confirm_pane(_dr(true)))
 	add_child(pane)
 	assert_object(pane.find_child("DraftedCounts", true, false)).is_null()
@@ -177,7 +177,7 @@ func test_p19_your_deck_has_no_category_tags() -> void:
 
 
 func test_p10_centre_view_opens_basic_and_bonus_only_once_complete() -> void:
-	var v: DeckSelectView = View.new(null)
+	var v: DraftView = View.new(null)
 	assert_str(v.centre_view(_dr(false))).is_equal("offer")
 	assert_str(v.centre_view(_dr(true))).is_equal("deck")   # no bonus offer by itself
 	v._draft_view = "bonus"
@@ -198,24 +198,24 @@ func test_p18_cards_fit_the_area_as_large_as_possible() -> void:
 	# where the 2:3 cards now scroll at the readable width).
 	var area := Vector2(1100, 1485)
 	# Act
-	var sz := GameSeriesOverlay.fit_card_size([11, 3], area, GiltCardFace.ASPECT, 240.0, 74.0)
+	var sz := DraftView.fit_card_size([11, 3], area, GiltCardFace.ASPECT, 240.0, 74.0)
 	# Assert: between the readable least (G8, 7 Dec 2026) and the largest card
 	assert_float(sz.x).is_less_equal(240.0)
 	assert_float(sz.x).is_greater_equal(CardBrowser.READABLE_W)
 	# It fits: rows of each group at that width stay within the height.
-	var per_row := int(floorf((area.x + GameSeriesOverlay.FLOW_H_GAP) / (sz.x + GameSeriesOverlay.FLOW_H_GAP)))
+	var per_row := int(floorf((area.x + DeckView.FLOW_H_GAP) / (sz.x + DeckView.FLOW_H_GAP)))
 	var rows := ceili(11.0 / per_row) + ceili(3.0 / per_row)
-	var h := rows * (sz.x / GiltCardFace.ASPECT + GameSeriesOverlay.COPIES_GAP + GameSeriesOverlay.COPIES_H) \
-		+ (rows - 2) * GameSeriesOverlay.FLOW_V_GAP + 74.0
+	var h := rows * (sz.x / GiltCardFace.ASPECT + DeckView.COPIES_GAP + DeckView.COPIES_H) \
+		+ (rows - 2) * DeckView.FLOW_V_GAP + 74.0
 	assert_float(h).is_less_equal(area.y)
 	# A small deck gets the largest card.
-	assert_float(GameSeriesOverlay.fit_card_size([3], area, GiltCardFace.ASPECT, 240.0).x).is_equal(240.0)
+	assert_float(DraftView.fit_card_size([3], area, GiltCardFace.ASPECT, 240.0).x).is_equal(240.0)
 
 
 func test_g8_a_deck_that_does_not_fit_keeps_readable_cards() -> void:
 	# G8 (owner, 7 Dec 2026): never under the Add a card reward's card width; the list scrolls instead.
-	assert_float(GameSeriesOverlay.fit_card_size([400], Vector2(300, 200), GiltCardFace.ASPECT, 200.0).x).is_equal(CardBrowser.READABLE_W)
-	assert_float(GameSeriesOverlay.fit_card_size([30], Vector2(744, 500), GiltCardFace.ASPECT, 120.0, 0.0, false).x).is_equal(CardBrowser.READABLE_W)
+	assert_float(DraftView.fit_card_size([400], Vector2(300, 200), GiltCardFace.ASPECT, 200.0).x).is_equal(CardBrowser.READABLE_W)
+	assert_float(DraftView.fit_card_size([30], Vector2(744, 500), GiltCardFace.ASPECT, 120.0, 0.0, false).x).is_equal(CardBrowser.READABLE_W)
 
 
 func test_p18_wait_group_sizes_split_main_and_extra() -> void:

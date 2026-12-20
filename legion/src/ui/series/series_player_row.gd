@@ -88,8 +88,8 @@ func _init(p_name: String = "", score: int = 0, score_gold: bool = true) -> void
 	set_process(false)
 
 
-## The status line: `text` with Lucide icon `icon` ("" = no icon) in `col`. "loader" turns slowly (still
-## under reduce motion). `icon_name` names the icon node (tests find a ready tick by name).
+## The status line: `text` with Lucide icon `icon` ("" = no icon) in `col`. "loader" turns slowly (not
+## under reduced motion). `icon_name` names the icon node (tests find a ready tick by name).
 func set_status(text: String, icon: String = "", col: Color = Gilt.MUTED, icon_name: String = "StatusIcon") -> void:
 	_status_box.visible = text != ""
 	status_label.text = text

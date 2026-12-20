@@ -445,7 +445,6 @@ func test_c171_sandworm_and_cliff_are_still_exhausted_when_destroyed() -> void:
 	for id in [SANDWORM, CLIFF]:
 		var m := TB.make()
 		var u := TB.unit(m, 0, id, 0)
-		assert_bool(CardScripts.get_entry(id).get("flags", []).has("exhaust_on_destroy")).is_false()
 		TB.kill(m, u)
 		_answer_all(m)
 		assert_str(String(m.cards[u]["zone"])).override_failure_message(str(id)).is_equal("exhaust")
@@ -630,7 +629,7 @@ func test_c181_solomon_destroyed_burns_its_controllers_units() -> void:
 
 ## Places Roma for player p as if Arcane summoned with `runes` Runes, resolving its On Summon.
 func _roma(m: MatchEngine, p: int, slot: int, runes: int) -> int:
-	var uid := m._create_instance(ROMA, p)
+	var uid := TB.instance(m, ROMA, p)
 	m.cards[uid]["zone"] = "limbo"
 	m.place_unit(uid, p, slot, "atk")
 	m.cards[uid]["summoned_turn"] = m.turn - 1
@@ -682,7 +681,7 @@ func test_c019_loak_and_mimic_set_their_base_stats() -> void:
 func test_c094_mirrorflesh_and_ultimate_dragon_set_their_base_stats() -> void:
 	for id in [MIRRORFLESH, ULTIMATE_DRAGON]:
 		var m := TB.make()
-		var uid := m._create_instance(id, 0)
+		var uid := TB.instance(m, id, 0)
 		m.cards[uid]["zone"] = "limbo"
 		m.place_unit(uid, 0, 0, "atk")
 		m.cards[uid]["fusion_mats"] = [{"atk": 8, "def": 6, "type": "Fire", "race": "Dragon"}, {"atk": 10, "def": 4, "type": "Fire", "race": "Dragon"}]

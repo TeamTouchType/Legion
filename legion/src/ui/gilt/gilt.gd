@@ -4,9 +4,9 @@ extends RefCounted
 ## the designs in ~/Pictures/legion/screens (giltlib.js) and small factories every screen builds with.
 ## Thin gold lines, dark textured panels, Cinzel headings, Cormorant Garamond italic labels, EB Garamond body.
 ##
-## Pieces live beside this file: GiltRule, GiltDiamond, GiltPanel, GiltModal, GiltButton, GiltSelect,
-## GiltCheck, GiltSlider, GiltTag, GiltIconChip, GiltPips, GiltSearch, GiltTopBar, GiltSideNav, GiltBackdrop,
-## GiltStatBox, GiltRulesBlock, GiltMedallion.
+## Pieces live beside this file: GiltRule, GiltDiamond, GiltPanel, GiltModal, GiltDropdown, GiltPress (the base of every
+## button), GiltButton, GiltIconButton, GiltRoundButton, GiltTab, GiltSelect, GiltCheck, GiltSlider, GiltTag, GiltPips,
+## GiltField, GiltSearch, GiltTopBar, GiltBackdrop, GiltRulesBlock; drawing helpers are in GiltDraw.
 
 # ---- colours (giltlib G) ----
 const GOLD := Color("d4af6a")
@@ -19,7 +19,6 @@ const MUTED := Color("a89a82")
 const DIM := Color("6e6353")
 const BG := Color("0d0b0a")
 const PANEL := Color("110e0c")
-const CRIMSON := Color("7a1e22")
 const LINE := Color(0.788, 0.631, 0.369, 0.4)        # #C9A15E66
 const LINE_SOFT := Color(0.788, 0.631, 0.369, 0.2)   # #C9A15E33
 const LINE_FAINT := Color(0.788, 0.631, 0.369, 0.15) # #C9A15E26 (inner trim)
@@ -31,6 +30,8 @@ const DIM_SCRIM := Color(0.027, 0.024, 0.02, 0.78)     # #070605c7
 ## Gold gradient stops (diamonds, gems, logo): light top to dark bottom.
 const GOLD_GRAD := [Color("f6e2a8"), Color("c99a4e"), Color("8a6230")]
 const LOGO_GRAD := [Color("fbebc0"), Color("d9b26a"), Color("9c7136")]
+## The fill of an empty pip.
+const PIP_DARK := Color("2a221a")
 const GOOD := Color("7bd08f")
 const BAD := Color("e8564a")
 ## Pale blue glow of a card with an available effect or summon (owner, 5 Dec: not yellow).
@@ -127,7 +128,7 @@ static func body_font(weight: int = 400) -> FontVariation:
 ## Uppercase Cinzel heading with the soft drop shadow of the design (#000000d9, 0 2px 2px).
 static func heading(text: String, size: int = 22, color: Color = IVORY, track: float = 2.0, shadow: bool = true,
 		weight: int = 600) -> Label:
-	var l := _label(text, size, color, heading_font(track, weight))
+	var l := label(text, size, color, heading_font(track, weight))
 	if shadow:
 		text_shadow(l)
 	return l
@@ -135,18 +136,19 @@ static func heading(text: String, size: int = 22, color: Color = IVORY, track: f
 
 ## Small italic eyebrow / caption in Cormorant Garamond (the design's `label`).
 static func eyebrow(text: String, size: int = 13, color: Color = GOLD, track: float = 4.0) -> Label:
-	return _label(text, size, color, label_font(track))
+	return label(text, size, color, label_font(track))
 
 
 ## Body text in EB Garamond; `wrap` word-wraps.
-static func body(text: String, size: int = 15, color: Color = PARCH, wrap: bool = false) -> Label:
-	var l := _label(text, size, color, body_font())
-	if wrap:
+static func body(text: String, size: int = 15, color: Color = PARCH, wrap_text: bool = false) -> Label:
+	var l := label(text, size, color, body_font())
+	if wrap_text:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 
 
-static func _label(text: String, size: int, color: Color, f: Font) -> Label:
+## A label in any face of the kit (`font`); click-through, like every label here.
+static func label(text: String, size: int, color: Color, f: Font) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_override("font", f)
@@ -244,6 +246,23 @@ static func leather() -> Texture2D:
 	if not _icons.has("leather"):
 		_icons["leather"] = load(LEATHER) if ResourceLoader.exists(LEATHER) else null
 	return _icons["leather"]
+
+
+## The gold gradient's colour at `t` (0 light top .. 1 dark bottom).
+static func gold_at(t: float) -> Color:
+	if t < 0.55:
+		return GOLD_GRAD[0].lerp(GOLD_GRAD[1], t / 0.55)
+	return GOLD_GRAD[1].lerp(GOLD_GRAD[2], (t - 0.55) / 0.45)
+
+
+## `text` cut with an ellipsis to fit `width` px at size `px` in `f`.
+static func fit_text(f: Font, text: String, px: int, width: float) -> String:
+	if f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= width:
+		return text
+	var t := text
+	while t.length() > 1 and f.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+		t = t.substr(0, t.length() - 1)
+	return t.strip_edges() + "…"
 
 
 static func category_color(cat: String) -> Color:

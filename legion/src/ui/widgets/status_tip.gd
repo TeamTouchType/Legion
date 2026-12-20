@@ -19,11 +19,8 @@ const LAYER := 120
 ## Gap (px) between the icon and the tip.
 const GAP := 6.0
 const FONT_SIZE := 15
-const DETAIL_FONT_SIZE := 14
 ## Size of a card's effect text (show_effect_for): the rules' size in the details pane.
 const EFFECT_FONT_SIZE := 15
-## Width the effect section wraps at.
-const DETAIL_W := 320.0
 ## L8: size (px) of the badge in the tip's header.
 const BADGE_PX := 24.0
 ## F5 tooltip (design review 1.4.3 / #104): parchment-dark body with a light leather grain, a 4 px
@@ -52,30 +49,30 @@ var _motion: Tween
 ## Shows `text` next to `anchor` (a screen-space rect, normally the icon: a rect in the owner's local
 ## space times owner.get_global_transform_with_canvas()) for `owner`; `detail` (the effect) goes
 ## in its own section below, when given. An empty `text` shows only the effect.
-static func show_for(owner: Control, text: String, anchor: Rect2, detail: String = "", key: String = "") -> void:
-	if owner == null or not owner.is_inside_tree():
+static func show_for(for_owner: Control, text: String, anchor: Rect2, detail: String = "", key: String = "") -> void:
+	if for_owner == null or not for_owner.is_inside_tree():
 		return
 	if _tip == null or not is_instance_valid(_tip) or not _tip.is_inside_tree():
 		_tip = StatusTip.new()
-		owner.get_tree().root.add_child(_tip)
-	_tip._show(owner, text, anchor, detail, key)
+		for_owner.get_tree().root.add_child(_tip)
+	_tip._show(for_owner, text, anchor, detail, key)
 
 
 ## Owner, 14 Dec 2026 (#25): shows a card's effect text `text` (the card's wording, verbatim) as the tip's only
 ## section next to `anchor` for `owner`, its keywords in bold and colour as on the card (CardKeywords.bbcode) in the
 ## card text's face: the details pane's change sources ("Krakeshin ×2 +12/+0") show the effect behind the change.
-static func show_effect_for(owner: Control, anchor: Rect2, text: String) -> void:
-	if owner == null or not owner.is_inside_tree() or text == "":
+static func show_effect_for(for_owner: Control, anchor: Rect2, text: String) -> void:
+	if for_owner == null or not for_owner.is_inside_tree() or text == "":
 		return
 	if _tip == null or not is_instance_valid(_tip) or not _tip.is_inside_tree():
 		_tip = StatusTip.new()
-		owner.get_tree().root.add_child(_tip)
-	_tip._show(owner, "", anchor, text, "", true)
+		for_owner.get_tree().root.add_child(_tip)
+	_tip._show(for_owner, "", anchor, text, "", true)
 
 
 ## Hides the tip if `owner` is showing it.
-static func hide_for(owner: Object) -> void:
-	if _tip != null and is_instance_valid(_tip) and owner != null and _tip._owner_id == owner.get_instance_id():
+static func hide_for(for_owner: Object) -> void:
+	if _tip != null and is_instance_valid(_tip) and for_owner != null and _tip._owner_id == for_owner.get_instance_id():
 		_tip._panel.visible = false
 		_tip._owner_id = 0
 
@@ -201,9 +198,9 @@ class Notch extends Control:
 		draw_polyline(PackedVector2Array([pts[0], pts[2], pts[1]]), Color(UIStyle.GOLD, 0.6), 1.0, true)
 
 
-func _show(owner: Control, text: String, anchor: Rect2, detail: String, key: String = "", rich: bool = false) -> void:
+func _show(for_owner: Control, text: String, anchor: Rect2, detail: String, key: String = "", rich: bool = false) -> void:
 	var was_hidden := not _panel.visible
-	_owner_id = owner.get_instance_id()
+	_owner_id = for_owner.get_instance_id()
 	var known := key != "" and CardStatusIcons.ACCENT.has(key)
 	if known and text == "":
 		text = CardDB.status_name(key)       # a status word in text: the header names it next to its badge
@@ -235,7 +232,7 @@ func _show(owner: Control, text: String, anchor: Rect2, detail: String, key: Str
 	var sz := _panel.get_combined_minimum_size()
 	_panel.size = sz
 	var a := anchor
-	var vp := owner.get_viewport_rect().size
+	var vp := for_owner.get_viewport_rect().size
 	var gap := GAP + NOTCH
 	var pos := Vector2(a.get_center().x - sz.x / 2.0, a.position.y - sz.y - gap)
 	var above := pos.y >= 4.0

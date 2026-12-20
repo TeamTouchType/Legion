@@ -2,7 +2,7 @@ class_name CardStatBox
 extends Control
 ## The ATK / DEF box of the collection panels and the card details (card-list.png, card-details.png): a
 ## dark well with a faint gold line; the italic label ("ATK") over a dim note ("Base 36", "Base 0 · +6 when
-## Protected") on the left and the value in Cinzel on the right. Like GiltStatBox, but the value may be "?"
+## Protected") on the left and the value in Cinzel on the right. The value may be "?"
 ## (a stat that varies) and the note carries the card's conditional notes. A value above its base reads in
 ## green, below in red (the game's buffed / debuffed colours). `big` is the card details size.
 ## Owner G7 (7 Dec 2026): with `show_base` off the box shows no base line (the label alone, centred against

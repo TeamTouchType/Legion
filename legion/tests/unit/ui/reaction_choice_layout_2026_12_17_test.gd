@@ -109,18 +109,18 @@ func _show(p: int) -> void:
 
 
 func _tiles() -> Array:
-	return gs.prompt.trap_tiles.get_children().filter(func(t): return not (t as Node).is_queued_for_deletion())
+	return gs.prompt.strip.trap_tiles.get_children().filter(func(t): return not (t as Node).is_queued_for_deletion())
 
 
 func _buttons() -> Array:
 	return gs.prompt.ctx_banner.find_children("*", "Button", true, false).filter(
-		func(b): return (b as Control).is_visible_in_tree() and not (b is PromptPlate.CancelButton) and not (b is GamePromptBanner.AnswerTile))
+		func(b): return (b as Control).is_visible_in_tree() and not (b is PromptPlate.CancelButton) and not (b is AnswerTile))
 
 
 func _assert_in_left_column() -> void:
 	var pb := gs.prompt
 	assert_bool(pb.ctx_banner.visible).is_true()
-	assert_bool(pb._in_top_strip).is_false()
+	assert_bool(pb.layout == GamePromptBanner.Layout.TOP_STRIP).is_false()
 	assert_float(pb.ctx_banner.position.x).is_equal_approx(FieldGeo.PLATE_X, 1.0)
 	var col_bottom := (gs.board.plates[1] as Control).position.y - GamePromptBanner.BANNER_GAP
 	assert_float(pb.ctx_banner.position.y + pb.ctx_banner.size.y).override_failure_message(
@@ -210,20 +210,20 @@ func test_faerie_flight_and_travelwarden_show_the_moved_unit_then_a_tile_each() 
 	await _show(r[0])
 	var pb := gs.prompt
 	# Assert: the moved unit as the trigger row, the chevron, a tile per triggered effect with its own text
-	var trig := pb.mention_row.get_children()
+	var trig := pb.strip.mention_row.get_children()
 	assert_int(trig.size()).override_failure_message("no trigger row").is_equal(1)
 	assert_str(String(trig[0].get_meta("role", ""))).is_equal("moved")
 	assert_int(int((trig[0].find_children("*", "CardWidget", true, false)[0] as CardWidget).view["uid"])).is_equal(r[1])
-	assert_bool(pb.trap_chevron.is_visible_in_tree()).is_true()
+	assert_bool(pb.strip.trap_chevron.is_visible_in_tree()).is_true()
 	var tiles := _tiles()
 	assert_int(tiles.size()).is_equal(2)
-	var uids := tiles.map(func(t): return int((t as GamePromptBanner.AnswerTile).card.view["uid"]))
+	var uids := tiles.map(func(t): return int((t as AnswerTile).card.view["uid"]))
 	uids.sort()
 	var want := [r[2], r[3]]
 	want.sort()
 	assert_array(uids).is_equal(want)
 	for t in tiles:
-		var tile := t as GamePromptBanner.AnswerTile
+		var tile := t as AnswerTile
 		var id := int(tile.card.view["id"])
 		assert_str(tile.effect_label.text).is_equal(String(CardDB.get_def(id)["ongoing"]))
 	# No order buttons are left; nothing is Enter's main answer
@@ -235,7 +235,7 @@ func test_faerie_flight_and_travelwarden_show_the_moved_unit_then_a_tile_each() 
 func test_pressing_a_tile_resolves_that_effect_first() -> void:
 	var r := _order_window()
 	await _show(r[0])
-	var tile: GamePromptBanner.AnswerTile = _tiles().filter(func(t): return int(t.card.view["uid"]) == r[3])[0]
+	var tile: AnswerTile = _tiles().filter(func(t): return int(t.card.view["uid"]) == r[3])[0]
 	# Act: Travelwarden first
 	tile.pressed.emit()
 	await await_idle_frame()
@@ -265,7 +265,7 @@ func test_five_triggered_effects_still_fit_the_left_column() -> void:
 	assert_int(tiles.size()).is_equal(5)
 	_assert_in_left_column()
 	for t in tiles:
-		var tile := t as GamePromptBanner.AnswerTile
+		var tile := t as AnswerTile
 		var tr := tile.get_global_rect().grow(0.5)
 		assert_bool(tile.name_label.is_visible_in_tree() and tr.encloses(tile.name_label.get_global_rect())).is_true()
 		assert_bool(tile.effect_label.is_visible_in_tree()).override_failure_message("no effect line").is_true()
@@ -289,12 +289,12 @@ func test_mans_best_friend_guard_is_a_tile_that_says_yes_and_a_no_below() -> voi
 	await _show(p)
 	var pb := gs.prompt
 	# Assert: the Warrior as the trigger row, Man's Best Friend's tile with its guard text, No below
-	var trig := pb.mention_row.get_children()
+	var trig := pb.strip.mention_row.get_children()
 	assert_int(trig.size()).is_equal(1)
 	assert_int(int((trig[0].find_children("*", "CardWidget", true, false)[0] as CardWidget).view["uid"])).is_equal(war)
 	var tiles := _tiles()
 	assert_int(tiles.size()).is_equal(1)
-	var tile := tiles[0] as GamePromptBanner.AnswerTile
+	var tile := tiles[0] as AnswerTile
 	assert_int(int(tile.card.view["uid"])).is_equal(dog)
 	assert_str(tile.effect_label.text).is_equal(String(CardDB.get_def(MBF)["ongoing"]))
 	assert_array(_buttons().map(func(b): return (b as Button).text)).is_equal(["No"])
@@ -336,10 +336,10 @@ func test_an_optional_pick_from_a_trigger_shows_its_card_as_a_passive_tile_and_s
 	await _show(p)
 	var pb := gs.prompt
 	# Assert: no trigger row (it reacts to its own Summon), its tile to read, Skip below; the pick is on the board
-	assert_int(pb.mention_row.get_children().size()).is_equal(0)
+	assert_int(pb.strip.mention_row.get_children().size()).is_equal(0)
 	var tiles := _tiles()
 	assert_int(tiles.size()).is_equal(1)
-	var tile := tiles[0] as GamePromptBanner.AnswerTile
+	var tile := tiles[0] as AnswerTile
 	assert_int(int(tile.card.view["uid"])).is_equal(dog)
 	assert_bool(tile.passive).is_true()
 	assert_bool(tile.has_meta("option")).is_false()
@@ -359,7 +359,7 @@ func test_a_confirm_that_is_not_a_reaction_keeps_its_yes_and_no_buttons() -> voi
 	m.run()
 	await _show(p)
 	assert_int(_tiles().size()).is_equal(0)
-	assert_bool(gs.prompt.trap_box.visible).is_false()
+	assert_bool(gs.prompt.strip.trap_box.visible).is_false()
 	assert_array(_buttons().map(func(b): return (b as Button).text)).is_equal(["Yes", "No"])
 
 
@@ -373,5 +373,5 @@ func test_a_target_pick_of_a_spell_keeps_its_layout() -> void:
 	assert_str(TB.pend_kind(m)).is_equal("select")
 	await _show(p)
 	assert_int(_tiles().size()).is_equal(0)
-	assert_bool(gs.prompt.mention_box.visible).is_false()
+	assert_bool(gs.prompt.strip.mention_box.visible).is_false()
 	assert_int(gs.selection.option_for_uid(u)).is_not_equal(-1)

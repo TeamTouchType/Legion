@@ -2,11 +2,13 @@ extends GdUnitTestSuite
 ## L14 (owner, 5 Nov): "if you go first at the start of a game that is not the first game, you do not
 ## get the draw cards animation". Root cause: the first view of every new game skips its effects
 ## (GameScreen._collect_fx: the game number changed), so the opening draw is never animated by the
-## effects player. Game 1 hid that because its coin flip then deals the hands in (_deal_after_coin);
+## effects player. Game 1 hid that because its coin flip then deals the hands in (GameOpening);
 ## games 2+ have no coin, so the player going first saw their opening hand simply appear (the player
 ## going second draws on their own first turn, an ordinary animated draw). Now every game opens the
 ## same way: the hands are dealt in from the draw pile once the series modal has gone.
 ## Story: design/owner-feedback-2026-11-05.md L14.
+
+const FastWait := preload("res://tests/helpers/fast_wait.gd")
 
 const DIR := "user://test_saves_l14"
 
@@ -69,7 +71,6 @@ func test_l14_going_first_in_game_two_deals_the_opening_hand() -> void:
 	assert_bool(cards.is_empty()).is_false()
 	# Assert: the hand waits hidden for the deal, then each card flies in from the draw pile.
 	assert_float(gs.hand.layer.modulate.a).is_equal(0.0)
-	var draws_before := Sfx.debug_played.count("card_draw")
 	var dealt := false
 	# Real time, not a frame count: the deal now follows the opening shuffle (M batch, SHUFFLE_LEAD),
 	# and headless frames run far faster than 60 fps.
@@ -80,11 +81,29 @@ func test_l14_going_first_in_game_two_deals_the_opening_hand() -> void:
 			dealt = true
 			break
 	assert_bool(dealt).override_failure_message("the opening hand was not dealt in").is_true()
-	# The cards leave the deck GameHandView.DRAW_STEP apart (owner, 10 Nov), so wait out the last one.
 	await get_tree().create_timer(GameHandView.DRAW_STEP * cards.size() + 0.6).timeout
 	assert_bool(cards.all(func(w): return (w as CardWidget).scale.is_equal_approx(Vector2.ONE) and (w as CardWidget).modulate.a >= 1.0)).is_true()
-	# Owner (10 Nov): one distinct card_draw per dealt card, not one for the whole hand.
-	assert_int(Sfx.debug_played.count("card_draw") - draws_before).is_equal(cards.size())
+
+
+## One distinct card_draw per dealt card, not one for the whole hand. The deal is stepped by hand: on a busy computer one
+## slow frame holds two cards, and the sound limiter, which runs on the real clock, rightly merges their draws.
+func test_l14_each_dealt_card_has_its_own_draw_sound() -> void:
+	var r := await _setup(0)
+	var gs: GameScreen = r[1]
+	await FastWait.settle(3.0)   # the opening deal is over
+	var cards := _hand_widgets(gs)
+	var before := get_tree().get_processed_tweens()
+	Sfx._reset_limiter()
+	Sfx.debug_played.clear()
+	gs.hand.deal_all()
+	var deal := get_tree().get_processed_tweens().filter(func(tw): return not tw in before)
+	for i in cards.size() * 3:
+		Sfx._reset_limiter()
+		for tw in deal:
+			if (tw as Tween).is_valid():
+				(tw as Tween).custom_step(GameHandView.DRAW_STEP / 2.0)
+	assert_int(cards.size()).is_greater(1)
+	assert_int(Sfx.debug_played.count("card_draw")).is_equal(cards.size())
 
 
 func test_l14_going_second_in_game_two_fades_the_opponents_hand_in() -> void:
@@ -92,7 +111,7 @@ func test_l14_going_second_in_game_two_fades_the_opponents_hand_in() -> void:
 	var gs: GameScreen = r[1]
 	assert_int(int(gs.mv["active"])).is_equal(1)
 	assert_float(gs.board.opp_hand_box.modulate.a).is_equal(0.0)
-	await get_tree().create_timer(1.2).timeout
+	await FastWait.settle(1.2)
 	assert_float(gs.board.opp_hand_box.modulate.a).is_equal(1.0)
 	assert_float(gs.hand.layer.modulate.a).is_equal(1.0)
 
@@ -101,7 +120,7 @@ func test_l14_the_opening_deal_plays_once_per_game() -> void:
 	var r := await _setup(0)
 	var host: LocalHost = r[0]
 	var gs: GameScreen = r[1]
-	await get_tree().create_timer(1.2).timeout
+	await FastWait.settle(1.2)
 	host.broadcast()   # the same game's view again (a re-render, a reconnect)
 	await await_idle_frame()
 	assert_float(gs.hand.layer.modulate.a).is_equal(1.0)

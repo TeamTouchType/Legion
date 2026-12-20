@@ -151,8 +151,7 @@ func test_result_centres_on_the_whole_window_not_the_field() -> void:
 	add_child(screen)
 	screen.position = Vector2.ZERO
 	screen.size = Vector2(1600, 1000)
-	assert_object(FxGameEnd.field_rect(screen)).is_equal(FxGameEnd.veil_rect(screen))
-	assert_float(FxGameEnd.field_rect(screen).get_center().x).is_equal(800.0)
+	assert_float(FxGameEnd.veil_rect(screen).get_center().x).is_equal(800.0)
 	remove_child(screen)
 
 
@@ -163,8 +162,8 @@ func test_fusion_builds_as_long_as_the_other_set_pieces() -> void:
 	assert_float(float(FxSummon.LEN["fusion"])).is_greater_equal(float(FxSummon.LEN["spirit"]))
 	assert_float(float(FxSummon.LEN["fusion"])).is_less_equal(float(FxSummon.LEN["arcane"]))
 	# The charge cue still peaks on the climax: it starts that much later (7 Dec layered riser: crest 0.93 s in).
-	assert_float(FxSummon.charge_delay("fusion")).is_equal_approx(float(FxSummon.CLIMAX["fusion"]) - 0.93, 0.001)
-	assert_float(FxSummon.charge_delay("arcane")).is_equal(0.0)
+	assert_float(FxSummon.charge_cue("fusion").x).is_equal_approx(float(FxSummon.CLIMAX["fusion"]) - 0.93, 0.001)
+	assert_float(FxSummon.charge_cue("arcane").x).is_equal(0.0)
 
 
 # ---------------------------------------------------------------- O30
@@ -204,9 +203,9 @@ func test_a_popups_button_stays_lit_while_it_is_open() -> void:
 	# A GiltIconButton (the series page's cog) through its own `held`.
 	var cog: GiltIconButton = auto_free(GiltIconButton.new("settings"))
 	GameMenu.hold_lit(cog, true)
-	assert_bool(cog.lit()).is_true()
+	assert_bool(cog.is_lit()).is_true()
 	GameMenu.hold_lit(cog, false)
-	assert_bool(cog.lit()).is_false()
+	assert_bool(cog.is_lit()).is_false()
 
 
 # ---------------------------------------------------------------- O31
@@ -299,19 +298,13 @@ func test_opponent_plate_keeps_no_room_for_the_hand() -> void:
 
 # ---------------------------------------------------------------- board follow-up: ghost cards at the field's size
 
-## A screen whose field cards are drawn at 98 % of the base size (as the board's fitted field).
-class ScaledScreen extends RefCounted:
-	func field_scale() -> float:
-		return 0.98
-
-
 func test_effect_ghost_cards_match_the_field_cards_size() -> void:
 	# Arrange
 	var g: CardWidget = auto_free(CardWidget.new())
 	g.setup(MatchView.def_view(1), "board")
 	var base := g.size
 	# Act
-	var sz := FxSummon.fit_field(g, ScaledScreen.new())
+	var sz := FxPart.fit_field(g, 0.98)
 	add_child(g)   # FxPlayer.add_node puts the ghost in the tree right after
 	await await_idle_frame()
 	await await_idle_frame()

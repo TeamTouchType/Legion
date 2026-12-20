@@ -6,6 +6,8 @@ extends GdUnitTestSuite
 ## (217) searches a Unit with the sacrificed Unit's Type OR Race; Prophecy of FATE (211) counts 3 other copies of
 ## itself (by id) and then its controller wins.
 
+const BotBudget := preload("res://tests/helpers/bot_budget.gd")
+
 const MAGE := TB.FILLER            # Basic Mage (Water) 8/8, cost 1
 const FIRE_MAGE := 110
 const EARTH_MAGE := 120
@@ -44,6 +46,10 @@ const REGRET := 232                # transformation-only Power of 229
 const SWEEPER := 230
 const TAUNT := 231
 const NEW_IDS := [210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231]
+
+
+func after_test() -> void:
+	BotBudget.restore()
 
 
 func _first(m: MatchEngine) -> void:
@@ -102,7 +108,7 @@ func test_new_cards_are_implemented_and_offerable() -> void:
 	for id in NEW_IDS:
 		assert_bool(CardScripts.is_implemented(id)).override_failure_message(str(id)).is_true()
 		assert_str(CardScripts.support_status(id)).override_failure_message(str(id)).is_equal("full")
-		assert_bool(Series.is_offerable(id)).override_failure_message(str(id)).is_true()
+		assert_bool(CardOffers.is_offerable(id)).override_failure_message(str(id)).is_true()
 	# 2026-12-03 sheet: 233-235; 9 Dec batch 4: 236-250; 10 Dec: 251-252; 10 Dec (b): the 13 Tesseract versions deleted.
 	assert_int(CardDB.all().size()).is_equal(239)
 
@@ -924,7 +930,7 @@ func test_c232_is_transformation_only_and_scripted() -> void:
 	assert_int(CardDB.transforms_into(OBSESSIVE)).is_equal(REGRET)
 	assert_bool(CardDB.is_collectible(REGRET)).is_false()
 	assert_bool(CardScripts.is_implemented(REGRET)).is_true()
-	assert_bool(Series.is_offerable(REGRET)).is_false()
+	assert_bool(CardOffers.is_offerable(REGRET)).is_false()
 	assert_str(String(CardDB.get_def(REGRET)["category"])).is_equal("power")
 
 
@@ -1067,6 +1073,7 @@ func test_c228_the_phase_button_skips_to_recovery_on_the_blocked_turn() -> void:
 
 # @cards 210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231
 func test_bots_play_the_new_cards_with_only_legal_commands() -> void:
+	BotBudget.small()
 	var deck := [210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 225, 226, 227, 228, 229, 230, 231,
 		WATER_MONSTER, LIGHT_DRAGON, FIRE_MAGE, EARTH_MAGE, LIGHT_MAGE, MAGE, 221, 222, 223, 224]
 	for seed_value in [3, 17]:

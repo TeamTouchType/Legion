@@ -6,6 +6,10 @@ extends GdUnitTestSuite
 var main: Node
 
 
+func after() -> void:
+	PlayerProgress.persist = true   # its default, for the suites after this one
+
+
 func before_test() -> void:
 	SeriesStore.DIR = "user://test_saves_campaign_intro_flow"
 	PlayerProgress.persist = false
@@ -38,8 +42,8 @@ func _run_before(code: String, kind: String) -> Array:
 			var from := int(CampaignMap.parents(run.map, int(r["id"]))[0])
 			run.position = from
 			run.visited = [from]
-			main._show_campaign_map(run)
-			await _wait_until(func(): return not main._fader.busy, 4.0)
+			main.campaign_flow.show_map(run)
+			await _wait_until(func(): return not UiProbe.fading(main), 4.0)
 			return [run, int(r["id"])]
 	return [run, -1]
 
@@ -51,7 +55,7 @@ func test_entering_an_elite_shows_its_intro_then_the_fight() -> void:
 	var id: int = pair[1]
 	assert_int(id).is_not_equal(-1)
 	# Act
-	main._enter_room(run, id)
+	main.campaign_flow.enter_room(run, id)
 	# Assert: the intro first, with its opponent's name.
 	assert_bool(await _wait_until(func(): return main.menu is CampaignIntroScreen, 4.0)).is_true()
 	var page: CampaignIntroScreen = main.menu
@@ -74,8 +78,8 @@ func test_entering_an_elite_shows_its_intro_then_the_fight() -> void:
 func test_skip_goes_straight_to_the_fight() -> void:
 	# Arrange
 	var pair := await _run_before("INTROSKP", "elite")
-	main._enter_room(pair[0], pair[1])
-	assert_bool(await _wait_until(func(): return main.menu is CampaignIntroScreen and not main._fader.busy, 4.0)).is_true()
+	main.campaign_flow.enter_room(pair[0], pair[1])
+	assert_bool(await _wait_until(func(): return main.menu is CampaignIntroScreen and not UiProbe.fading(main), 4.0)).is_true()
 	# Act
 	(main.menu as CampaignIntroScreen).skip.pressed.emit()
 	# Assert
@@ -87,7 +91,7 @@ func test_a_plain_fight_has_no_intro() -> void:
 	# Arrange
 	var pair := await _run_before("INTROCMB", "combat")
 	# Act
-	main._enter_room(pair[0], pair[1])
+	main.campaign_flow.enter_room(pair[0], pair[1])
 	# Assert
 	assert_bool(await _wait_until(func(): return main.local_host != null, 4.0)).is_true()
 	assert_bool(main.menu is CampaignIntroScreen).is_false()

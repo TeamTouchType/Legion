@@ -1,8 +1,7 @@
 class_name CollectionUi
 extends RefCounted
-## Shared pieces of the Gilt collection screens (UI redesign, owner 5 Dec 2026; designs card-list,
-## card-details, deck-list, deck-builder in ~/Pictures/legion/screens): the page frame (backdrop and the
-## CARDS · DECKS top bar), a card's tag row, its rules sections, short stat and time lines, and the
+## Shared pieces of the Gilt collection screens: the page frame (backdrop and the CARDS · DECKS top bar) and body, a
+## card's tag row, its rules sections, short time lines, and the
 ## Gilt look for the stock OptionButton / MenuButton / LineEdit the browser keeps for its API.
 ## Display only: nothing here reads or changes game state.
 
@@ -93,6 +92,23 @@ static func frame(host: Control, tab: int, back_text: String = "Main menu") -> G
 	return bar
 
 
+## The page's content under the top bar: a row filling the window inside the page's margins, its children `gap` px apart
+## (`left`: the left margin).
+static func body_row(host: Control, gap: int, left: float = LEFT) -> HBoxContainer:
+	var body := MarginContainer.new()
+	body.name = "Body"
+	body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in [["left", left], ["right", LEFT], ["top", TOP], ["bottom", StageLayout.STAGE.y - PANEL_BOTTOM]]:
+		body.add_theme_constant_override("margin_" + String(side[0]), int(side[1]))
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.add_child(body)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", gap)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(row)
+	return row
+
+
 ## The label of tab `i` of a top bar built by frame() ("" when absent).
 static func tab_text(bar: GiltTopBar, i: int) -> String:
 	return bar.tabs[i].text if bar != null and i >= 0 and i < bar.tabs.size() else ""
@@ -161,15 +177,6 @@ static func rule_sections(v: Dictionary) -> Array:
 	return out
 
 
-## "ATK 6 · DEF 4" for a unit ("?" for a stat that varies), the category word for anything else.
-static func stat_line(v: Dictionary) -> String:
-	if not CardDetailsPanel.is_unit_view(v):
-		return category_word(v)
-	var a = v.get("printed_atk", v.get("atk"))
-	var d = v.get("printed_def", v.get("def"))
-	return "ATK %s  ·  DEF %s" % ["?" if a == null else str(a), "?" if d == null else str(d)]
-
-
 ## A Gilt empty state: a Lucide `icon` in a thin gold ring, a Cinzel title and an optional secondary
 ## button (`action` text, `on_action`). No hint line (show, don't tell). Named "EmptyState".
 static func empty_state(icon: String, title: String, action: String = "", on_action: Callable = Callable()) -> VBoxContainer:
@@ -216,30 +223,6 @@ class Ring extends Control:
 			draw_texture_rect(ic, Rect2(r.get_center() - Vector2(icon_px, icon_px) / 2.0, Vector2(icon_px, icon_px)), false, Gilt.GOLD_L)
 
 
-## Draws the card's cost gem (the card's own gem part: gold hex, Fusion swirl, Spirit silver) with its cost
-## in dark Cinzel into `r` (deck rows, the AP curve).
-static func draw_cost_gem(ci: CanvasItem, r: Rect2, v: Dictionary) -> void:
-	var kind := String(v.get("cost_kind", "ap"))
-	var cat := String(v.get("category", ""))
-	var tex := Gilt.part("cost_gem")
-	var show_text := true
-	var rr := r
-	if kind == "fusion" or cat == "fusion":
-		tex = Gilt.part("cost_gem_fusion")
-		var s := r.size.x * 1.02
-		rr = Rect2(r.get_center() - Vector2(s, s) / 2.0, Vector2(s, s))
-		show_text = false
-	elif kind == "spirit" or cat == "spirit":
-		tex = Gilt.part("cost_gem_spirit")
-	GiltDraw.tex(ci, tex, rr)
-	var label := GiltCardFace.cost_label(v)
-	if not show_text or label == "":
-		return
-	var fs := int(round(r.size.y * (0.5 if label.length() < 2 else 0.36)))
-	GiltDraw.text_centered(ci, Gilt.heading_font(0.0, 700), Rect2(r.position + Vector2(0, -0.5), r.size), label, fs,
-		Color(0.169, 0.102, 0.016), 0.0)
-
-
 ## A short "when" for a unix time: "just now", "5 min ago", "2 h ago", "yesterday", "3 days ago",
 ## "last week", "3 weeks ago", or the date.
 static func ago(t: int, now: int = -1) -> String:
@@ -248,10 +231,10 @@ static func ago(t: int, now: int = -1) -> String:
 	if s < 60:
 		return "just now"
 	if s < 3600:
-		return "%d min ago" % (s / 60)
+		return "%d min ago" % int(s / 60.0)
 	if s < 86400:
-		return "%d h ago" % (s / 3600)
-	var d := s / 86400
+		return "%d h ago" % int(s / 3600.0)
+	var d := int(s / 86400.0)
 	if d == 1:
 		return "yesterday"
 	if d < 7:
@@ -259,7 +242,7 @@ static func ago(t: int, now: int = -1) -> String:
 	if d < 14:
 		return "last week"
 	if d < 35:
-		return "%d weeks ago" % (d / 7)
+		return "%d weeks ago" % int(d / 7.0)
 	return Time.get_date_string_from_unix_time(t)
 
 
@@ -317,13 +300,6 @@ static func style_option(o: OptionButton) -> void:
 	GiltPopup.style(o.get_popup())
 
 
-## Styles a MenuButton filter as a Gilt select; `italic` uses the Cormorant italic value face
-## ("All Categories").
-static func style_menu_button(b: MenuButton, italic: bool = true) -> void:
-	_style_button(b, Gilt.label_font(0.5) if italic else Gilt.body_font(), 15 if italic else 16)
-	GiltPopup.style(b.get_popup())
-
-
 static func _style_button(b: Button, f: Font, fs: int) -> void:
 	var n := box_style(false)
 	var h := box_style(true)
@@ -340,21 +316,3 @@ static func _style_button(b: Button, f: Font, fs: int) -> void:
 	b.add_theme_constant_override("h_separation", 10)
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-
-
-## Gives a LineEdit the Gilt input look (ink well, thin gold line, gold when focused; ember when `err`).
-static func style_edit(le: LineEdit, err: bool = false) -> void:
-	var n := box_style(false, Color(0.043, 0.035, 0.031, 0.7))
-	var f := box_style(true, Color(0.043, 0.035, 0.031, 0.7))
-	if err:
-		n.border_color = Color(Gilt.BAD, 0.8)
-		f.border_color = Gilt.BAD
-	le.add_theme_stylebox_override("normal", n)
-	le.add_theme_stylebox_override("focus", f)
-	le.add_theme_stylebox_override("read_only", n)
-	le.add_theme_font_override("font", Gilt.body_font())
-	le.add_theme_font_size_override("font_size", 15)
-	le.add_theme_color_override("font_color", Gilt.PARCH)
-	le.add_theme_color_override("font_placeholder_color", Gilt.DIM)
-	le.add_theme_color_override("caret_color", Gilt.GOLD_L)
-	le.add_theme_color_override("selection_color", Color(0.831, 0.686, 0.416, 0.3))

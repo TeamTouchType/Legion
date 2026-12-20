@@ -1,8 +1,7 @@
 class_name FxControlMove
 extends FxPart
-## L9 / L8 (owner feedback 2026-11-05): Hypnotise taking a unit, and the unit going home at end of turn.
-## The rules emit {"k": "control", "from", "to", "p", "id", "back"[, "dest"]}; before this the unit simply
-## jumped between zones. Now it lifts out of its old zone, glides across the board on a gentle arc with
+## Hypnotise taking a unit, and the unit going home at end of turn.
+## The rules emit {"k": "control", "from", "to", "p", "id", "back"[, "dest"]}. The unit lifts out of its old zone, glides across the board on a gentle arc with
 ## a violet hypnotic swirl and trail, and settles into its new zone with a soft ring. Taking control
 ## winds the swirl in (clockwise) and locks with a bright violet ring; the return unwinds it
 ## (anticlockwise) and the ring breaks into motes as the spell lifts. A unit sent to Spent on its
@@ -33,9 +32,8 @@ const VIOLET_DEEP := Color("6a2fb0")
 
 
 ## Seconds (before UIStyle.dur) the whole move takes, as its tween runs: the lift, the glide, then the
-## squash while the landing ring spreads and the rebound while the glow fades (item 8, 7 Dec audit: it
-## returned LIFT + GLIDE + SETTLE, 0.96 s, for a 1.61 s move). Owner (7 Dec): FxPlayer holds the batch for
-## it, so the events after a Hypnotise move wait until it has settled. Reduced motion: the calm glow.
+## squash while the landing ring spreads and the rebound while the glow fades. The batch
+## is held for it, so the events after a Hypnotise move wait until it has settled. Reduced motion: the calm glow.
 static func length_for() -> float:
 	if UIStyle.reduce_motion:
 		return CALM_IN + CALM_GLOW
@@ -48,23 +46,23 @@ func move(e: Dictionary) -> void:
 	var to: Dictionary = e.get("to", {})
 	if from.is_empty() or to.is_empty():
 		return
-	var it: Dictionary = _fx.screen.fx_slot_item(int(to["p"]), String(to.get("zone", "unit")), int(to["slot"]))
-	if it.is_empty():
+	var c := _fx.slot_card(to)
+	if c == null:
 		return
-	var w: CardWidget = it["widget"]
-	var holder: Control = it["holder"]
+	var w := c.w
+	var holder := c.holder
 	_fx.unhide(w)
 	var rt: Rect2 = holder.get_global_rect()
-	var rf: Rect2 = _fx.screen.fx_slot_global_rect(int(from["p"]), String(from.get("zone", "unit")), int(from["slot"]))
+	var rf := _fx.slot_rect(from)
 	var back := bool(e.get("back", false))
 	_fx.add_cleanup(_fx.reset_widget.bind(w, holder))
 	if UIStyle.reduce_motion or rf.size == Vector2.ZERO:
 		w.modulate.a = 0.0
 		w.fx_glow = Color(VIOLET, 0.9)
-		var tr := _fx.new_tween()
-		tr.tween_property(w, "modulate:a", 1.0, CALM_IN)
-		tr.tween_property(w, "fx_glow", Color(VIOLET, 0.0), CALM_GLOW)
-		tr.tween_callback(_fx.reset_widget.bind(w, holder))
+		var quick := _fx.new_tween()
+		quick.tween_property(w, "modulate:a", 1.0, CALM_IN)
+		quick.tween_property(w, "fx_glow", Color(VIOLET, 0.0), CALM_GLOW)
+		quick.tween_callback(_fx.reset_widget.bind(w, holder))
 		return
 	var d := rf.get_center() - rt.get_center()
 	var dist := d.length()
@@ -73,17 +71,7 @@ func move(e: Dictionary) -> void:
 	holder.z_index = UiLayers.FX_CARD_FRONT
 	w.fx_offset = d
 	w.fx_glow = Color(VIOLET, 0.0)
-	var trail := Trail.new()
-	trail.spin = -1.0 if back else 1.0
-	trail.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	trail.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	trail.radius = rt.size.x * 0.85
-	var mat := CanvasItemMaterial.new()
-	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	trail.material = mat
-	trail.z_as_relative = false
-	trail.z_index = UiLayers.FX
-	_fx.add_node(trail)
+	var trail := _swirl(rt.size.x, -1.0 if back else 1.0)
 	var to_c := rt.get_center()
 	var sway := 0.07 * signf(d.x if absf(d.x) > 1.0 else 1.0)
 	var tw := _fx.new_tween()
@@ -120,25 +108,29 @@ func move(e: Dictionary) -> void:
 func swirl_at(at: Dictionary) -> void:
 	if at.is_empty() or UIStyle.reduce_motion:
 		return
-	var r: Rect2 = _fx.screen.fx_slot_global_rect(int(at["p"]), String(at.get("zone", "unit")), int(at["slot"]))
+	var r := _fx.slot_rect(at)
 	if r.size == Vector2.ZERO:
 		return
-	var trail := Trail.new()
-	trail.spin = -1.0
-	trail.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	trail.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	trail.radius = r.size.x * 0.85
-	var mat := CanvasItemMaterial.new()
-	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	trail.material = mat
-	trail.z_as_relative = false
-	trail.z_index = UiLayers.FX
-	_fx.add_node(trail)
+	var trail := _swirl(r.size.x, -1.0)
 	trail.push(_fx.fx_pos(r.get_center()), 1.0)
 	var tw := _fx.new_tween()
 	tw.tween_property(trail, "gather", 1.0, UIStyle.dur(0.2))
 	tw.tween_property(trail, "landed", 2.0, UIStyle.dur(0.5))
 	tw.tween_callback(_fx.free_node.bind(trail))
+
+
+## A swirl for a card `card_w` wide, turning by `spin` (+1 takes control, -1 lets go), on the fx layer.
+func _swirl(card_w: float, spin: float) -> Trail:
+	var trail := Trail.new()
+	trail.spin = spin
+	trail.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	trail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	trail.radius = card_w * 0.85
+	trail.material = FxGfx.additive()
+	trail.z_as_relative = false
+	trail.z_index = UiLayers.FX
+	_fx.add_node(trail)
+	return trail
 
 
 static func _bezier(a: Vector2, c: Vector2, b: Vector2, f: float) -> Vector2:
@@ -184,7 +176,7 @@ class Trail extends Control:
 		var a := gather * fade
 		if a <= 0.01:
 			return
-		var soft := FxStatusArt.soft_texture()
+		var soft := FxGfx.soft_dot()
 		var turn := (_f * 7.0 + landed * 3.0) * spin
 		# The ribbon behind the card.
 		var n := _pts.size()

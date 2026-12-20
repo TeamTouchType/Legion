@@ -6,10 +6,7 @@ extends RefCounted
 ## the rules engine or telemetry; online, the choice (local_cosmetics) is sent to the host so the opponent's board
 ## shows this table on its top half (owner, 10 Dec 2026 b, #33).
 ##
-## Saved in the [customise] section of user://ui_settings.cfg (the file UIStyle and Telemetry also
-## write; each keeps the other sections). Automated runs (GdUnit, `-s` scripts, `--*-shots`
-## drivers: the runs where DeckStore uses its TEST path) read and write TEST_PATH instead, so a
-## test never changes the player's table.
+## Saved in the [customise] section of the settings file (UserSettings).
 ##
 ##     Customisation.set_table("volcano")
 ##     var bg := UIStyle.table_background()   # the chosen table, with its veil
@@ -53,8 +50,6 @@ const CARD_BACKS := [
 const DEFAULT_CARD_BACK := "violet"
 
 const SECTION := "customise"
-const SETTINGS_PATH := "user://ui_settings.cfg"
-const TEST_PATH := "user://test_ui_customise.cfg"
 ## Tests may point the store at a file of their own ("" = the automatic choice).
 static var path_override: String = ""
 
@@ -63,11 +58,9 @@ static var _card_back: String = ""
 static var _loaded_path: String = ""
 
 
-## The settings file in use: `path_override`, else TEST_PATH in automated runs, else SETTINGS_PATH.
+## The settings file in use.
 static func settings_path() -> String:
-	if path_override != "":
-		return path_override
-	return TEST_PATH if DeckStore.PATH == DeckStore.TEST_PATH else SETTINGS_PATH
+	return path_override if path_override != "" else UserSettings.PATH
 
 
 ## Forgets the loaded choice (the next read reloads the file). Test hook.
@@ -84,14 +77,13 @@ static func _load() -> void:
 	_loaded_path = p
 	_table = DEFAULT_TABLE
 	_card_back = DEFAULT_CARD_BACK
-	var cf := ConfigFile.new()
-	if cf.load(p) == OK:
-		var id := String(cf.get_value(SECTION, "table", DEFAULT_TABLE))
-		if has_table(id):
-			_table = id
-		var back := String(cf.get_value(SECTION, "card_back", DEFAULT_CARD_BACK))
-		if has_card_back(back):
-			_card_back = back
+	var cf := UserSettings.read(p)
+	var id := String(cf.get_value(SECTION, "table", DEFAULT_TABLE))
+	if has_table(id):
+		_table = id
+	var back := String(cf.get_value(SECTION, "card_back", DEFAULT_CARD_BACK))
+	if has_card_back(back):
+		_card_back = back
 	CardWidget.face_epoch += 1   # the back may differ from the one faces were last painted with
 
 
@@ -120,12 +112,8 @@ static func set_table(id: String) -> bool:
 	return true
 
 
-# Writes one key of [customise], keeping every other section ([ui], [privacy], [progress] ...).
 static func _save_value(key: String, value: Variant) -> void:
-	var cf := ConfigFile.new()
-	cf.load(settings_path())
-	cf.set_value(SECTION, key, value)
-	cf.save(settings_path())
+	UserSettings.store(SECTION, {key: value}, settings_path())
 
 
 ## The entry of TABLES for `id` (the chosen table when `id` is ""; the default for an unknown id).

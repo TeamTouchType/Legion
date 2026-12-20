@@ -53,9 +53,9 @@ func _centre(c: Control) -> Vector2:
 # ---------------------------------------------------------------- starter series
 
 func _starter() -> void:
-	main._clear_screens()
+	main.clear_screens()
 	await _wait(0.3)
-	GameScreen._coin_shown.clear()
+	GameOpening.coin_shown.clear()
 	main._start_scripted({"seed": 515, "best_of": 3, "deck_mode": "starter", "names": ["Ana", "The Ashen Court"]})
 	await _frames(8)
 	host = main.local_host
@@ -89,7 +89,7 @@ func _starter() -> void:
 		await _wait(0.6)
 		await _move(Vector2(1500, 980))
 		await _snap("04_view_full_list_modal")
-		var m := gs.overlays.pile_box as GiltModal
+		var m := gs.overlays.deck_modal.modal as GiltModal
 		if m != null:
 			m.close()
 		await _wait(0.4)
@@ -177,11 +177,11 @@ func _starter() -> void:
 		await _wait(0.8)
 	await _move(Vector2(800, 990))
 	# The deck modal.
-	gs.overlays._show_deck()
+	gs.overlays.deck_modal.show_own()
 	await _wait(0.6)
 	await _snap("15_view_deck")
-	if gs.overlays.pile_box is GiltModal:
-		(gs.overlays.pile_box as GiltModal).close()
+	if gs.overlays.deck_modal.modal is GiltModal:
+		(gs.overlays.deck_modal.modal as GiltModal).close()
 	await _wait(0.4)
 	# Draft a card: Unit, then the spoils page.
 	rw.choose_mode("draft")
@@ -238,9 +238,9 @@ func _starter() -> void:
 # ---------------------------------------------------------------- draft series
 
 func _draft() -> void:
-	main._clear_screens()
+	main.clear_screens()
 	await _wait(0.3)
-	GameScreen._coin_shown.clear()
+	GameOpening.coin_shown.clear()
 	main._start_scripted({"seed": 4242, "best_of": 3, "deck_mode": "draft", "names": ["Ana", "The Ashen Court"]})
 	await _frames(8)
 	host = main.local_host

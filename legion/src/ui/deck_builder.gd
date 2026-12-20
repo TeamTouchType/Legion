@@ -1,67 +1,50 @@
 class_name DeckBuilder
-extends Control
-## The deck builder (Gilt redesign, owner 5 Dec 2026, deck-builder.png; owner feedback 6 Dec 2026, D8-D10,
-## D12; 7 Dec 2026, DS1 / DS2). The top bar with the DECKS tab active and the "< DECKS" crumb back to the deck
-## list; the shared CardBrowser (search, filters, pages of Gilt cards that flip to their rules on hover, each
-## with its "N in deck" pips) filling the width the deck panel leaves; and the thin deck panel on the right:
-## DECK, the card count and the composition button (a bar chart: shows and hides the DeckCompositionCharts
-## over the deck's cards), the deck's name and its description as DeckInlineEdits (DS1: an edit button each;
-## while editing, confirm and cancel; a confirmed edit changes the working deck, Save Deck stores it), then
-## the deck as small card fronts in a tight grid, one per copy, Main Deck and Extra Deck as two sections, and
-## Save Deck (B4, owner 7 Dec 2026: a save that succeeds returns to the deck list, which opens on the saved deck;
-## B6: a click on the name or the description opens its editor, as its edit button). Hovering a deck card
-## floats its rules back beside the panel. The deck is a flat id list; Fusion / Arcane / Spirit cards go to
-## the Extra Deck automatically. Size is capped by DeckStore (99 combined, 15 Extra, F16) with no visible
-## limit: Add simply becomes unavailable. Presentation only: persists through DeckStore.
+extends ScreenPage
+## The deck builder. The top bar with the DECKS tab active and the "< DECKS" crumb back to the deck list; the shared
+## CardBrowser (search, filters, one scrolling list of Gilt cards that flip to their rules on hover, each with its "N in
+## deck" line) at the left; and the deck panel filling the rest: DECK, the card count and the composition button (it shows
+## and hides the DeckCompositionCharts over the deck's cards), the deck's name and its description as DeckInlineEdits (a
+## confirmed edit changes the working deck, Save Deck stores it), then the deck as small card fronts in a tight grid, one
+## per copy, Main Deck and Extra Deck as two sections, and Save Deck (a save that succeeds returns to the deck list, which
+## opens on the saved deck). Hovering a deck card floats its rules back beside the panel. The deck is a flat id list;
+## Fusion / Arcane / Spirit cards go to the Extra Deck automatically. Size is capped by DeckStore with no visible limit:
+## Add simply becomes unavailable. Presentation only: persists through DeckStore.
 ##
-## Input (no drag and drop): left-click a grid card to add a copy (it flies to its place in the deck), a
-## deck card to remove one copy; right-click opens the Card Details (with Add To Deck). Keyboard: arrows move
-## the grid selection, Enter or + adds the shown card (the last one hovered or picked), - removes one, Esc =
-## Back (with the unsaved-changes question) unless the details, a question, the composition or an editor is
-## open (Esc cancels the editor). Edits update `counts` at once; the fly and sound (F24) are presentation on
-## top and never gate input. Unsaved changes (DS2) are the difference between the working deck (name, cards,
-## description, a name or description still being typed included) and the deck as last loaded or saved: an
-## edit undone, or an untouched copy, leaves nothing to ask about.
-## The deck list (DeckListScreen) holds the deck operations around editing: new, copy, delete, rename.
+## Input (no drag and drop): left-click a grid card to add a copy (it flies to its place in the deck), a deck card to
+## remove one copy; right-click opens the Card Details (with Add To Deck). Keyboard: arrows move the grid selection, Enter
+## or + adds the shown card (the last one hovered or picked), - removes one, Esc = Back (with the unsaved-changes question)
+## unless the details, a question, the composition or an editor is open (Esc cancels the editor). Edits update `counts` at
+## once; the fly and sound are presentation on top and never gate input. Unsaved changes are the difference between the
+## working deck (name, cards, description, a name or description still being typed included) and the deck as last loaded or
+## saved: an edit undone, or an untouched copy, leaves nothing to ask about.
 ##
-## Card collection (owner, 10 Dec 2026, evening; design/card-collection.md): a custom deck holds a card at most as many
-## times as copies are owned (CardCollection.deck_limit; Basic Units too since 11 Dec 2026). A card with no copy is
-## locked in the list (dimmed, the lock, its gem price under it as plain text; still inspectable); each card's line
-## reads "×2" (owned), "1/2 in deck", in pale gold once every copy is in. Owner, 11 Dec 2026 ("unlock behaviour
-## should be the same on deck builder, but customisation should not be available there"; later: "we don't need the
-## confirmation dialog for unlocking a card, just unlock it with one click"): a click on a locked card buys its first
-## copy at once (buy_card: the gems fly to the card, the lock lifts; short of gems: deny, a shake and the reason), and
-## a click on a card whose every owned copy is already in the deck opens BuyCardDialog as "Buy another copy" (a
-## further copy costs more for a Unit, so it is still confirmed); Buy buys the copy and the next click adds it. Deck caps still refuse with the deny sound, a shake and the
-## reason. No Customise here. Each copy in the deck wears one of the player's variants (`variants`: card id ->
-## keys, one per copy, kept in variant order; saved with the deck, DeckStore "variants"): adding a card of which more
-## than one variant has a copy not yet in the deck opens the VariantPicker (one: it is added directly); the deck's
-## small cards wear their variant with a finish badge and a click removes that very copy. A deck saved before
-## (or copied) that holds more copies than are owned opens intact: the extra copies show locked, "Buy missing" under
-## the deck buys them all, and the deck saves as it is (it cannot start a game until complete: DeckStore).
+## Card collection (design/card-collection.md): a deck holds a card at most as many times as copies are owned
+## (CardCollection.deck_limit). A card with no copy is locked in the list (dimmed, the lock, its gem price under it); a
+## click on it buys its first copy at once (buy_card; short of gems: GemShortDialog). A click on a card whose every owned
+## copy is already in the deck opens BuyCardDialog as "Buy another copy" (a further copy costs more for a Unit, so it is
+## confirmed). Deck caps refuse with the deny sound, a shake and the reason. Each copy in the deck wears one of the player's
+## variants (`variants`: card id -> keys, one per copy, kept in variant order; saved with the deck): adding a card of which
+## more than one variant has a copy not yet in the deck opens the VariantPicker; a click on a deck card removes that very
+## copy. A deck that holds more copies than are owned opens intact: the extra copies show locked, "Buy missing" under the
+## deck buys them all, and the deck saves as it is (it cannot start a game until complete: DeckStore).
 
-## Back (to the deck list).
-signal closed
 ## The COLLECTION tab (after the unsaved-changes question).
 signal collection_requested
 
-## The deck panel's least width (D8, owner 6 Dec 2026: 316 px). Owner, 8 Dec 2026: the panel takes the page's width
-## beside the card list (much wider; ~560 px at 1600 x 1000).
+## The deck panel's least width; it takes the page's width beside the card list.
 const PANEL_W := 316
-## The deck's cards (D9): columns of the tight grid and the gap between the small cards (DeckCardGrid). Owner, 8 Dec
-## 2026: six to a row in the wider panel, each a bit bigger than the four of the old 316 px panel.
+## The deck's cards: columns of the tight grid and the gap between the small cards (DeckCardGrid).
 const TILE_COLS := 6
-## The card list (owner, 8 Dec 2026): four cards across at the size the pages had (216 px), at the page's left, one
-## scrolling list (it was pages of four by two, centred in the room the panel left).
+## The card list at the page's left: cards across, and its width.
 const CATALOGUE_COLS := 4
 const CATALOGUE_W := 966.0
 const TILE_GAP := DeckCardGrid.GAP
 ## Gap between the status toast and the bottom edge of the page.
 const TOAST_GAP := 24
-## Fly animation (F24): seconds, and how many ghost cards may be in flight at once.
+## Fly animation: seconds, and how many ghost cards may be in flight at once.
 const FLY_TIME := 0.34
 const MAX_GHOSTS := 6
-## The remove animation (owner, 11 Dec 2026: the add's fly in reverse, "fading and growing to the left"): the removed
+## The remove animation (the add's fly in reverse): the removed
 ## copy grows to LEAVE_SCALE while it drifts LEAVE_DRIFT px left, towards the card list, and fades, over FLY_TIME.
 const LEAVE_SCALE := 1.5
 const LEAVE_DRIFT := 110.0
@@ -74,8 +57,7 @@ var counts: Dictionary = {}
 var variants: Dictionary = {}
 ## The deck's name: the editor field of the name's DeckInlineEdit (its text is the name at rest too).
 var deck_name_edit: LineEdit
-## True while the working deck differs from the deck as last loaded or saved (DS2, owner 7 Dec 2026: a
-## sticky flag asked about edits that had been undone). Setting false takes the working deck as saved;
+## True while the working deck differs from the deck as last loaded or saved. Setting false takes the working deck as saved;
 ## setting true marks it changed until the next load or save.
 var dirty: bool:
 	get:
@@ -85,10 +67,10 @@ var dirty: bool:
 		if not v and deck_name_edit != null and _desc != null:
 			_baseline = _state()
 		_update_actions()
+## Save deck leads back to the Decks page, which then opens on the saved deck (off in a lobby: it leads back there).
+var back_to_decks := true
 ## The shared catalogue browser (filters + grid).
 var browser: CardBrowser
-## The top bar (crumb, tabs, coins).
-var header: GiltTopBar
 
 var _loaded_name: String = ""
 ## The deck as last loaded or saved ({name, cards, description}: see _state()).
@@ -119,9 +101,7 @@ var _main_n := 0
 var _extra_n := 0
 var _save_btn: GiltButton
 var _name_err: Label
-var _status: Label
-var _status_panel: PanelContainer
-var _status_tw: Tween
+var _toast: Toast
 var _summaries: Dictionary = {}
 ## The card + / - / Enter act on: the last grid card or deck row hovered, or picked.
 var _preview_id: int = -1
@@ -130,7 +110,6 @@ var _row_preview: CardWidget
 var _overlay: ConfirmDialog
 var _fx_layer: Control
 var _ghosts: Array = []
-var _leaving := false
 ## The variant picker while it is open (null otherwise).
 var _picker: VariantPicker
 ## The removed copies' variant keys the undo toast would put back (card id -> keys, last removed last).
@@ -153,11 +132,6 @@ func _ready() -> void:
 
 # ------------------------------------------------------------ pure logic (testable)
 
-## True if card def `d` passes the filters (see CardBrowser.matches).
-static func matches(d: Dictionary, query: String, category: String, type: String, race: String, cost: String) -> bool:
-	return CardBrowser.matches(d, query, category, type, race, cost)
-
-
 ## Expands a counts dictionary to a sorted id list (the DeckStore format).
 static func counts_to_cards(c: Dictionary) -> Array:
 	var ids := c.keys()
@@ -169,43 +143,12 @@ static func counts_to_cards(c: Dictionary) -> Array:
 	return out
 
 
-## Collapses a DeckStore id list into card id -> copies.
-static func cards_to_counts(cards: Array) -> Dictionary:
-	var c := {}
-	for id in cards:
-		c[int(id)] = int(c.get(int(id), 0)) + 1
-	return c
-
-
-## Deck card ids in canonical catalogue order (F17): CardDB order, matched by stable id, never
-## by display name or insertion order. Unknown ids sort last by id.
-static func catalogue_sorted(ids: Array, index_of: Dictionary) -> Array:
-	return DeckCardGrid.sorted_ids(ids, index_of)
-
-
-## The up-to-`n` most common non-empty Types in a deck id list, most frequent first.
-static func dominant_types(cards: Array, n: int = 3) -> Array:
-	var tally := {}
-	for id in cards:
-		if not CardDB.has(int(id)):
-			continue
-		var t = CardDB.get_def(int(id))["type"]
-		if t != null and String(t) != "":
-			tally[String(t)] = int(tally.get(String(t), 0)) + 1
-	var types := tally.keys()
-	types.sort_custom(func(a, b):
-		if tally[a] != tally[b]:
-			return tally[a] > tally[b]
-		return String(a) < String(b))
-	return types.slice(0, n)
-
-
 # ------------------------------------------------------------ public editing API
 
 ## Why one more copy of `id` cannot be added right now ("" when it can). A transformation-only
 ## form (listed while Transformed is ticked, 2026-12-03) never goes in a deck.
 func add_block_reason(id: int) -> String:
-	if CardBrowser.is_transform_only(id):
+	if CardQuery.is_transform_only(id):
 		return TRANSFORM_ONLY_REASON
 	var own := own_block_reason(id)
 	if own != "":
@@ -214,7 +157,7 @@ func add_block_reason(id: int) -> String:
 
 
 ## Why the copies owned stop one more copy of `id` joining the deck ("" when they do not): none owned, or every
-## owned copy already in (owner, 10 Dec 2026, evening).
+## owned copy already in.
 func own_block_reason(id: int) -> String:
 	if not CardDB.has(id) or CardCollection.is_free(id):
 		return ""
@@ -354,7 +297,7 @@ func new_deck() -> void:
 ## Replaces the working deck with `cards` under `name`, described by `description`, its copies wearing `vmap`
 ## (DeckStore "variants"; resolved against the copies owned) (not dirty). Never trims: a deck saved before the caps
 ## (or holding more copies than are owned) opens intact and can only shrink until it is legal again.
-func load_cards(name: String, cards: Array, description: String = "", vmap: Dictionary = {}) -> void:
+func load_cards(deck_name: String, cards: Array, deck_desc: String = "", vmap: Dictionary = {}) -> void:
 	counts = {}
 	variants = {}
 	for id in cards:
@@ -363,9 +306,9 @@ func load_cards(name: String, cards: Array, description: String = "", vmap: Dict
 	var deck := {"cards": cards, "variants": vmap}
 	for id in counts:
 		variants[id] = sorted_variants(DeckStore.variants_for(deck, int(id)))
-	_title.set_value(name)
-	_desc_edit.set_value(description)
-	_loaded_name = name
+	_title.set_value(deck_name)
+	_desc_edit.set_value(deck_desc)
+	_loaded_name = deck_name
 	_clear_name_error()
 	_after_replace()
 	dirty = false
@@ -483,7 +426,7 @@ func cell_widget(id: int) -> CardWidget:
 
 ## The first deck card of card `id` (null when it is not in the deck): emit its `pressed` /
 ## `right_pressed`, hover it (`mouse_entered`).
-func deck_widget(id: int) -> DeckCardTile:
+func deck_widget(id: int) -> DeckCardGrid.Tile:
 	var t := deck_tiles_of(id)
 	return t[0] if not t.is_empty() and counts.has(id) else null
 
@@ -566,19 +509,9 @@ func _cell_tag(id: int) -> CardPips:
 	return p if p != null and p.mode == "deck" else null
 
 
-## Number of catalogue cells currently shown (passing the filters).
-func visible_cell_count() -> int:
-	return browser.visible_count()
-
-
 ## The shown card id (the one + / - / Enter act on), -1 when none.
 func preview_id() -> int:
 	return _preview_id
-
-
-## True when one more copy of the shown card can be added right now (false: deck full, or none shown).
-func can_add_shown() -> bool:
-	return _preview_id >= 0 and add_block_reason(_preview_id) == ""
 
 
 ## The Save Deck button.
@@ -589,16 +522,6 @@ func save_button() -> GiltButton:
 ## The deck's card count as shown at the top of the panel.
 func count_text() -> String:
 	return _count_label.text
-
-
-## The AP curve (copies per cost 0, 1, 2, 3, 4+) of the composition.
-func curve_values() -> Array:
-	return _stats.curve.duplicate()
-
-
-## The composition's Types as [[type, copies], ...].
-func type_values() -> Array:
-	return _stats.types.duplicate()
 
 
 ## Ghost cards currently flying: adds (F24) and removed copies leaving (dev/test helper).
@@ -656,14 +579,14 @@ func hover_card(id: int) -> void:
 func ui_add(from: Rect2 = Rect2()) -> bool:
 	if _preview_id < 0:
 		return false
-	if CardBrowser.is_transform_only(_preview_id):
+	if CardQuery.is_transform_only(_preview_id):
 		# View and inspect only: the deny sound and a shake of its cell, no words (show, don't tell).
 		Sfx.play("deny")
-		_shake(browser.cell(_preview_id))
+		UIStyle.shake(browser.cell(_preview_id))
 		return false
 	if own_block_reason(_preview_id) != "" and CardDB.is_collectible(_preview_id):
-		# Owner, 11 Dec 2026: a locked card unlocks with one click (its first copy, no confirmation); every owned copy
-		# already in: "Buy another copy" asks first (the price of a further copy rises for a Unit).
+		# A locked card unlocks with one click (its first copy); with every owned copy already in, "Buy another copy" asks
+		# first (the price of a further copy rises for a Unit).
 		if OwnershipUi.is_locked(_preview_id):
 			if buy_card(_preview_id).is_empty():
 				var why := CardCollection.buy_block_reason(_preview_id)
@@ -674,7 +597,7 @@ func ui_add(from: Rect2 = Rect2()) -> bool:
 		return false
 	if add_block_reason(_preview_id) != "":
 		Sfx.play("deny")
-		_shake(browser.cell(_preview_id))
+		UIStyle.shake(browser.cell(_preview_id))
 		_say(add_block_reason(_preview_id))
 		return false
 	if from.size == Vector2.ZERO:
@@ -694,7 +617,7 @@ func ui_add(from: Rect2 = Rect2()) -> bool:
 func _add_copy(id: int, key: String, from: Rect2) -> void:
 	add_card(id, 1, key)
 	Sfx.play("deck_add", 0.0, 0.04)
-	_pop(_cell_tag(id))
+	UIStyle.pop(_cell_tag(id))
 	_queue_fly(id, from, key)
 
 
@@ -745,12 +668,12 @@ func buy_card(id: int, target: Control = null) -> Dictionary:
 	if not copy.is_empty():
 		_update_cell(id, true)
 		_refresh_deck()
-		_pop(_cell_tag(id))
+		UIStyle.pop(_cell_tag(id))
 	return copy
 
 
 ## Buys every copy the deck lacks (Buy missing under the deck), one purchase each. Short of the strip's total: nothing is
-## bought, the deny sound and GemShortDialog (owner, 14 Dec 2026, #13). Returns the copies bought.
+## bought, the deny sound and GemShortDialog. Returns the copies bought.
 func buy_missing() -> int:
 	var bought := 0
 	var before := GemBank.total()
@@ -776,7 +699,7 @@ func buy_missing() -> int:
 	else:
 		Sfx.play("deny")
 		if _missing != null:
-			OwnershipUi.shake(_missing.buy_button)
+			UIStyle.shake(_missing.buy_button)
 	return bought
 
 
@@ -795,7 +718,7 @@ func ui_remove(index: int = -1) -> bool:
 	var leaving := _leaving_snapshot(id, index)
 	remove_card(id, index)
 	Sfx.play("deck_remove", 0.0, 0.04)
-	_pop(_cell_tag(id))
+	UIStyle.pop(_cell_tag(id))
 	_leave(leaving)
 	if undo_toast != null:
 		if undo_toast.card_id != id or not undo_toast.visible:
@@ -813,14 +736,14 @@ func undo_remove(id: int, n: int) -> void:
 	if id < 0 or n <= 0:
 		return
 	var keys: Array = _undo_keys.get(id, [])
-	var back := 0
+	var back_n := 0
 	for i in n:
 		var k := String(keys[keys.size() - 1 - i]) if i < keys.size() else ""
-		back += add_card(id, 1, k)
+		back_n += add_card(id, 1, k)
 	_undo_keys.erase(id)
 	if undo_toast != null:
 		undo_toast.dismiss()
-	if back > 0:
+	if back_n > 0:
 		Sfx.play("deck_add", 0.0, 0.04)
 		_select(id)
 
@@ -829,59 +752,41 @@ func undo_remove(id: int, n: int) -> void:
 
 func _build() -> void:
 	header = CollectionUi.frame(self, CollectionUi.TAB_DECKS, "Decks")
-	header.back_pressed.connect(_on_back)
+	header.back_pressed.connect(back)
 	header.tab_selected.connect(func(i: int):
 		if i == CollectionUi.TAB_COLLECTION:
 			header.select_tab(CollectionUi.TAB_DECKS)   # until the question is answered
 			_guard_unsaved(func():
-				if _leaving:
-					return
-				_leaving = true
-				collection_requested.emit()))
-	var body := MarginContainer.new()
-	body.name = "Body"
-	body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# 7 Dec 2026: the left margin matches the 20 px gap to the deck panel on the right, so the centred card
-	# grid has equal room on both sides (it was 38, which pushed the cards right of centre).
-	body.add_theme_constant_override("margin_left", 20)
-	body.add_theme_constant_override("margin_right", int(CollectionUi.LEFT))
-	body.add_theme_constant_override("margin_top", int(CollectionUi.TOP))
-	body.add_theme_constant_override("margin_bottom", int(1000.0 - CollectionUi.PANEL_BOTTOM))
-	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(body)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 20)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.add_child(row)
+				if not is_leaving():
+					_leaving = true
+					collection_requested.emit()))
+	# The gap to the deck panel on the left side too, so the card grid has equal room on both sides.
+	var row := CollectionUi.body_row(self, 20, 20.0)
 	_build_catalogue(row)
 	_build_deck(row)
 
-	# Status toast: floats over the bottom edge so a message never pushes anything around.
-	_status_panel = PanelContainer.new()
-	_status_panel.name = "Toast"
-	var ssb := CollectionUi.box_style(false, Color(0.063, 0.051, 0.043, 0.97))
-	ssb.content_margin_left = 22
-	ssb.content_margin_right = 22
-	ssb.content_margin_top = 10
-	ssb.content_margin_bottom = 10
-	ssb.shadow_color = Color(0, 0, 0, 0.6)
-	ssb.shadow_size = 14
-	ssb.shadow_offset = Vector2(0, 6)
-	_status_panel.add_theme_stylebox_override("panel", ssb)
-	_status_panel.visible = false
-	_status_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_status_panel.anchor_left = 0.5
-	_status_panel.anchor_right = 0.5
-	_status_panel.anchor_top = 1.0
-	_status_panel.anchor_bottom = 1.0
-	_status_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_status_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_status_panel.offset_bottom = -TOAST_GAP
-	_status_panel.offset_top = -TOAST_GAP
-	_status_panel.z_index = 4
-	_status = Gilt.body("", 15, Gilt.PARCH)
-	_status_panel.add_child(_status)
-	add_child(_status_panel)
+	# The message floats over the bottom edge, so it never pushes anything around.
+	var box := CollectionUi.box_style(false, Color(0.063, 0.051, 0.043, 0.97))
+	box.content_margin_left = 22
+	box.content_margin_right = 22
+	box.content_margin_top = 10
+	box.content_margin_bottom = 10
+	box.shadow_color = Color(0, 0, 0, 0.6)
+	box.shadow_size = 14
+	box.shadow_offset = Vector2(0, 6)
+	_toast = Toast.new(box)
+	_toast.hold = 4.0
+	_toast.fade_in = 0.0
+	_toast.anchor_left = 0.5
+	_toast.anchor_right = 0.5
+	_toast.anchor_top = 1.0
+	_toast.anchor_bottom = 1.0
+	_toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_toast.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_toast.offset_bottom = -TOAST_GAP
+	_toast.offset_top = -TOAST_GAP
+	_toast.z_index = 4
+	add_child(_toast)
 
 	# Ghost cards fly on this layer, and the hovered row's card floats here; it never takes input.
 	_fx_layer = Control.new()
@@ -893,16 +798,14 @@ func _build() -> void:
 
 
 func _build_catalogue(row: HBoxContainer) -> void:
-	browser = CardBrowser.new(true, CardBrowser.FOOT_H)   # with Sort (owner, 9 Dec 2026, batch 4)
+	browser = CardBrowser.new(true, CardBrowser.FOOT_H)
 	browser.name = "Browser"
-	# 2026-12-03 batch 2 (owner FB-5): the transformation-only forms are listed while Transformed is
-	# ticked (the default), marked, view and inspect only: never added.
+	# The transformation-only forms are listed while Transformed is ticked, view and inspect only: never added.
 	browser.include_transform_only = true
-	browser.hide_basics = true   # owner D1 (7 Dec 2026): Basic Units hidden until Basic is lit
+	browser.hide_basics = true
 	browser.pips_mode = "deck"
-	# Owner, 8 Dec 2026: five cards to a row filling the list's width, one scrolling list (pages of 4 x 2 before).
 	browser.fit_columns = CATALOGUE_COLS
-	# Owner, 8 Dec 2026: the list keeps its width at the left; the deck panel takes the rest.
+	# The list keeps its width at the left; the deck panel takes the rest.
 	browser.custom_minimum_size.x = CATALOGUE_W
 	browser.size_flags_horizontal = Control.SIZE_FILL
 	browser.card_selected.connect(func(id): _select(id, false))
@@ -957,7 +860,7 @@ func _build_deck(row: HBoxContainer) -> void:
 	_stats_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_stats_btn.toggled.connect(func(on: bool): set_stats_shown(on))
 	head.add_child(_stats_btn)
-	# DS1: the name and the description, each with its edit button (confirm / cancel while editing).
+	# The name and the description, each with its edit button (confirm / cancel while editing).
 	_title = DeckInlineEdit.new("title", 17, Gilt.IVORY, false)
 	_title.name = "DeckName"
 	_title.placeholder = "Unnamed deck"
@@ -1001,16 +904,16 @@ func _build_deck(row: HBoxContainer) -> void:
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_deck_scroll.add_child(pad)
 	_grid = DeckCardGrid.new(TILE_COLS, TILE_GAP)
-	_grid.tile_factory = func(): return DeckCardTile.new()
 	_grid.cosmetics = true
-	_grid.tile_entered.connect(func(t): _on_hover((t as DeckCardTile).card_id))
-	_grid.tile_pressed.connect(func(t): _on_tile_clicked((t as DeckCardTile).card_id, t))
-	_grid.tile_right_pressed.connect(func(t): inspect_card((t as DeckCardTile).card_id, t))
+	_grid.tile_entered.connect(func(t):
+		@warning_ignore("missing_await")   # fire and forget: the hover preview fills in over the next frames
+		_on_hover((t as DeckCardGrid.Tile).card_id))
+	_grid.tile_pressed.connect(func(t): _on_tile_clicked((t as DeckCardGrid.Tile).card_id, t))
+	_grid.tile_right_pressed.connect(func(t): inspect_card((t as DeckCardGrid.Tile).card_id, t))
 	_deck_box = _grid
 	_sections = _grid.sections
 	_deck_tiles = _grid.tiles_by_id
-	# The composition (D10; owner, 9 Dec 2026, batch 4: inline, not a popup): above the deck's cards in the same
-	# scroll, hidden by default; the cards flow on below it.
+	# The composition, above the deck's cards in the same scroll, hidden by default; the cards flow on below it.
 	var content := VBoxContainer.new()
 	content.name = "DeckContent"
 	content.add_theme_constant_override("separation", 0)
@@ -1115,9 +1018,9 @@ func _update_cell(id: int, animate: bool = false) -> void:
 
 
 ## A deck-card click: selects the card and removes that copy (the remove sound replaces the select).
-func _on_tile_clicked(id: int, t: DeckCardTile = null) -> void:
+func _on_tile_clicked(id: int, t: DeckCardGrid.Tile = null) -> void:
 	if DevCardReset.try_click(id, self):
-		return   # owner, 11 Dec 2026: dev build, backtick held: the card was reset (DevCardReset); no copy removed
+		return   # dev build, backtick held: the card was reset; no copy removed
 	_select(id)
 	browser.reveal(id)
 	ui_remove(deck_tiles_of(id).find(t) if t != null else -1)
@@ -1152,27 +1055,7 @@ func _update_actions() -> void:
 	_save_btn.disabled = not dirty and has_saved_deck_loaded()
 
 
-# ------------------------------------------------------------ edit feedback (F24)
-
-## Scale pop on `c` (a pips line or a row). Static under reduced motion.
-func _pop(c: Control, _flash: Color = Color.WHITE) -> void:
-	if c == null or not is_instance_valid(c) or not c.is_inside_tree() or UIStyle.reduce_motion:
-		return
-	c.pivot_offset = c.size / 2.0
-	var tw := c.create_tween()
-	c.scale = Vector2(1.06, 1.06)
-	tw.tween_property(c, "scale", Vector2.ONE, UIStyle.dur(0.24)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-
-func _shake(c: Control) -> void:
-	if c == null or UIStyle.reduce_motion or not c.is_inside_tree():
-		return
-	var x0 := c.position.x
-	var tw := c.create_tween()
-	for dx in [-5.0, 5.0, -3.0, 3.0, 0.0]:
-		tw.tween_property(c, "position:x", x0 + dx, 0.035)
-	tw.finished.connect(func(): if is_instance_valid(c) and c.get_parent() is Container: (c.get_parent() as Container).queue_sort())
-
+# ------------------------------------------------------------ edit feedback
 
 ## Waits one frame (the new / moved row gets its layout), then flies a ghost from `from` to it.
 ## `key`: the variant of the copy added (the ghost wears it and lands on that copy's card).
@@ -1223,15 +1106,17 @@ func _reveal_row(id: int) -> void:
 		_deck_scroll.scroll_to(bottom - view_h)
 
 
+## Drops the oldest ghosts so one more may fly (MAX_GHOSTS at once).
+func _make_room() -> void:
+	while ghost_count() >= MAX_GHOSTS:
+		(_ghosts.pop_front() as Control).queue_free()
+
+
 ## A non-interactive card flying from `from` into the deck card rect `to` (global rects), shrinking and fading.
 func _fly(id: int, from: Rect2, to: Rect2, key: String = "") -> void:
 	if UIStyle.reduce_motion or not is_inside_tree():
 		return
-	ghost_count()
-	while _ghosts.size() >= MAX_GHOSTS:
-		var old: Control = _ghosts.pop_front()
-		if is_instance_valid(old):
-			old.queue_free()
+	_make_room()
 	var gv := MatchView.summary_view(_summary(id))
 	if key != "":
 		gv = OwnershipUi.variant_view(gv, key, CardCollection.border_of(id))
@@ -1255,7 +1140,7 @@ func _fly(id: int, from: Rect2, to: Rect2, key: String = "") -> void:
 	tw.finished.connect(func():
 		var land := _landing_tile(id, key)
 		if land != null:
-			(land as DeckCardTile).flash()
+			(land as DeckCardGrid.Tile).flash()
 		g.queue_free())
 
 
@@ -1284,11 +1169,7 @@ func _leaving_snapshot(id: int, index: int = -1) -> Dictionary:
 func _leave(snap: Dictionary) -> void:
 	if snap.is_empty() or UIStyle.reduce_motion or not is_inside_tree():
 		return
-	ghost_count()
-	while _ghosts.size() >= MAX_GHOSTS:
-		var old: Control = _ghosts.pop_front()
-		if is_instance_valid(old):
-			old.queue_free()
+	_make_room()
 	var from: Rect2 = snap["rect"]
 	var g := CardWidget.new().setup(snap["view"], "mini")
 	g.name = "LeavingCard"
@@ -1326,15 +1207,7 @@ func _say(text: String, bad: bool = false) -> void:
 	if bad:
 		_show_name_error(text)
 		return
-	_status.text = text
-	_status_panel.visible = true
-	_status_panel.modulate.a = 1.0
-	if _status_tw != null and _status_tw.is_valid():
-		_status_tw.kill()
-	if not UIStyle.reduce_motion and is_inside_tree():
-		_status_tw = create_tween()
-		_status_tw.tween_interval(4.0)
-		_status_tw.tween_property(_status_panel, "modulate:a", 0.0, 0.6)
+	_toast.say(text)
 
 
 func _show_name_error(text: String) -> void:
@@ -1352,8 +1225,7 @@ func _clear_name_error() -> void:
 
 
 ## Save Deck: a renamed saved deck is renamed (with its cards); a name another saved deck has asks before
-## replacing it; otherwise it saves. B4 (owner, 7 Dec 2026): once saved, back to the deck list (on the saved
-## deck); a save that fails (no name, over the caps) stays here with the reason by the name.
+## replacing it; otherwise it saves. Once saved, back to the deck list (on the saved deck); a save that fails (no name, over the caps) stays here with the reason by the name.
 func _on_save_pressed() -> void:
 	_apply_open_edits()
 	var n := deck_name_edit.text.strip_edges()
@@ -1369,25 +1241,19 @@ func _on_save_pressed() -> void:
 		_return_after_save()
 
 
-## B4: leaves for the deck list after a save, which opens on the saved deck (DeckListScreen.focus_on_open);
+## Leaves for the deck list after a save, which opens on the saved deck (DeckListScreen.focus_on_open);
 ## emits `closed` once, after the click's frame. Nothing is unsaved, so nothing is asked.
 func _return_after_save() -> void:
 	if _leaving:
 		return
 	_leaving = true
-	DeckListScreen.focus_on_open(_loaded_name)
-	if _status_tw != null and _status_tw.is_valid():
-		_status_tw.kill()
-	_status_panel.visible = false
+	if back_to_decks:
+		DeckListScreen.focus_on_open(_loaded_name)
+	_toast.hush()
 	closed.emit.call_deferred()
 
 
-## True once the builder is leaving (Back, the Collection tab, or after Save deck: B4).
-func is_leaving() -> bool:
-	return _leaving
-
-
-## Quit to desktop from the top bar's menu (owner, 11 Dec 2026, #4; MenuCog.quit_to_desktop): the unsaved-changes
+## Quit to desktop from the top bar's menu (MenuCog.quit_to_desktop): the unsaved-changes
 ## question first, as Back.
 func guard_quit(proceed: Callable) -> void:
 	_guard_unsaved(proceed)
@@ -1401,54 +1267,40 @@ func _guard_unsaved(proceed: Callable) -> void:
 		proceed.call()
 
 
-## Back crumb and Esc (F21): one flow, including the unsaved-changes question; emits `closed` at most once.
-func _on_back() -> void:
-	if _leaving:
+## The Back crumb and Esc: one flow, including the unsaved-changes question; `closed` is sent at most once.
+func back() -> void:
+	if is_leaving():
 		return
 	Sfx.play("back")
-	_guard_unsaved(func():
-		if _leaving:
-			return
-		_leaving = true
-		closed.emit())
+	_guard_unsaved(leave)
 
 
-## Esc: open details close themselves first (they handle the key); an open question is cancelled;
-## otherwise Esc is Back. + / - / Enter edit the shown card.
+## Esc cancels an open editor, then closes the composition, before it is Back.
+func step_back() -> bool:
+	for e: DeckInlineEdit in [_title, _desc_edit]:
+		if e.is_editing():
+			e.cancel()
+			return true
+	if stats_shown():
+		set_stats_shown(false)
+		return true
+	return false
+
+
+## Cmd/Ctrl+Z puts back the copies the undo toast names; Esc is the page's.
 func _input(event: InputEvent) -> void:
 	var ke := event as InputEventKey
-	if ke == null or not ke.pressed or not is_visible_in_tree():
-		return
-	if ke.keycode == KEY_Z and ke.is_command_or_control_pressed() and not ke.echo and undo_toast != null \
-			and undo_toast.visible and not (get_viewport().gui_get_focus_owner() is LineEdit):
+	if ke != null and ke.pressed and is_visible_in_tree() and ke.keycode == KEY_Z and ke.is_command_or_control_pressed() \
+			and not ke.echo and undo_toast != null and undo_toast.visible and not (get_viewport().gui_get_focus_owner() is LineEdit):
 		get_viewport().set_input_as_handled()
 		undo_remove(undo_toast.card_id, undo_toast.copies)
 		return
-	if KeyBinds.is_cancel(ke):
-		if CardInspector.open_count() > 0:
-			return
-		get_viewport().set_input_as_handled()
-		if _overlay != null and is_instance_valid(_overlay) and not _overlay.is_queued_for_deletion():
-			_overlay.close()
-			return
-		if variant_picker() != null:
-			_picker.close()
-			return
-		if _title.is_editing():
-			_title.cancel()
-			return
-		if _desc_edit.is_editing():
-			_desc_edit.cancel()
-			return
-		if stats_shown():
-			set_stats_shown(false)
-			return
-		_on_back()
+	super(event)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var ke := event as InputEventKey
-	if ke == null or not ke.pressed or CardInspector.open_count() > 0 or _modal_open():
+	if ke == null or not ke.pressed or popup_open():
 		return
 	var focus := get_viewport().gui_get_focus_owner()
 	if focus is LineEdit or focus is TextEdit:
@@ -1463,40 +1315,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-func _modal_open() -> bool:
-	return (_overlay != null and is_instance_valid(_overlay) and not _overlay.is_queued_for_deletion()) \
-		or variant_picker() != null or GemShortDialog.find(self) != null
-
-
 ## Asks `text` in the shared ConfirmDialog; `on_yes` runs when `yes_text` is pressed. Every question
 ## asked here (replace, discard) loses work if confirmed, so the confirm is the danger family.
 func _confirm(title: String, text: String, yes_text: String, on_yes: Callable) -> void:
 	if _overlay != null and is_instance_valid(_overlay):
 		_overlay.queue_free()
 	_overlay = ConfirmDialog.open(self, title, text, yes_text, on_yes, "Cancel", "Deck builder", "danger")
-
-
-# ------------------------------------------------------------ pieces
-
-## One deck card (D9, owner 6 Dec 2026): the shared DeckCardGrid tile (a small card front, no turn on hover; the
-## rules back floats beside the panel). A click removes a copy, a right-click opens the details.
-class DeckCardTile extends DeckCardGrid.Tile:
-	pass
-
-
-## The composition button by the deck's name (D10): a round Gilt button drawing a small bar chart, lit while
-## the composition shows.
-class ChartButton extends GiltRoundButton:
-	func _init() -> void:
-		super._init("", 30.0, 14.0)
-		toggle_mode = true
-
-	func _draw() -> void:
-		super._draw()
-		var hot := _hover or button_pressed
-		var col := Gilt.GOLD.lerp(Gilt.GOLD_L, 1.0 if hot else 0.0)
-		var c := size / 2.0
-		var base := c.y + 6.0
-		for b in [[-5.0, 6.0], [0.0, 11.0], [5.0, 8.0]]:
-			draw_rect(Rect2(c.x + float(b[0]) - 1.5, base - float(b[1]), 3.0, float(b[1])), col)
-		draw_line(Vector2(c.x - 8.0, base + 0.5), Vector2(c.x + 8.0, base + 0.5), Color(col, 0.7), 1.0)

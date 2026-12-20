@@ -152,20 +152,12 @@ static func _classify(res: Dictionary) -> String:
 
 
 func _load() -> void:
-	var cf := ConfigFile.new()
-	if cf.load(cred_path) == OK:
-		uid = String(cf.get_value("auth", "uid", ""))
-		_refresh_token = String(cf.get_value("auth", "refresh_token", ""))
+	var cf := AtomicFile.read_config(cred_path)
+	uid = String(cf.get_value("auth", "uid", ""))
+	_refresh_token = String(cf.get_value("auth", "refresh_token", ""))
 
 
 func _save() -> void:
 	DirAccess.make_dir_recursive_absolute(cred_path.get_base_dir())
-	var cf := ConfigFile.new()
-	cf.set_value("auth", "uid", uid)
-	cf.set_value("auth", "refresh_token", _refresh_token)
-	cf.set_value("auth", "note", "Legion anonymous statistics identity. Do not share this file.")
-	var tmp := cred_path + ".tmp"
-	if cf.save(tmp) == OK:
-		if FileAccess.file_exists(cred_path):
-			DirAccess.remove_absolute(cred_path)
-		DirAccess.rename_absolute(tmp, cred_path)
+	AtomicFile.update_config(cred_path, "auth", {"uid": uid, "refresh_token": _refresh_token,
+		"note": "Legion anonymous statistics identity. Do not share this file."})

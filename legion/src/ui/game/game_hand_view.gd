@@ -22,11 +22,6 @@ const ROT_MAX := 6.0
 ## Owner (10 Nov): seconds between drawn cards leaving the deck (each with its own card_draw); also
 ## the opponent's draw ghosts (FxResourceEffects.draw_opp). Was 0.07, which read as all at once.
 const DRAW_STEP := 0.22
-## #31: the hand's ground, a dark-wood rail along the bottom of the play area: its height, its darkest
-## alpha at the screen edge and its gold top line.
-const RAIL_H := 64.0
-const RAIL_A := 0.45
-const RAIL_LINE := Color(0.831, 0.651, 0.29, 0.15)
 ## B16: seconds of the spread opening (cubic ease-out, in step with the card's rise) and closing (sine in-out,
 ## slower and gentler, with the card settling back: GameHoverController.HAND_OUT); a plain re-layout (a card
 ## played or drawn) slides over MOVE.
@@ -46,8 +41,6 @@ const SPREAD_FLOOR := 0.6
 var gs: GameScreen
 ## Layer the cards of this view live on.
 var layer: Control
-## The rail behind the hand (#31).
-var rail: HandRail
 ## uid -> {holder, widget, hash, placed}
 var items: Dictionary = {}
 ## Hand uids in display order.
@@ -57,7 +50,7 @@ var draws_me: int = 0
 ## B16: uid of the lifted card the hand is spread around (-1: closed), as last laid out.
 var spread_uid: int = -1
 ## True while render() adds and removes widgets (`order` may still list removed cards): no re-layout then.
-var _syncing := false
+var syncing := false
 ## uid -> {"c": global centre, "v": card view} of hand cards removed by the last render.
 var _gone: Dictionary = {}
 
@@ -68,8 +61,6 @@ func _init(screen: GameScreen) -> void:
 
 ## Builds the hand layer (an empty hand shows nothing, F03-12).
 func build() -> void:
-	rail = HandRail.new()
-	gs.add_child(rail)
 	layer = gs.passive_layer()
 
 
@@ -104,7 +95,7 @@ func lifted_uid() -> int:
 ## the cards spread round the new one (SPREAD_IN) or close up again (SPREAD_OUT; `quick`: at the plain MOVE pace,
 ## D2's drop of a card chosen to be summoned). Skipped while render() syncs the widgets: its own layout follows.
 func respread(quick: bool = false) -> void:
-	if _syncing:
+	if syncing:
 		return
 	var u := lifted_uid()
 	if u == spread_uid:
@@ -199,9 +190,6 @@ func layout(new_ids: Array, instant: bool, dur: float = MOVE, trans_type: Tween.
 	var n := order.size()
 	var area := gs.play_area
 	var sy := gs.size.y
-	if rail != null:
-		rail.position = Vector2(0, sy - RAIL_H)
-		rail.size = Vector2(area.size.x, RAIL_H)
 	if n == 0:
 		spread_uid = -1
 		return
@@ -244,7 +232,7 @@ func layout(new_ids: Array, instant: bool, dur: float = MOVE, trans_type: Tween.
 		holder.set_meta("rest_pos", pos)
 		var is_hv: bool = (not hv.is_empty() and hv.get("uid", -9) == uid and hv.get("kind", "") == "hand") or uid == gs.hover.kept_uid()
 		if uid in new_ids and not instant and not UIStyle.reduce_motion:
-			_stop_move(holder)
+			UIStyle.kill_tween(holder, &"hand_move_tw")
 			holder.position = pos
 			holder.rotation = rot
 			var w: CardWidget = it["widget"]
@@ -261,7 +249,7 @@ func layout(new_ids: Array, instant: bool, dur: float = MOVE, trans_type: Tween.
 			new_i += 1
 			continue
 		if instant or UIStyle.reduce_motion or not it.get("placed", false):
-			_stop_move(holder)
+			UIStyle.kill_tween(holder, &"hand_move_tw")
 			holder.position = pos
 			if not is_hv:
 				holder.rotation = rot
@@ -278,14 +266,6 @@ func layout(new_ids: Array, instant: bool, dur: float = MOVE, trans_type: Tween.
 	# The selected card's action row keeps to its card as the hand spreads or closes.
 	if gs.action_row != null and items.has(gs.selected_uid):
 		gs.action_row.follow(0.0 if instant or UIStyle.reduce_motion else UIStyle.dur(dur), trans_type, ease_type)
-
-
-## Ends a card's running slide (it is being placed at once).
-static func _stop_move(holder: Control) -> void:
-	if holder.has_meta(&"hand_move_tw"):
-		var t = holder.get_meta(&"hand_move_tw")
-		if t is Tween and (t as Tween).is_valid():
-			(t as Tween).kill()
 
 
 ## Syncs the hand widgets with my hand in the view and marks options / playable cards.
@@ -305,7 +285,7 @@ func render(targeting: bool) -> void:
 		for b in gs.pv(gs.me()).get("hand_blocked", []):
 			blocked_uids[int(b)] = true      # ints whatever the transport made of them
 	_gone.clear()
-	_syncing = true
+	syncing = true
 	for c in cards:
 		var uid: int = c["uid"]
 		seen[uid] = true
@@ -318,7 +298,6 @@ func render(targeting: bool) -> void:
 			holder.pivot_offset = holder.size / 2.0
 			var w := CardWidget.new()
 			w.auto_hover = false
-			w.show_tooltip = false      # 2026-10-18: hovering enlarges the card instead
 			w.pressed.connect(sel.on_widget_pressed)
 			w.double_pressed.connect(sel.on_widget_double)   # b #25
 			w.right_pressed.connect(sel.on_widget_right)
@@ -356,26 +335,8 @@ func render(targeting: bool) -> void:
 			h.queue_free()
 			items.erase(uid)
 	order = new_order
-	_syncing = false
+	syncing = false
 	var anim := new_ids if draws_me > 0 else []
 	if anim.size() > draws_me:
 		anim = anim.slice(anim.size() - draws_me)
 	layout(anim, false)
-	rail.visible = false   # Gilt field: the hand floats over the table (no rail)
-
-
-## The hand's ground (#31): a dark-wood gradient rising from the bottom edge (#000 at RAIL_A to clear)
-## with a faint gold line along its top. Click-through, behind the cards.
-class HandRail extends Control:
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		visible = false
-
-	func _draw() -> void:
-		var clear := Color(0, 0, 0, 0)
-		var dark := Color(0.03, 0.02, 0.01, RAIL_A)
-		draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]),
-			PackedColorArray([clear, clear, dark, dark]))
-		# The gold line fades out towards both ends so the rail has no hard corners.
-		var line := PackedVector2Array([Vector2(0, 0.5), Vector2(size.x * 0.2, 0.5), Vector2(size.x * 0.8, 0.5), Vector2(size.x, 0.5)])
-		draw_polyline_colors(line, PackedColorArray([Color(RAIL_LINE, 0.0), RAIL_LINE, RAIL_LINE, Color(RAIL_LINE, 0.0)]), 1.0, true)

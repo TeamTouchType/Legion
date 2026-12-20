@@ -36,7 +36,7 @@ func series_command(s: Series) -> Dictionary:
 						var bd := CardDB.get_def(Series.default_basic())
 						return {"t": "draft_basic", "basic_type": String(bd["type"]), "basic_race": String(bd["race"])}
 					return {"t": "draft_confirm"}
-				s._ensure_offer(me)
+				s.drafting.ensure_offer(s, me)
 				return {"t": "draft_pick", "index": V1Cards.best_index(s.draft[me]["offer"], s.draft[me]["picked"], rng)}
 			if s.bot_deck_pick():
 				return {}   # J24: the player chooses this seat's deck (LocalHost "bot_deck")
@@ -75,7 +75,7 @@ func _reward_command(s: Series, r: Dictionary) -> Dictionary:
 	if up != -1 and left >= int(costs["upgrade"]):
 		options.append({"t": "reward_upgrade", "deck_index": up})
 	if left >= int(costs["add"]):
-		var pick := V1Cards.choose_card(Series.choose_pool(), deck, rng)
+		var pick := V1Cards.choose_card(CardOffers.choose_pool(), deck, rng)
 		if pick != -1:
 			options.append({"t": "reward_choose", "card_id": pick})
 	var dup := V1Cards.best_copy(deck)

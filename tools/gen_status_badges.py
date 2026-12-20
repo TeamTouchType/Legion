@@ -21,6 +21,11 @@ Stdlib only and deterministic: the same input always writes the same files.
 """
 from __future__ import annotations
 
+import sys
+if sys.argv[1:] in (["-h"], ["--help"]):   # help first: nothing runs and no library below is needed
+    print(__doc__)
+    sys.exit(0)
+
 import math
 import os
 import re

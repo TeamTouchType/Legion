@@ -2,7 +2,7 @@ class_name FxResourceEffects
 extends FxPart
 ## Effects on player resources and card flow: HP / AP change floaters on the player plates, the
 ## opponent's draw (card backs flying hand-ward) and the end-of-turn discard to the Spent pile.
-## D6 (owner feedback 2026-10-20): every HP / AP change also gets a small flourish on the display that
+## Every HP / AP change also gets a small flourish on the display that
 ## changed: a heal sends green motes up the HP bar under a light sweep, damage throws red sparks off it,
 ## an AP gain sparkles amber over the gems and an AP loss lets a dim puff fall from them. Their sounds
 ## (heal / damage / ap_gain / ap_loss) are scheduled once per event by FxPlayer (Sfx.for_fx).
@@ -25,7 +25,7 @@ func hp(p: int, d: int, quiet: bool = false) -> void:
 	var pl: PlayerPlate = _fx.screen.plate_of(p)
 	var heal := d > 0
 	if not quiet:
-		_fx.float_text(("+%d" % d) if heal else ("%d" % d), UIStyle.GOOD if heal else Color("ff6b5e"), pl.hp_anchor(), 28, 22.0, 0.7)
+		_fx.float_text(("+%d" % d) if heal else ("%d" % d), UIStyle.GOOD if heal else HURT_COL, pl.hp_anchor(), 28, 22.0, 0.7)
 	pl.pulse()
 	# The Vial of Life shakes its plate itself on damage (HpVial.shake_target), so no second shake here.
 	_hp_flourish(pl, heal, absi(d))
@@ -46,7 +46,7 @@ func ap(p: int, d: int) -> void:
 ## the bar; damage throws red sparks off the end of the fill. Bigger changes throw more.
 func _hp_flourish(pl: PlayerPlate, heal: bool, amount: int) -> void:
 	var r := pl.hp_bar.get_global_rect()
-	var n := clampi(6 + amount / 2, 6, 18)
+	var n := clampi(6 + int(amount / 2.0), 6, 18)
 	if heal:
 		_fx.burst(FxBurst.Kind.EMBER, Vector2(r.position.x + r.size.x * 0.5, r.position.y + 4.0), HEAL_COL, n, r.size.x * 0.55, 0.8)
 		_sweep(r, HEAL_COL)
@@ -54,7 +54,7 @@ func _hp_flourish(pl: PlayerPlate, heal: bool, amount: int) -> void:
 		var frac := HpVial.fraction(float(pl.hp_bar.hp), float(pl.hp_bar.max_hp))
 		var edge := Vector2(r.position.x + r.size.x * frac, r.get_center().y)
 		_fx.burst(FxBurst.Kind.SPARK, edge, HURT_COL.lightened(0.2), n, 40.0 + float(amount), 0.4)
-		_fx.burst(FxBurst.Kind.EMBER, edge, Color("ffb08a"), maxi(4, n / 2), 36.0, 0.55)
+		_fx.burst(FxBurst.Kind.EMBER, edge, Color("ffb08a"), maxi(4, int(n / 2.0)), 36.0, 0.55)
 
 
 ## AP flourish on `pl`'s gems: a gain sparkles amber over them, a loss lets a dim puff fall from them.
@@ -81,14 +81,8 @@ func _sweep(r: Rect2, col: Color) -> void:
 	gt.gradient = g
 	gt.width = 64
 	gt.height = 4
-	var band := TextureRect.new()
-	band.texture = gt
-	band.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	band.stretch_mode = TextureRect.STRETCH_SCALE
-	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var mat := CanvasItemMaterial.new()
-	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	band.material = mat
+	var band := RadialTexture.rect(gt)
+	band.material = FxGfx.additive()
 	# Clipped to the display it crosses, so the light never spills past the bar.
 	var clip := Control.new()
 	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -113,7 +107,7 @@ func draw_opp(p: int, n: int) -> void:
 	var to: Vector2 = _fx.screen.hand_anchor(p)
 	for i in mini(n, MAX_DRAW_GHOSTS):
 		var g := CardWidget.new().setup(_hidden_hand_view(), "back")
-		g.back_id = _fx.back_of(p)   # #33: the opponent's own card back
+		g.back_id = _fx.back_of(p)   # the opponent's own card back
 		g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		g.auto_hover = false
 		g.modulate.a = 0.0
@@ -140,7 +134,7 @@ func draw_opp(p: int, n: int) -> void:
 func discard(p: int, n: int) -> void:
 	if UIStyle.reduce_motion:
 		return
-	var screen: Control = _fx.screen
+	var screen := _fx.screen
 	var ghosts := []
 	if p == screen.me():
 		for g in screen.gone_hand_cards():
@@ -154,10 +148,9 @@ func discard(p: int, n: int) -> void:
 	for gh in ghosts:
 		var v: Dictionary = gh[1]
 		var w := CardWidget.new().setup(v, "back" if v.get("hidden", false) else "hand")
-		w.back_id = _fx.back_of(p)   # #33: face down, the owner's card back
+		w.back_id = _fx.back_of(p)   # face down, the owner's card back
 		w.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		w.auto_hover = false
-		w.show_tooltip = false
 		w.pivot_offset = w.size / 2.0
 		var from: Vector2 = gh[0]
 		w.position = _fx.fx_pos(from) - w.size / 2.0

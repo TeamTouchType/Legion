@@ -213,8 +213,8 @@ func _laid_out(c: Control) -> Control:
 	return c
 
 
-func _toast(root: Node) -> DevCardReset.Toast:
-	return root.find_child(DevCardReset.Toast.NODE_NAME, true, false) as DevCardReset.Toast
+func _toast(root: Node) -> DevCardReset.ResetToast:
+	return root.find_child(DevCardReset.ResetToast.NODE_NAME, true, false) as DevCardReset.ResetToast
 
 
 func test_card_list_backtick_click_resets_without_customising() -> void:
@@ -282,4 +282,4 @@ func test_deck_builder_backtick_clicks_reset_without_adding_or_removing() -> voi
 	assert_int(CardCollection.owned_count(UNIT)).is_equal(0)
 	assert_int(CardCollection.owned_count(SPELL)).is_equal(0)
 	assert_str(_toast(db.get_parent()).name_label.text).is_equal(String(CardDB.get_def(SPELL)["name"]))
-	assert_int(db.get_parent().find_children(DevCardReset.Toast.NODE_NAME, "", true, false).size()).is_equal(1)
+	assert_int(db.get_parent().find_children(DevCardReset.ResetToast.NODE_NAME, "", true, false).size()).is_equal(1)

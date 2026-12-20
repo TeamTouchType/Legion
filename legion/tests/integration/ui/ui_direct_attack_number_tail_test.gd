@@ -40,7 +40,7 @@ func before_test() -> void:
 	gs = auto_free(GameScreen.new())
 	gs.size = Vector2(1600, 1000)
 	add_child(gs)
-	GameScreen._coin_shown[String(host.series.view_for(a).get("save_id", "local"))] = true
+	GameOpening.coin_shown[String(host.series.view_for(a).get("save_id", "local"))] = true
 	await gs.attach(host.seats[a])
 	await await_idle_frame()
 
@@ -95,7 +95,7 @@ func test_direct_attack_stops_gating_when_the_attacker_is_back() -> void:
 	var e := {"k": "attack", "from": {"p": a, "slot": 0}, "to": {"p": o, "direct": true}}
 	var w := _widget(0)
 	# Act
-	gs.fx._strike.direct(e, 5)
+	gs.fx.strike.direct(e, 5)
 	var t := 0.0
 	while gs.fx.gating() and t < 4.0:
 		for tw in gs.fx._tweens.filter(func(x): return x is Tween and x.is_valid() and x.is_running()):

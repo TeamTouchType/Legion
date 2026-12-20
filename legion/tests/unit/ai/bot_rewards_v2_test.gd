@@ -60,7 +60,7 @@ func test_bot_upgrade_target_is_a_card_that_can_still_gain_one() -> void:
 		s.deck_upgrades[1][i] = CardUpgrades.available(int(s.decks[1][i]), [])
 	s.deck_upgrades[1][4] = []
 	# Act
-	var i: int = BotBrain.upgrade_target(s.decks[1], s.deck_upgrades[1])
+	var i: int = BotDrafter.upgrade_target(s.decks[1], s.deck_upgrades[1])
 	# Assert
 	assert_int(i).is_equal(4)
 

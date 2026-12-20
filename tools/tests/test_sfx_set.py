@@ -8,6 +8,9 @@ Spell / Trap spotlight sits between the board sounds and the climaxes (K1), and 
 (hover < UI < cards < combat). The cue sheet (tiers, length windows) is design/audio/sfx-cues.json; the
 files are made by tools/sfx_master.py. Python stdlib only.
 
+Two kinds of registered name are not in the cue sheet: one with no file of its own, which plays its FALLBACKS cue
+(Sfx.asset_path), and the Fusion's build-up layer, mixed by hand from two takes and cut to end on the climax.
+
 Run: python -I -X utf8 -m unittest discover -s tools/tests -p "test_sfx_set.py"
 """
 import array
@@ -23,6 +26,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 SFX = os.path.join(ROOT, "legion", "assets", "audio", "sfx")
 CUES = os.path.join(ROOT, "design", "audio", "sfx-cues.json")
 SFX_GD = os.path.join(ROOT, "legion", "src", "ui", "audio", "sfx.gd")
+FX_SUMMON_GD = os.path.join(ROOT, "legion", "src", "ui", "fx", "fx_summon.gd")
+BUILDUP = "fusion_buildup"      # FxSummon.SOUND_BUILDUP: BUILDUP_LEN s long, masked by fusion_impact as it ends
 
 MAX_PEAK_DBFS = -1.0     # true-peak ceiling of the master is -1 dBTP, so samples stay under it
 MAX_DC = 0.002
@@ -51,6 +56,23 @@ def _names():
         s = f.read()
     block = s[s.index("const NAMES"):s.index("## F22 / F25")]
     return re.findall(r'"([a-z_0-9]+)"', block)
+
+
+def _fallbacks():
+    """{name: the cue it borrows when it has no file} (Sfx.FALLBACKS)."""
+    with open(SFX_GD, encoding="utf-8") as f:
+        s = f.read()
+    start = s.index("const FALLBACKS")
+    return dict(re.findall(r'"([a-z_0-9]+)": "([a-z_0-9]+)"', s[start:s.index("}", start)]))
+
+
+def _buildup_len():
+    with open(FX_SUMMON_GD, encoding="utf-8") as f:
+        return float(re.search(r"(?m)^const BUILDUP_LEN := ([\d.]+)", f.read()).group(1))
+
+
+def _has_file(name):
+    return os.path.exists(os.path.join(SFX, name + ".wav"))
 
 
 _CACHE = {}
@@ -137,15 +159,23 @@ class SfxSetTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.cues = _cues()
-        cls.names = _names()
+        cls.registered = _names()
+        cls.names = [n for n in cls.registered if _has_file(n)]
 
-    def test_cue_sheet_covers_every_registered_name(self):
-        self.assertEqual(sorted(self.cues), sorted(self.names))
+    def test_cue_sheet_covers_every_sound_with_a_file(self):
+        self.assertEqual(sorted(list(self.cues) + [BUILDUP]), sorted(self.names))
+
+    def test_a_name_without_a_file_borrows_one_that_exists(self):
+        borrowed = _fallbacks()
+        for n in self.registered:
+            if not _has_file(n):
+                with self.subTest(cue=n):
+                    self.assertIn(n, borrowed, "%s.wav is missing and Sfx.FALLBACKS names no other cue" % n)
+                    self.assertTrue(_has_file(borrowed[n]), "%s borrows %s.wav, which is missing" % (n, borrowed[n]))
 
     def test_every_cue_is_a_44k_16bit_wav(self):
         for n in self.names:
             with self.subTest(cue=n):
-                self.assertTrue(os.path.exists(os.path.join(SFX, n + ".wav")), "%s.wav missing" % n)
                 _, sr, sw, ch = _load(n)
                 self.assertEqual(sr, 44100)
                 self.assertEqual(sw, 2)
@@ -161,7 +191,7 @@ class SfxSetTest(unittest.TestCase):
                     self.assertLess(abs(sum(x) / len(x)), MAX_DC)
 
     def test_every_cue_fits_its_length_window(self):
-        for n in self.names:
+        for n in self.cues:
             with self.subTest(cue=n):
                 chans, sr, _, _ = _load(n)
                 lo, hi = self.cues[n]["len"]
@@ -169,8 +199,14 @@ class SfxSetTest(unittest.TestCase):
                 self.assertGreaterEqual(dur, lo * 0.5)
                 self.assertLessEqual(dur, hi + 0.02)
 
+    def test_the_fusion_build_up_is_as_long_as_the_build_and_ends_without_a_click(self):
+        chans, sr, _, _ = _load(BUILDUP)
+        x = _mono(chans)
+        self.assertAlmostEqual(len(x) / sr, _buildup_len(), delta=0.02)
+        self.assertLessEqual(_db(max(abs(v) for v in x[-8:])) - _db(max(_env(x, sr))), MAX_END_DB)
+
     def test_every_cue_fades_to_silence(self):
-        for n in self.names:
+        for n in self.cues:
             with self.subTest(cue=n):
                 chans, sr, _, _ = _load(n)
                 x = _mono(chans)

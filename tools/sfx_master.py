@@ -19,6 +19,11 @@ Loudness is measured as the loudest 100 ms of K-weighted (ITU-R BS.1770) power, 
 counted as played on both speakers. Short UI cues have no 400 ms momentary window, so one metric (M100)
 is used for every cue and every tier has a target (TIERS below).
 """
+
+import sys
+if sys.argv[1:] in (["-h"], ["--help"]):   # help first: nothing runs and no library below is needed
+    print(__doc__)
+    sys.exit(0)
 import json
 import math
 import os

@@ -20,7 +20,6 @@ extends Control
 ## The screen has faded out (it frees itself next).
 signal finished
 
-const STAGE := Vector2(1600, 1000)
 const CENTRE := Vector2(800, 400)
 ## The dim over the shop: #070605b3 and a vignette (clear to 30 %, #070605f2 at the edge of a 55 % x 60 % ellipse at
 ## 50 % 43 %).
@@ -90,13 +89,14 @@ var dim: Control
 var closing := false
 
 var _life := 0.0
-var _count_k := 0.0
-var _gem: Texture2D
+## The running count (closing stops it).
+var _count_tw: Tween
+var gem: Texture2D
 
 
 ## Opens the success screen over `parent` (full window) for a purchase of `p_gems` that took the total from `p_before`
 ## to `p_total`, and returns it.
-static func open(parent: Node, p_gems: int, p_before: int, p_total: int, _pack: Dictionary = {}) -> GemPurchaseOverlay:
+static func open(parent: Node, p_gems: int, p_before: int, p_total: int) -> GemPurchaseOverlay:
 	var o := GemPurchaseOverlay.new()
 	o.gems = maxi(0, p_gems)
 	o.before = maxi(0, p_before)
@@ -115,7 +115,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_gem = load(PostGameScreen.GEM_ART) if ResourceLoader.exists(PostGameScreen.GEM_ART) else null
+	gem = load(PostGameScreen.GEM_ART) if ResourceLoader.exists(PostGameScreen.GEM_ART) else null
 	blur = ColorRect.new()
 	blur.name = "Blur"
 	blur.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -130,14 +130,10 @@ func _ready() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dim.draw.connect(_draw_dim)
 	add_child(dim)
-	stage = Control.new()
-	stage.name = "Stage"
-	stage.size = STAGE
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(stage)
+	stage = StageLayout.make(self)
 	fx = Fx.new(self)
 	fx.name = "Fx"
-	fx.size = STAGE
+	fx.size = StageLayout.STAGE
 	stage.add_child(fx)
 	amount = PostGameText.new("+0", Gilt.font("h", 600, 6.0), AMOUNT_PX)
 	amount.name = "Amount"
@@ -148,38 +144,38 @@ func _ready() -> void:
 	amount.trail = 6.0
 	amount.refresh()
 	amount.position = Vector2(0, AMOUNT_TOP)
-	amount.size = Vector2(STAGE.x, amount.line_size().y)
-	amount.pivot_offset = Vector2(STAGE.x / 2.0, amount.size.y * 0.55)
+	amount.size = Vector2(StageLayout.STAGE.x, amount.line_size().y)
+	amount.pivot_offset = Vector2(StageLayout.STAGE.x / 2.0, amount.size.y * 0.55)
 	stage.add_child(amount)
-	added = Gilt._label("GEMS ADDED", ADDED_PX, Gilt.GOLD_L, Gilt.font("h", 600, 14.0))
+	added = Gilt.label("GEMS ADDED", ADDED_PX, Gilt.GOLD_L, Gilt.font("h", 600, 14.0))
 	added.name = "Added"
 	added.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	added.position = Vector2(-7.0, AMOUNT_TOP + amount.size.y - 6.0)
-	added.size = Vector2(STAGE.x, 0)
+	added.size = Vector2(StageLayout.STAGE.x, 0)
 	stage.add_child(added)
 	balance_row = HBoxContainer.new()
 	balance_row.name = "Balance"
 	balance_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	balance_row.add_theme_constant_override("separation", 10)
 	balance_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bl := Gilt._label("Balance", 16, Gilt.MUTED, Gilt.font("l", 600, 1.5))
+	var bl := Gilt.label("Balance", 16, Gilt.MUTED, Gilt.font("l", 600, 1.5))
 	bl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	balance_row.add_child(bl)
 	var bg := TextureRect.new()
 	bg.name = "Gem"
-	bg.texture = load(PostGameScreen.GEM_SMALL_ART) if ResourceLoader.exists(PostGameScreen.GEM_SMALL_ART) else _gem
+	bg.texture = load(PostGameScreen.GEM_SMALL_ART) if ResourceLoader.exists(PostGameScreen.GEM_SMALL_ART) else gem
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	bg.custom_minimum_size = Vector2(26, 26)
 	bg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	balance_row.add_child(bg)
-	balance_label = Gilt._label("", 20, Gilt.GOLD_L, Gilt.font("h", 600, 1.0))
+	balance_label = Gilt.label("", 20, Gilt.GOLD_L, Gilt.font("h", 600, 1.0))
 	balance_label.name = "Count"
 	balance_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	balance_row.add_child(balance_label)
 	balance_row.position = Vector2(0, added.position.y + 30.0 + BALANCE_GAP)
-	balance_row.size = Vector2(STAGE.x, 30)
+	balance_row.size = Vector2(StageLayout.STAGE.x, 30)
 	stage.add_child(balance_row)
 	hint = HBoxContainer.new()
 	hint.name = "Hint"
@@ -187,12 +183,12 @@ func _ready() -> void:
 	hint.add_theme_constant_override("separation", 12)
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hint.add_child(_diamond())
-	var hl := Gilt._label(HINT_TEXT.to_upper(), 13, Gilt.PARCH, Gilt.font("l", 600, 5.0))
+	var hl := Gilt.label(HINT_TEXT.to_upper(), 13, Gilt.PARCH, Gilt.font("l", 600, 5.0))
 	hl.name = "Text"
 	hint.add_child(hl)
 	hint.add_child(_diamond())
 	hint.position = Vector2(0, HINT_TOP)
-	hint.size = Vector2(STAGE.x, 20)
+	hint.size = Vector2(StageLayout.STAGE.x, 20)
 	stage.add_child(hint)
 	resized.connect(_fit)
 	_fit()
@@ -218,13 +214,9 @@ static func _diamond() -> Control:
 
 
 func _fit() -> void:
-	var k := minf(size.x / STAGE.x, size.y / STAGE.y) if size.x > 0.0 and size.y > 0.0 else 1.0
-	stage.scale = Vector2(k, k)
-	stage.position = ((size - STAGE * k) / 2.0).floor()
-	if blur != null and blur.material != null:
-		(blur.material as ShaderMaterial).set_shader_parameter("radius", BLUR_PX * k)
-	if dim != null:
-		dim.queue_redraw()
+	var k := StageLayout.place(stage, size)
+	(blur.material as ShaderMaterial).set_shader_parameter("radius", BLUR_PX * k)
+	dim.queue_redraw()
 
 
 ## The dim over the whole window: the flat wash and the vignette over the stage's frame.
@@ -232,7 +224,7 @@ func _draw_dim() -> void:
 	var full := Rect2(Vector2.ZERO, size)
 	dim.draw_rect(full, DIM)
 	var k := stage.scale.x if stage != null else 1.0
-	var frame := Rect2(stage.position if stage != null else Vector2.ZERO, STAGE * k)
+	var frame := Rect2(stage.position if stage != null else Vector2.ZERO, StageLayout.STAGE * k)
 	var c := frame.position + frame.size * Vector2(0.5, 0.43)
 	var r := frame.size * Vector2(0.55, 0.6)
 	var n := 48
@@ -252,10 +244,10 @@ func _draw_dim() -> void:
 func _intro() -> void:
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, UIStyle.dur(FADE_IN_S)).set_trans(Tween.TRANS_SINE)
-	var ct := create_tween()
-	ct.tween_interval(UIStyle.dur(COUNT_AT))
-	ct.tween_method(_set_count, 0.0, 1.0, UIStyle.dur(COUNT_S)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	ct.tween_callback(_landed)
+	_count_tw = create_tween()
+	_count_tw.tween_interval(UIStyle.dur(COUNT_AT))
+	_count_tw.tween_method(_set_count, 0.0, 1.0, UIStyle.dur(COUNT_S)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_count_tw.tween_callback(_landed)
 	for p in [[added, 0.5, Vector2(0, 10)], [balance_row, 0.6, Vector2(0, 10)]]:
 		var c := p[0] as Control
 		var to := c.position
@@ -277,7 +269,6 @@ func _intro() -> void:
 
 ## The amount and the balance at count progress `k` (0..1).
 func _set_count(k: float) -> void:
-	_count_k = k
 	shown = roundi(gems * k)
 	shown_balance = before + roundi((total - before) * k)
 	amount.text = "+" + GemBank.text(shown)
@@ -311,6 +302,8 @@ func close() -> void:
 		return
 	closing = true
 	Sfx.play("gem_pouch")   # the gems go into the bag
+	if _count_tw != null:
+		_count_tw.kill()
 	_set_count(1.0)
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, UIStyle.dur(FADE_OUT_S)).set_trans(Tween.TRANS_SINE)
@@ -321,7 +314,7 @@ func close() -> void:
 
 func _gui_input(e: InputEvent) -> void:
 	var mb := e as InputEventMouseButton
-	if mb != null and not mb.pressed and can_close():
+	if mb != null and not mb.pressed and not GiltPress.is_wheel(mb) and can_close():
 		accept_event()
 		close()
 	elif mb != null:
@@ -365,8 +358,8 @@ class Fx extends Control:
 	func _init(p_o: GemPurchaseOverlay) -> void:
 		o = p_o
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_burst_tex = PostGameScreen.Grade.radial_texture([Color("ff6a4a66"), Color("f0c06a26"), Color("f0c06a00")], [0.0, 0.35, 1.0])
-		_core_tex = PostGameScreen.Grade.radial_texture([Color("ff8a6a88"), Color("ff6a4a00")], [0.0, 1.0])
+		_burst_tex = RadialTexture.of([Color("ff6a4a66"), Color("f0c06a26"), Color("f0c06a00")], [0.0, 0.35, 1.0], 512)
+		_core_tex = RadialTexture.of([Color("ff8a6a88"), Color("ff6a4a00")], [0.0, 1.0], 512)
 
 	## Shows the end state at once and holds still (Reduce motion).
 	func settle() -> void:
@@ -418,7 +411,7 @@ class Fx extends Control:
 		var core := CORE_RECT.grow(18.0 * kick)
 		draw_texture_rect(_core_tex, core, false, Color(1, 1, 1, appear * (0.85 + 0.15 * pulse + 0.3 * kick)))
 		# The flying rubies: out of the centre, then floating.
-		var tex := o._gem
+		var tex := o.gem
 		for i in FLYERS.size():
 			var f: Array = FLYERS[i]
 			var sz := float(f[2])

@@ -1,14 +1,14 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## Card collection online (owner, 10 Dec 2026, design/card-collection.md: "your copies' finish/art and your chosen
 ## borders show on your cards in every view, including your opponent's screen online"): over a real ENet connection
 ## each seat's "custom_deck" carries its looks; the host validates them and both seats' views show each seat's cards
 ## with their owner's looks. A forged look falls back to default.
 
-const PORT := 24881
 const BASIC := 1
 const UNIT := 7
 const FUSION := 59
 
+var port := 0
 var host: NetSession
 var client: NetSession
 var roots: Array = []
@@ -16,6 +16,8 @@ var errs: Array = [[], []]
 
 
 func before_test() -> void:
+	SteamOff.begin()
+	port = NetTestPorts.one()
 	SeriesStore.DIR = "user://test_saves"
 	var hroot := Node.new()
 	hroot.name = "LH"
@@ -34,20 +36,12 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	SteamOff.end()
 	for n in roots:
 		n.queue_free()
 	roots = []
 	for i in 5:
 		await get_tree().process_frame
-
-
-func _wait(cond: Callable, frames: int = 600) -> bool:
-	var deadline := Time.get_ticks_msec() + frames * 1000 / 60
-	while Time.get_ticks_msec() < deadline:
-		if cond.call():
-			return true
-		await get_tree().process_frame
-	return cond.call()
 
 
 func _deck() -> Array:
@@ -78,14 +72,14 @@ func _seen(seat: int, uid: int) -> Dictionary:
 
 
 func test_each_seats_looks_show_in_both_views(timeout := 60000) -> void:
-	assert_str(host.host_enet(PORT, {"seed": 77, "best_of": 3, "deck_mode": "starter"})).is_empty()
-	assert_str(client.join_enet("127.0.0.1", PORT)).is_empty()
-	assert_bool(await _wait(func(): return host.remote_peer != 0 and not client.local_seat.last_view.is_empty())).is_true()
+	assert_str(host.host_enet(port, {"seed": 77, "best_of": 3, "deck_mode": "starter"})).is_empty()
+	assert_str(client.join_enet("127.0.0.1", port)).is_empty()
+	assert_bool(await wait_until(func(): return host.remote_peer != 0 and not client.local_seat.last_view.is_empty())).is_true()
 	host.local_seat.send({"t": "custom_deck", "cards": _deck(), "name": "Host deck",
 		"looks": {str(UNIT): {"v": ["holo", "holo"], "b": "gold"}}})
 	client.local_seat.send({"t": "custom_deck", "cards": _deck(), "name": "Client deck",
 		"looks": {str(FUSION): {"v": ["alt_ultra"], "b": "elemental"}, str(UNIT): {"v": ["forged!"], "b": "<x>"}}})
-	var ok: bool = await _wait(func(): return host.series.stage == Series.STAGE_GAME)
+	var ok: bool = await wait_until(func(): return host.series.stage == Series.STAGE_GAME)
 	assert_bool(ok).override_failure_message("errors: %s / %s, stage %s" % [errs[0], errs[1], host.series.stage]).is_true()
 	var m: MatchEngine = host.series.game
 	# The host validated the client's map: the forged UNIT entry is dropped.
@@ -96,7 +90,7 @@ func test_each_seats_looks_show_in_both_views(timeout := 60000) -> void:
 	m.place_unit(hu, 0, 0, "atk")
 	m.place_unit(cf, 1, 0, "atk")
 	host._broadcast()
-	assert_bool(await _wait(func(): return not _seen(1, hu).is_empty() and not _seen(1, cf).is_empty())).is_true()
+	assert_bool(await wait_until(func(): return not _seen(1, hu).is_empty() and not _seen(1, cf).is_empty())).is_true()
 	for seat in [0, 1]:
 		var a := _seen(seat, hu)
 		assert_str(String(a.get("finish", ""))).is_equal("holo")

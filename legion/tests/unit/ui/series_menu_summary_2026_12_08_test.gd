@@ -14,7 +14,6 @@ func _compact(best: int, names: Array = ["Player", "Bot"]) -> SeriesScoreboard:
 	var hist := [{"game": 1, "winner": 1, "turns": 1}]
 	var view := {"best_of": best, "history": hist, "scores": [0, 1], "names": names, "stage": "game", "mode": "bot"}
 	var sb: SeriesScoreboard = auto_free(SeriesScoreboard.new())
-	sb.compact = true
 	sb.name_max = GameMenu.SERIES_NAME_MAX
 	add_child(sb)
 	sb.show_model(SeriesResults.model(view, 0), "t")

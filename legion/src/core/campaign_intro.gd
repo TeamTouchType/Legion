@@ -41,13 +41,13 @@ static func for_room(run: CampaignRun, id: int, data: Dictionary = {}) -> Dictio
 	return pick(d, kind, String(r.get("deck_id", "")), run.derive("intro:%d" % id), run.enemy_name(id))
 
 
-## The intro for a room of kind `kind` whose deck is `deck_id`, drawn from `seed` (see the class doc). Pure.
-static func pick(d: Dictionary, kind: String, deck_id: String, seed: int, enemy_name: String = "") -> Dictionary:
+## The intro for a room of kind `kind` whose deck is `deck_id`, drawn from `seed_value` (see the class doc). Pure.
+static func pick(d: Dictionary, kind: String, deck_id: String, seed_value: int, enemy_name: String = "") -> Dictionary:
 	var cutouts: Dictionary = d.get("cutouts", {})
 	if cutouts.is_empty():
 		return {}
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
+	rng.seed = seed_value
 	var keys := cutouts.keys()
 	keys.sort()
 	var key := String((d.get("decks", {}) as Dictionary).get(deck_id, ""))

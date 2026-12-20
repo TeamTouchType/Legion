@@ -36,17 +36,21 @@ static func sanitize(text: String) -> String:
 		if t == s:
 			break
 		s = t
-	s = s.replace("[", "(").replace("]", ")")
+	var out := _one_line(s.replace("[", "(").replace("]", ")"))
+	if out.length() > MAX_LEN:
+		out = out.substr(0, MAX_LEN).strip_edges()
+	return out
+
+
+## `text` on one line: control and invisible characters become spaces, runs of spaces one, the ends trimmed.
+static func _one_line(text: String) -> String:
 	var out := ""
-	for ch in s:
+	for ch in text:
 		var c := ch.unicode_at(0)
 		out += " " if (c < 32 or c == 127 or (c >= 0x200B and c <= 0x200F) or c == 0x2028 or c == 0x2029) else ch
 	while out.contains("  "):
 		out = out.replace("  ", " ")
-	out = out.strip_edges()
-	if out.length() > MAX_LEN:
-		out = out.substr(0, MAX_LEN).strip_edges()
-	return out
+	return out.strip_edges()
 
 
 ## A sender name cleaned like a message, capped at MAX_NAME; "Player" when nothing is left.
@@ -55,6 +59,25 @@ static func clean_name(n: String) -> String:
 	if s.length() > MAX_NAME:
 		s = s.substr(0, MAX_NAME).strip_edges()
 	return s if s != "" else "Player"
+
+
+## A player's name for their seat: on one line, capped at MAX_NAME, "Player" when nothing is left. Brackets stay
+## ("[TAG] Bob" is a name people use); whatever draws a name as BBCode neutralises them itself (GameLog does).
+static func seat_name(n: String) -> String:
+	var s := _one_line(n).substr(0, MAX_NAME).strip_edges()
+	return s if s != "" else "Player"
+
+
+## Chat line `e` as a host sent it, with the known fields of the right types only and its text cleaned again; {} when it is
+## no chat line.
+static func checked_line(e: Dictionary) -> Dictionary:
+	var role := String(e.get("role", "")) if e.get("role") is String else ""
+	if not role in ["player", "spectator", "system", "notice"]:
+		return {}
+	var seat: int = int(e.get("seat", -1)) if (e.get("seat") is int or e.get("seat") is float) else -1
+	var sid: int = int(e.get("sid", -1)) if role == "spectator" and (e.get("sid") is int or e.get("sid") is float) else -1
+	return {"from": clean_name(String(e.get("from", ""))) if role in ["player", "spectator"] else "",
+		"role": role, "seat": clampi(seat, -1, 1), "sid": sid, "text": sanitize(String(e.get("text", "")))}
 
 
 ## Per-sender sliding-window rate limit (host side, keyed by peer; the client keeps its own).

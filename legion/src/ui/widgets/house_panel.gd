@@ -21,11 +21,8 @@ const HEAD_H := 22.0
 ## Line width and corner radius.
 const BORDER := 1
 const RADIUS := 4
-## Kept for callers: the old accent bar's room (the Gilt plate has none).
-const ACCENT_W := 0.0
 ## Surface fill (giltlib modal #100D0Bf2) and its leather grain.
 const BODY_TOP := Gilt.MODAL_FILL
-const BODY_BOTTOM := Gilt.MODAL_FILL
 const GRAIN := 0.16
 ## Pop-in: start scale and the flare that settles (attention and appear).
 const POP_SCALE := 0.96
@@ -39,7 +36,7 @@ const GLOW_REST_A := 0.6
 const GLOW_REST_SIZE := 22
 const GLOW_FLARE_SIZE := 28
 
-## Header row: the pip, `title_label` and `tag_label` (null without a header).
+## Header row: `title_label` and `tag_label` (null without a header).
 var head_row: HBoxContainer
 ## Header strip title (small caps, bright gold).
 var title_label: Label
@@ -47,12 +44,6 @@ var title_label: Label
 var tag_label: Label
 ## Content column under the header; add the panel's content here.
 var body: VBoxContainer
-## Corner flourish arm length (px); the header row keeps its tag clear of the flourish.
-var arm: float = 14.0:
-	set(v):
-		arm = v
-		_fit_head_end()
-		queue_redraw()
 ## Draw the faint diagonal weave over the body.
 var weave: bool = true
 ## appear() plays the panel_open cue.
@@ -60,7 +51,6 @@ var open_sound: bool = true
 
 var _box: StyleBoxFlat
 var _col: VBoxContainer
-var _head_end: Control
 var _header: bool = true
 var _tween: Tween
 ## True while dismiss() plays the closing motion (the panel is still visible until it ends).
@@ -69,7 +59,7 @@ var _gen := 0
 
 
 ## `title` and `tag` fill the header strip (`header` false leaves it out). `pad` is the content
-## padding: x on the left (plus the accent bar) and right, y at the bottom (and at the top
+## padding: x on the left and right, y at the bottom (and at the top
 ## without a header). `gap` separates the header from the body and the body's children.
 func _init(title: String = "", tag: String = "", pad: Vector2 = Vector2(22, 18), gap: int = 10, header: bool = true) -> void:
 	_header = header
@@ -80,7 +70,7 @@ func _init(title: String = "", tag: String = "", pad: Vector2 = Vector2(22, 18),
 	_box.set_border_width_all(0)   # the line is drawn in _draw (over the surface), in border_color
 	_box.set_corner_radius_all(RADIUS)
 	_box.anti_aliasing = true
-	_box.content_margin_left = pad.x + ACCENT_W
+	_box.content_margin_left = pad.x
 	_box.content_margin_right = pad.x
 	_box.content_margin_top = pad.y
 	_box.content_margin_bottom = pad.y
@@ -107,20 +97,14 @@ func _init(title: String = "", tag: String = "", pad: Vector2 = Vector2(22, 18),
 		tag_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		tag_label.visible = tag != ""
 		head_row.add_child(tag_label)
-		_head_end = Control.new()
-		_head_end.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		head_row.add_child(_head_end)
-		_fit_head_end()
+		# Keeps the row's gap after the tag, where the panel's padding begins.
+		var head_end := Control.new()
+		head_end.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		head_row.add_child(head_end)
 	body = VBoxContainer.new()
 	body.add_theme_constant_override("separation", gap)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_col.add_child(body)
-
-
-# Room at the right end of the header row so the tag never runs under the corner flourish.
-func _fit_head_end() -> void:
-	if _head_end != null:
-		_head_end.custom_minimum_size.x = 0.0
 
 
 ## The rim style (border colour, glow, content margins).
@@ -155,16 +139,13 @@ func chrome_size() -> Vector2:
 const HEADLINE_SCREEN_PX := 22
 
 
-## Adds the house headline to the body: a display-face title with depth (TitleText, D3) over a
-## fading gold rule. Returns the title label (its TitleText overlay draws it; set `text` and the
-## font size on the label as before). `tier` -1 picks SCREEN for `font_size` >= HEADLINE_SCREEN_PX,
-## else SECTION (whose own underline is left to the house rule). `wrap` word-wraps it: use it only
-## on a panel with a set width (a wrapped label in a content-sized panel measures itself one word
-## wide and makes the panel tall).
-func add_headline(text: String, font_size: int = 21, centred: bool = false, rule_h: float = 8.0, wrap: bool = true, tier: int = -1) -> Label:
+## Adds the house headline to the body: a gilt heading (letter-spacing 2.0 from `font_size` >= HEADLINE_SCREEN_PX) over a
+## fading gold rule. Returns the title label. `wrap_text` word-wraps it: use it only on a panel with a set width (a
+## wrapped label in a content-sized panel measures itself one word wide and makes the panel tall).
+func add_headline(text: String, font_size: int = 21, centred: bool = false, rule_h: float = 8.0, wrap_text: bool = true) -> Label:
 	var t := Gilt.heading(text, font_size, Gilt.IVORY, 2.0 if font_size >= HEADLINE_SCREEN_PX else 1.5)
 	t.custom_minimum_size = Vector2(40, 0)
-	if wrap:
+	if wrap_text:
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if centred:
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -202,6 +183,7 @@ func fit(w: float) -> void:
 	size = Vector2(w, get_combined_minimum_size().y)
 	if not is_inside_tree():
 		return
+	@warning_ignore("missing_await")   # fire and forget: it re-measures over the next frames
 	_settle(w, gen)
 
 
@@ -324,13 +306,3 @@ static func _glow(a: float) -> Color:
 ## The panel's dark resting shadow.
 static func _rest_shadow() -> Color:
 	return Color(0, 0, 0, GLOW_REST_A)
-
-
-## Kept for callers: a small gold diamond (the Gilt eyebrow carries no pip).
-class Pip extends Control:
-	func _init() -> void:
-		custom_minimum_size = Vector2(9, 9)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		GiltDraw.diamond(self, size / 2.0, 8.0)

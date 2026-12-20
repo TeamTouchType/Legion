@@ -7,15 +7,15 @@ extends GdUnitTestSuite
 # ---------------------------------------------------------------- #33 prompt title
 
 func test_a_title_ending_with_the_card_name_splits_it_onto_its_own_line() -> void:
-	var parts := GamePromptBanner.split_title("Choose a stance for Bastion Wyrm, the Eternal Guardian.", "Bastion Wyrm, the Eternal Guardian")
+	var parts := PromptRules.split_title("Choose a stance for Bastion Wyrm, the Eternal Guardian.", "Bastion Wyrm, the Eternal Guardian")
 	assert_array(parts).is_equal(["Choose a stance for", "Bastion Wyrm, the Eternal Guardian"])
 
 
 func test_other_titles_stay_whole() -> void:
-	assert_array(GamePromptBanner.split_title("Choose a target", "Basic Mage")).is_equal(["Choose a target", ""])
-	assert_array(GamePromptBanner.split_title("Basic Mage attacks: respond?", "Basic Mage")).is_equal(["Basic Mage attacks: respond?", ""])
-	assert_array(GamePromptBanner.split_title("Place Basic Mage in a zone", "Basic Mage")).is_equal(["Place Basic Mage in a zone", ""])
-	assert_array(GamePromptBanner.split_title("Summon Hydra", "Hydra")).is_equal(["Summon Hydra", ""])   # one word left: no split
+	assert_array(PromptRules.split_title("Choose a target", "Basic Mage")).is_equal(["Choose a target", ""])
+	assert_array(PromptRules.split_title("Basic Mage attacks: respond?", "Basic Mage")).is_equal(["Basic Mage attacks: respond?", ""])
+	assert_array(PromptRules.split_title("Place Basic Mage in a zone", "Basic Mage")).is_equal(["Place Basic Mage in a zone", ""])
+	assert_array(PromptRules.split_title("Summon Hydra", "Hydra")).is_equal(["Summon Hydra", ""])   # one word left: no split
 
 
 # ---------------------------------------------------------------- #49 series medallion
@@ -53,7 +53,7 @@ func test_draft_slots_never_hide_a_pick() -> void:
 # ---------------------------------------------------------------- #67 pause
 
 func test_pause_wait_counts_minutes_and_seconds() -> void:
-	var e: GameSeriesOverlay.Elapsed = auto_free(GameSeriesOverlay.Elapsed.new(Time.get_ticks_msec() - 75500))
+	var e: SeriesPauseVeil.Elapsed = auto_free(SeriesPauseVeil.Elapsed.new(Time.get_ticks_msec() - 75500))
 	assert_str(e.text).is_equal("Waiting 1:15")
 
 
@@ -62,7 +62,7 @@ func test_pause_wait_counts_minutes_and_seconds() -> void:
 ## #82 (a passive count, not a button); owner feedback 6 Dec 2026 (D9): the deck builder shows a deck card
 ## per copy instead of a counted row, and a deck card holds no button.
 func test_deck_card_holds_no_button() -> void:
-	var t: DeckBuilder.DeckCardTile = auto_free(DeckBuilder.DeckCardTile.new())
+	var t: DeckCardGrid.Tile = auto_free(DeckCardGrid.Tile.new())
 	t.bind(MatchView.def_view(1), Vector2(64, 90.5))
 	assert_int(t.card_id).is_equal(1)
 	assert_array(t.find_children("*", "BaseButton", true, false)).is_empty()

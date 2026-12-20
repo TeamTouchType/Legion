@@ -1,23 +1,17 @@
-extends SceneTree
+extends "res://src/dev/dev_driver.gd"
 ## Dev-only windowed gallery of the Gilt kit and the Gilt card (UI redesign, owner 5 Dec 2026), for design
 ## reviews against ~/Pictures/legion/screens. Run NOT headless:
 ##   godot --path legion -s res://src/dev/gilt_gallery_shots.gd -- <absolute output dir>
 ## Writes kit.png (controls), cards.png (fronts, tokens, backs) and flip.png (rules backs).
 
-var out_dir := ""
 
-
-func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
+func _configure(args: PackedStringArray) -> void:
 	out_dir = args[0] if args.size() > 0 else "user://gilt_gallery"
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	root.size = Vector2i(1600, 1000)
+
+
+func _prepare() -> void:
 	run.call_deferred()
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await process_frame
 
 
 func _shot(name: String) -> void:
@@ -64,18 +58,7 @@ func _kit() -> void:
 	row.add_theme_constant_override("separation", 20)
 	col.add_child(row)
 	row.add_child(GiltSearch.new())
-	var types := HBoxContainer.new()
-	types.add_theme_constant_override("separation", 4)
-	for t in ["Fire", "Water", "Earth", "Lightning", "Light", "Dark", "Physical"]:
-		types.add_child(GiltChips.type_chip(t, t == "Fire"))
-	row.add_child(types)
-	var costs := HBoxContainer.new()
-	costs.add_theme_constant_override("separation", 2)
-	for c in ["0", "1", "2", "3", "4+"]:
-		costs.add_child(GiltChips.cost_chip(c, c == "1"))
-	row.add_child(costs)
 	var sel := GiltSelect.new(140)
-	sel.italic = true
 	sel.add_item("All Categories")
 	row.add_child(sel)
 	var row2 := HBoxContainer.new()
@@ -110,14 +93,9 @@ func _kit() -> void:
 	var row4 := HBoxContainer.new()
 	row4.add_theme_constant_override("separation", 16)
 	col.add_child(row4)
-	row4.add_child(GiltMedallion.new(3))
+	row4.add_child(SeriesDial.new(3))
 	var sb := VBoxContainer.new()
 	sb.custom_minimum_size = Vector2(300, 0)
-	var stats := HBoxContainer.new()
-	stats.add_theme_constant_override("separation", 8)
-	stats.add_child(GiltStatBox.new("ATK", 24, 24))
-	stats.add_child(GiltStatBox.new("DEF", 12, 8))
-	sb.add_child(stats)
 	sb.add_child(GiltRulesBlock.new([{"title": "On Summon", "text": "If you have another Unit in this Column: you can draw a card and gain +1 AP."},
 		{"title": "Once Per Turn", "text": "You can lose -1 AP to Summon a Unit with 20 ATK or less from Spent in this Column."}], 13.5, 300))
 	row4.add_child(sb)

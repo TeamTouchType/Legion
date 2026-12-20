@@ -43,8 +43,8 @@ func _builder_on(deck: String, cards: Array, desc: String = "") -> DeckBuilder:
 func _leaves_without_asking(db: DeckBuilder) -> bool:
 	var closed := [0]
 	db.closed.connect(func(): closed[0] += 1)
-	db._on_back()
-	var asked := db._modal_open()
+	db.back()
+	var asked := db.popup_open()
 	if asked:
 		db._overlay.queue_free()
 	return closed[0] == 1 and not asked

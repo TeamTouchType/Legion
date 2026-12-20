@@ -78,7 +78,7 @@ func _pile_pick(cards: Array, mx: int = 1) -> SpySeat:
 
 
 func _well_cards() -> Array:
-	return gs.prompt.tray_box.find_children("*", "CardWidget", true, false)
+	return gs.prompt.well.tray_box.find_children("*", "CardWidget", true, false)
 
 
 func _expand() -> GiltRoundButton:
@@ -88,7 +88,7 @@ func _expand() -> GiltRoundButton:
 func _open_modal() -> Control:
 	_expand().pressed.emit()
 	await await_idle_frame()
-	return gs.prompt.options_modal
+	return gs.prompt.well.options_modal
 
 
 func _kinds(spy: SpySeat) -> Array:
@@ -155,12 +155,12 @@ func test_well_card_width_fits_two_cards_across_the_pane() -> void:
 	# Arrange: the pane body of the side column at 1600 x 1000 is about 264 px wide.
 	var body := 264.0
 	# Act
-	var w := GamePromptBanner.well_card_w(body)
+	var w := PromptWell.card_w(body)
 	# Assert: two cards and their gap fit inside the well's padding and edges; one column is twice as wide.
-	assert_int(GamePromptBanner.WELL_COLS).is_equal(2)
-	assert_float(2.0 * w + GamePromptBanner.WELL_GAP).is_less_equal(body - 18.0 - 2.0 * GamePromptBanner.WELL_EDGE)
-	assert_float(w).is_greater_equal(GamePromptBanner.WELL_CARD_MIN)
-	assert_float(GamePromptBanner.well_card_w(body, INF, 1)).is_greater(w * 1.8)
+	assert_int(PromptWell.COLS).is_equal(2)
+	assert_float(2.0 * w + PromptWell.GAP).is_less_equal(body - 18.0 - 2.0 * PromptWell.EDGE)
+	assert_float(w).is_greater_equal(PromptWell.CARD_MIN)
+	assert_float(PromptWell.card_w(body, INF, 1)).is_greater(w * 1.8)
 
 
 func test_pile_choice_lists_cards_two_per_row_inside_the_well() -> void:
@@ -169,7 +169,7 @@ func test_pile_choice_lists_cards_two_per_row_inside_the_well() -> void:
 	var pr := gs.prompt
 	var cards := _well_cards()
 	# Assert: rows of two (left, right), the fifth alone on the third row, every card inside the well.
-	assert_bool(pr.tray.visible).is_true()
+	assert_bool(pr.well.tray.visible).is_true()
 	assert_int(cards.size()).is_equal(5)
 	var r: Array = cards.map(func(c): return (c as Control).get_global_rect())
 	assert_float(r[0].position.y).is_equal_approx(r[1].position.y, 0.5)
@@ -177,7 +177,7 @@ func test_pile_choice_lists_cards_two_per_row_inside_the_well() -> void:
 	assert_float(r[2].position.x).is_equal_approx(r[0].position.x, 0.5)
 	assert_float(r[2].position.y).is_greater(r[0].end.y)
 	assert_float(r[4].position.y).is_greater(r[2].end.y)
-	var well: Rect2 = pr.tray.get_global_rect()
+	var well: Rect2 = pr.well.tray.get_global_rect()
 	for rc in r:
 		assert_float((rc as Rect2).position.x).is_greater_equal(well.position.x)
 		assert_float((rc as Rect2).end.x).is_less_equal(well.end.x)
@@ -209,7 +209,7 @@ func test_expand_button_opens_a_modal_holding_every_option_big() -> void:
 	await await_idle_frame()
 	# Assert: one big card per option, in the list's order, over the screen.
 	assert_object(modal).is_not_null()
-	assert_bool(gs.prompt.options_open()).is_true()
+	assert_bool(gs.prompt.well.options_open()).is_true()
 	assert_bool(modal.is_visible_in_tree()).is_true()
 	var ws: Array = modal.card_widgets()
 	assert_array(ws.map(func(w): return int((w as Node).get_meta("option")))).is_equal([0, 1, 2, 3, 4])
@@ -227,7 +227,7 @@ func test_picking_a_card_in_the_modal_answers_the_choice_and_closes_it() -> void
 	await await_idle_frame()
 	# Assert: the same answer as the list's card, and the modal is gone.
 	assert_array(spy.sent).is_equal([{"t": "choose", "id": 7701, "indices": [2]}])
-	assert_bool(gs.prompt.options_open()).is_false()
+	assert_bool(gs.prompt.well.options_open()).is_false()
 
 
 func test_multi_pick_in_the_modal_marks_the_card_and_its_confirm_answers() -> void:
@@ -239,7 +239,7 @@ func test_multi_pick_in_the_modal_marks_the_card_and_its_confirm_answers() -> vo
 	(ws[1] as CardWidget).pressed.emit(ws[1])
 	(ws[3] as CardWidget).pressed.emit(ws[3])
 	await await_idle_frame()
-	var still_open: bool = gs.prompt.options_open()
+	var still_open: bool = gs.prompt.well.options_open()
 	# Owner, 11 Dec 2026: picked cards of a multi-pick glow blue (picked), not the selection corners.
 	var marked: bool = (ws[1] as CardWidget).picked and (ws[3] as CardWidget).picked and not (ws[1] as CardWidget).selected
 	var order := [(ws[1] as CardWidget).order_no, (ws[3] as CardWidget).order_no]
@@ -253,7 +253,7 @@ func test_multi_pick_in_the_modal_marks_the_card_and_its_confirm_answers() -> vo
 	assert_bool(marked).is_true()
 	assert_array(order).is_equal([1, 2])
 	assert_array(spy.sent).is_equal([{"t": "choose", "id": 7702, "indices": [1, 3]}])
-	assert_bool(gs.prompt.options_open()).is_false()
+	assert_bool(gs.prompt.well.options_open()).is_false()
 
 
 func test_close_button_closes_the_modal_and_keeps_the_choice() -> void:
@@ -264,9 +264,9 @@ func test_close_button_closes_the_modal_and_keeps_the_choice() -> void:
 	modal.close_button().pressed.emit()
 	await await_idle_frame()
 	# Assert: nothing sent; the choice and its list are still up.
-	assert_bool(gs.prompt.options_open()).is_false()
+	assert_bool(gs.prompt.well.options_open()).is_false()
 	assert_array(spy.sent).is_empty()
-	assert_bool(gs.prompt.tray.visible).is_true()
+	assert_bool(gs.prompt.well.tray.visible).is_true()
 	assert_int(int(gs.pending().get("id", -1))).is_equal(7701)
 
 
@@ -277,7 +277,7 @@ func test_esc_closes_the_modal_without_cancelling_then_cancels_the_choice() -> v
 	# Act: Esc once (the modal), then again (the choice).
 	await _push_key(KEY_ESCAPE)
 	var after_first := _kinds(spy)
-	var closed: bool = not gs.prompt.options_open()
+	var closed: bool = not gs.prompt.well.options_open()
 	await _push_key(KEY_ESCAPE)
 	# Assert
 	assert_bool(closed).is_true()
@@ -295,7 +295,7 @@ func test_the_modal_closes_when_the_choice_ends() -> void:
 	gs.prompt.render()
 	await await_idle_frame()
 	# Assert
-	assert_bool(gs.prompt.options_open()).is_false()
+	assert_bool(gs.prompt.well.options_open()).is_false()
 
 
 # ---------------------------------------------------------------- D4: field clicks keep the choice

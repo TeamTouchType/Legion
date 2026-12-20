@@ -45,6 +45,94 @@ static func vline(ci: CanvasItem, a: Vector2, b: Vector2, c0: Color, c1: Color, 
 	ci.draw_polygon(pts, PackedColorArray([c0, c0, c1, c1]))
 
 
+## Fills `rect` with a fade from `left` to `right` (the gold wash of a lit row or tile).
+static func wash(ci: CanvasItem, rect: Rect2, left: Color, right: Color) -> void:
+	ci.draw_polygon(_corners(rect), PackedColorArray([left, right, right, left]))
+
+
+## Fills `rect` with a fade from `top` to `bottom`.
+static func wash_down(ci: CanvasItem, rect: Rect2, top: Color, bottom: Color) -> void:
+	ci.draw_polygon(_corners(rect), PackedColorArray([top, top, bottom, bottom]))
+
+
+static func _corners(rect: Rect2) -> PackedVector2Array:
+	return PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
+
+
+## An empty pip: a dark diamond `px` wide with a dim gold edge (GiltDraw.diamond is the filled one).
+static func empty_pip(ci: CanvasItem, c: Vector2, px: float, alpha: float = 1.0, edge: Color = Gilt.GOLD_D) -> void:
+	diamond(ci, c, px, px, alpha, [Gilt.PIP_DARK, Gilt.PIP_DARK, Gilt.PIP_DARK], edge)
+
+
+## The gold check badge centred at `c`: a `px` disc in the gold gradient with a dark edge and a dark check, over a soft
+## drop shadow.
+static func check_badge(ci: CanvasItem, c: Vector2, px: float = 24.0) -> void:
+	var r := px / 2.0
+	ci.draw_circle(c + Vector2(0, 1.5), r + 1.0, Color(0, 0, 0, 0.45), true, -1.0, true)
+	var n := 40
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	for i in n:
+		var a := TAU * float(i) / float(n)
+		var p := c + Vector2(cos(a), sin(a)) * r
+		pts.append(p)
+		cols.append(Gilt.gold_at(clampf((p.y - (c.y - r)) / (2.0 * r), 0.0, 1.0)))
+	ci.draw_polygon(pts, cols)
+	ci.draw_arc(c, r - 0.5, 0.0, TAU, 48, Color("2a1c0c"), 1.0, true)
+	var ic := Gilt.icon("check")
+	if ic != null:
+		var s := px * 0.58
+		ci.draw_texture_rect(ic, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), false, Color("2a1c0c"))
+
+
+## A 1 px dashed outline round `rect`, 4 px dashes.
+static func dashed_box(ci: CanvasItem, rect: Rect2, col: Color, antialiased: bool = false) -> void:
+	var pts := _corners(rect)
+	for i in 4:
+		ci.draw_dashed_line(pts[i], pts[(i + 1) % 4], col, 1.0, 4.0, true, antialiased)
+
+
+## The 2 px ring of a "Best of n" dial round `c`, pale gold at the top shading to bronze at the bottom, in `n` steps.
+static func dial_ring(ci: CanvasItem, c: Vector2, r: float, n: int) -> void:
+	for i in n:
+		var a0 := TAU * float(i) / n
+		var a1 := TAU * float(i + 1) / n
+		# sin() of the mid angle runs -1 at the top to +1 at the bottom (y grows downwards).
+		var col := Gilt.GOLD_L.lerp(Gilt.GOLD_GRAD[2], clampf((sin((a0 + a1) / 2.0) + 1.0) / 2.0, 0.0, 1.0))
+		ci.draw_arc(c, r - 1.0, a0, a1 + 0.002, 2, col, 2.0, true)
+
+
+## A soft round glow of colour `c`: full at the centre, gone at the edge (shared: never change it).
+static func glow(c: Color) -> GradientTexture2D:
+	return RadialTexture.of([c, Color(c, c.a * 0.35), Color(c, 0.0)], [0.0, 0.45, 1.0], 512)
+
+
+## A round glow filling `rect` (a CSS radial gradient): `colors` at `offsets` from the centre (0) to the edge (1).
+static func glow_rect(node_name: String, area: Rect2, colors: Array, offsets: Array) -> TextureRect:
+	var cols: Array[Color] = []
+	cols.assign(colors)
+	var offs: Array[float] = []
+	offs.assign(offsets)
+	var t := RadialTexture.rect(RadialTexture.of(cols, offs, 512))
+	t.name = node_name
+	t.position = area.position
+	t.size = area.size
+	return t
+
+
+## A four-point star sparkle of colour `col` centred at `c`, `px` across, at `alpha`, with a soft glow.
+static func sparkle(ci: CanvasItem, c: Vector2, px: float, alpha: float, col: Color = Color(1.0, 0.945, 0.784)) -> void:
+	if px < 1.0 or alpha <= 0.0:
+		return
+	var h := px / 2.0
+	var w := px * 0.1
+	ci.draw_circle(c, h * 0.55, Color(col, 0.16 * alpha), true, -1.0, true)
+	ci.draw_circle(c, h * 0.3, Color(col, 0.22 * alpha), true, -1.0, true)
+	var pts := PackedVector2Array([c + Vector2(0, -h), c + Vector2(w, -w), c + Vector2(h, 0), c + Vector2(w, w),
+		c + Vector2(0, h), c + Vector2(-w, w), c + Vector2(-h, 0), c + Vector2(-w, -w)])
+	ci.draw_colored_polygon(pts, Color(col.lerp(Color.WHITE, 0.55), alpha))
+
+
 ## The Gilt Rule (giltlib `rule`): hairline, centre diamond, hairline, across `rect` (vertically centred).
 ## fade_l / fade_r fade the outer ends to transparent.
 static func rule(ci: CanvasItem, rect: Rect2, fade_l: bool = true, fade_r: bool = true, d: float = 9.0,

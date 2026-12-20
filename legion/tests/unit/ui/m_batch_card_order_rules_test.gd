@@ -96,15 +96,15 @@ func test_all_keeps_plain_source_order_for_rules_code() -> void:
 
 
 func test_browser_catalogue_index_and_deck_list_follow_the_sheet_index() -> void:
-	var idx := CardBrowser.catalogue_index()
+	var idx := CardQuery.catalogue_index()
 	const ELEMENTAL_MASTERY := 88     # index 150 (a Power)
 	const NOBLE_ARTHUR := 222         # index 192 (an Arcane)
 	assert_int(int(idx[BOX])).is_less(int(idx[ELEMENTAL_MASTERY]))
 	var deck := [NOBLE_ARTHUR, ELEMENTAL_MASTERY, BOX]
-	assert_array(DeckBuilder.catalogue_sorted(deck, idx)).is_equal([BOX, ELEMENTAL_MASTERY, NOBLE_ARTHUR])
+	assert_array(DeckCardGrid.sorted_ids(deck, idx)).is_equal([BOX, ELEMENTAL_MASTERY, NOBLE_ARTHUR])
 	assert_array(CardDB.sort_ids(deck)).is_equal([BOX, ELEMENTAL_MASTERY, NOBLE_ARTHUR])
 	var extra := [NOBLE_ARTHUR, OWLBEAR, SNOW_TIGER]
-	assert_array(DeckBuilder.catalogue_sorted(extra, idx)).is_equal([SNOW_TIGER, OWLBEAR, NOBLE_ARTHUR])
+	assert_array(DeckCardGrid.sorted_ids(extra, idx)).is_equal([SNOW_TIGER, OWLBEAR, NOBLE_ARTHUR])
 
 
 func test_sort_ids_keeps_duplicates_and_puts_unknown_ids_last() -> void:

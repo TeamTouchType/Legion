@@ -90,7 +90,7 @@ func _build_cards(arrive_last: bool) -> void:
 			continue
 		var w := CardWidget.new()
 		w.name = "Pick%d" % i
-		w.setup(GamePromptBanner.pane_view(v), "mini")
+		w.setup(PromptRules.pane_view(v), "mini")
 		GameUi.resize_card(w, SLOT)
 		w.hover_sound = true
 		w.flip_on_hover = true   # owner (5 Dec 2026): off the field a hovered card turns to its rules
@@ -163,8 +163,7 @@ func _draw() -> void:
 ## line breathes gold (_draw_ring).
 func _engraved(r: Rect2, next: bool) -> void:
 	GiltDraw.box(self, r, Gilt.INK_SOFT, Gilt.LINE_SOFT if not next else Gilt.LINE, slot_radius())
-	var dark := Color("2a221a")
-	GiltDraw.diamond(self, r.get_center(), 8.0, 8.0, 1.0 if next else 0.6, [dark, dark, dark], Gilt.GOLD_D)
+	GiltDraw.empty_pip(self, r.get_center(), 8.0, 1.0 if next else 0.6)
 
 
 ## A picked slot known only by its kind (Gilt): a dark tile in the kind's colour with a thin line in it
@@ -173,4 +172,4 @@ func _filled(r: Rect2, kind: String) -> void:
 	var col: Color = Gilt.category_color(kind)
 	GiltDraw.shadow(self, r, Color(0, 0, 0, 0.5), 6.0, 2.0, slot_radius())
 	GiltDraw.box(self, r, Color(col.darkened(0.78), 0.95), Color(col, 0.8), slot_radius())
-	CardArt.draw_glyph(self, CardArt._glyph_kind({"category": kind}), r.get_center(), r.size.x * 0.22, Color(col.lightened(0.3), 0.8))
+	CardArt.draw_glyph(self, CardArt.glyph_kind({"category": kind}), r.get_center(), r.size.x * 0.22, Color(col.lightened(0.3), 0.8))

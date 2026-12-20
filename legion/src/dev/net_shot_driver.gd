@@ -81,7 +81,8 @@ func run(main_node: Node, dir: String) -> void:
 	screen.attach(host.local_seat)
 	await _frames(4)
 	await _shot("net_04_host_trap_response_prompt")
-	client.simulate_drop()
+	client.api.multiplayer_peer.close()   # as if the network failed
+	client._on_server_disconnected()
 	await _until(func(): return host.paused)
 	await _frames(4)
 	await _shot("net_05_host_paused_after_client_disconnect")

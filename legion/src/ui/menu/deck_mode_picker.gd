@@ -71,7 +71,7 @@ static func back_texture() -> Texture2D:
 
 
 ## One picture tile.
-class Tile extends BaseButton:
+class Tile extends GiltPress:
 	var title := ""
 	var sub := ""
 	var art := "stack"
@@ -86,22 +86,22 @@ class Tile extends BaseButton:
 			set_process(v and not UIStyle.reduce_motion)
 			queue_redraw()
 	const PENDING_S := 2.4
-	var _k := 0.0
-	var _tw: Tween
 
 	func _init(p_title: String, p_sub: String, p_art: String) -> void:
+		super()
+		hover_in = 0.12
+		hover_out = 0.12
+		focus_lights = true
 		title = p_title
 		sub = p_sub
 		art = p_art
 		custom_minimum_size = Vector2(240, DeckModePicker.TILE_H)
-		set_process(false)
 		focus_mode = Control.FOCUS_ALL
-		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		set_meta(Sfx.BUTTON_META, "click_secondary")
-		mouse_entered.connect(func(): _anim(1.0))
-		mouse_exited.connect(func(): _anim(1.0 if has_focus() else 0.0))
-		focus_entered.connect(func(): _anim(1.0))
-		focus_exited.connect(func(): _anim(1.0 if is_hovered() else 0.0))
+
+	## At ready, not in _init: Godot turns _process on as a node becomes ready.
+	func _ready() -> void:
+		set_process(pending and not UIStyle.reduce_motion)
 
 	func _process(_dt: float) -> void:
 		queue_redraw()
@@ -112,15 +112,9 @@ class Tile extends BaseButton:
 			return 0.5
 		return 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) / 1000.0 * TAU / PENDING_S)
 
-	func _anim(to: float) -> void:
-		if _tw != null and _tw.is_valid():
-			_tw.kill()
-		_tw = create_tween()
-		_tw.tween_method(func(v): _k = v; queue_redraw(), _k, to, UIStyle.dur(0.12))
-
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
-		var k := _k
+		var k := hover_k
 		if chosen:
 			GiltDraw.shadow(self, r, Color(0.831, 0.686, 0.416, 0.25), 16.0, 0.0, 4.0)
 			GiltDraw.box(self, r, Color("2a1f12"), Color.TRANSPARENT, 4.0)
@@ -180,7 +174,7 @@ class Tile extends BaseButton:
 			var p := c + Vector2(cos(a), sin(a)) * 11.0
 			pts.append(p)
 			var t := (p.y - (c.y - 11.0)) / 22.0
-			cols.append(Gilt.GOLD_GRAD[0].lerp(Gilt.GOLD_GRAD[1], t / 0.55) if t < 0.55 else Gilt.GOLD_GRAD[1].lerp(Gilt.GOLD_GRAD[2], (t - 0.55) / 0.45))
+			cols.append(Gilt.gold_at(t))
 		draw_polygon(pts, cols)
 		draw_arc(c, 10.5, 0.0, TAU, 48, Color("2a1c0c"), 1.0, true)
 		var ic := Gilt.icon("check")
@@ -213,9 +207,9 @@ static func draw_stack(ci: CanvasItem, o: Vector2) -> void:
 		# The card lies with its short side along the near-left edge (portrait back on the face).
 		ci.draw_colored_polygon(top, Color.WHITE, PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]), t)
 	ci.draw_polygon(top, PackedColorArray([Color(1, 1, 1, 0.08), Color(0, 0, 0, 0.1), Color(0, 0, 0, 0.2), Color(1, 1, 1, 0.04)]))
-	var tr := PackedVector2Array(top)
-	tr.append(top[0])
-	ci.draw_polyline(tr, Gilt.GOLD_L, 1.0, true)
+	var tween := PackedVector2Array(top)
+	tween.append(top[0])
+	ci.draw_polyline(tween, Gilt.GOLD_L, 1.0, true)
 	var trim := PackedVector2Array([b + Vector2(8 + 0.0, 4 + 34.7), b + Vector2(8 + 44.2, 4 + 63.6), b + Vector2(8 + 118, 4 + 28.9), b + Vector2(8 + 73.8, 4 + 0.0)])
 	trim.append(trim[0])
 	ci.draw_polyline(trim, Color(0.953, 0.867, 0.643, 0.4), 0.8, true)

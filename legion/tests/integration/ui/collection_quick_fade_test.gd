@@ -5,6 +5,10 @@ extends GdUnitTestSuite
 var main: Node
 
 
+func after() -> void:
+	PlayerProgress.persist = true   # its default, for the suites after this one
+
+
 func before_test() -> void:
 	SeriesStore.DIR = "user://test_saves_collection_fade"
 	PlayerProgress.persist = false
@@ -15,33 +19,33 @@ func before_test() -> void:
 
 func _settle() -> bool:
 	var t := 0
-	while main._fader.busy and t < 400:
+	while UiProbe.fading(main) and t < 400:
 		await await_millis(10)
 		t += 1
-	return not main._fader.busy
+	return not UiProbe.fading(main)
 
 
 func test_menu_to_decks_to_cards_and_back_take_the_quick_fade() -> void:
 	# Arrange: the main menu.
-	main._show_menu()
+	main.show_menu()
 	await await_idle_frame()
 	# Act / Assert: the menu's Collection item (the Decks page).
 	(main.menu as MainMenu).decks_requested.emit()
-	assert_bool(main._fader.busy and main._fader.quick).is_true()
+	assert_bool(UiProbe.fading_quick(main)).is_true()
 	assert_bool(await _settle()).is_true()
 	assert_object(main.menu).is_instanceof(DeckListScreen)
 	# Decks -> Cards (the top bar's tab).
 	(main.menu as DeckListScreen).collection_requested.emit()
-	assert_bool(main._fader.busy and main._fader.quick).is_true()
+	assert_bool(UiProbe.fading_quick(main)).is_true()
 	assert_bool(await _settle()).is_true()
 	assert_object(main.menu).is_instanceof(CardListScreen)
 	# Cards -> Decks.
 	(main.menu as CardListScreen).decks_requested.emit()
-	assert_bool(main._fader.busy and main._fader.quick).is_true()
+	assert_bool(UiProbe.fading_quick(main)).is_true()
 	assert_bool(await _settle()).is_true()
 	assert_object(main.menu).is_instanceof(DeckListScreen)
 	# Back to the menu.
 	(main.menu as DeckListScreen).closed.emit()
-	assert_bool(main._fader.busy and main._fader.quick).is_true()
+	assert_bool(UiProbe.fading_quick(main)).is_true()
 	assert_bool(await _settle()).is_true()
 	assert_object(main.menu).is_instanceof(MainMenu)

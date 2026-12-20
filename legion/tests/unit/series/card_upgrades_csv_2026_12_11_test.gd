@@ -56,7 +56,7 @@ func _series(seed_value: int = 3) -> Series:
 	s.submit(0, {"t": "pick_starter", "index": 0})
 	s.submit(1, {"t": "pick_starter", "index": 1})
 	s.submit(0, {"t": "concede"})
-	s._set_deck(0, _deck())
+	s.set_deck(0, _deck())
 	s.rewards[0]["left"] = 5000
 	return s
 

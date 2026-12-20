@@ -2,7 +2,7 @@ class_name TelemetryOutbox
 extends RefCounted
 ## Durable local queue of telemetry submissions (docs/telemetry/README.md, "Outbox").
 ##
-## One JSON file per item in `dir`, written atomically (temp file, then rename), so a crash leaves
+## One JSON file per item in `dir`, written atomically (AtomicFile), so a crash leaves
 ## either the old or the new version, never half a file. Items survive restarts with their
 ## original ids and timestamps; an item is deleted only after the server acknowledged it (or it
 ## was a duplicate). Bounded by `max_items` and `max_bytes`; when over budget items are evicted in
@@ -38,31 +38,17 @@ func _init(p_dir: String, p_max_items: int = 400, p_max_bytes: int = 8388608, p_
 	quarantine_max = p_quarantine_max
 
 
-## Loads every stored item; stray temp files from an interrupted write are removed, unreadable
-## files are moved to quarantine.
+## Loads every stored item; interrupted writes are finished or undone (AtomicFile), unreadable files are moved to
+## quarantine.
 func load_all() -> void:
 	items.clear()
 	DirAccess.make_dir_recursive_absolute(dir)
 	var da := DirAccess.open(dir)
 	if da == null:
 		return
-	for fn in da.get_files():
+	for fn in AtomicFile.files(dir, ".json"):
 		var path := dir.path_join(fn)
-		if fn.ends_with(".tmp"):
-			DirAccess.remove_absolute(path)
-			continue
-		if fn.ends_with(".json.bak"):
-			var orig := path.trim_suffix(".bak")
-			if FileAccess.file_exists(orig):
-				DirAccess.remove_absolute(path)
-			else:
-				DirAccess.rename_absolute(path, orig)
-	da = DirAccess.open(dir)
-	for fn in da.get_files():
-		var path := dir.path_join(fn)
-		if not fn.ends_with(".json"):
-			continue
-		var it = JSON.parse_string(FileAccess.get_file_as_string(path))
+		var it: Variant = AtomicFile.read_json(path)
 		if valid_item(it) and String(it["id"]) + ".json" == fn:
 			it["priority"] = int(it.get("priority", PRIORITY.get(String(it["kind"]), 1)))
 			it["attempts"] = int(it.get("attempts", 0))
@@ -151,7 +137,7 @@ func note_attempt(id: String) -> void:
 func ack(id: String) -> void:
 	if items.has(id):
 		items.erase(id)
-		DirAccess.remove_absolute(dir.path_join(id + ".json"))
+		AtomicFile.remove(dir.path_join(id + ".json"))
 
 
 ## Moves a permanently refused item to quarantine with a redacted diagnostic.
@@ -165,8 +151,8 @@ func quarantine(id: String, diagnostic: String) -> void:
 	var q := {"id": id, "kind": it.get("kind", ""), "created_at": it.get("created_at", 0),
 		"quarantined_at": int(Time.get_unix_time_from_system() * 1000.0),
 		"diagnostic": TelemetryOutbox.redact(diagnostic), "item": it}
-	_atomic_write(qdir.path_join(id + ".json"), JSON.stringify(q))
-	DirAccess.remove_absolute(dir.path_join(id + ".json"))
+	AtomicFile.write_json(qdir.path_join(id + ".json"), q)
+	AtomicFile.remove(dir.path_join(id + ".json"))
 	stats["quarantined"] += 1
 	_trim_quarantine()
 
@@ -240,10 +226,10 @@ func _drop_detail() -> bool:
 	var victim := ""
 	var oldest := 0
 	for id in items:
-		var it: Dictionary = items[id]
-		if it.get("kind", "") == "game" and it["state"] == "ready" and not it.get("detail_dropped", false) and (victim == "" or int(it["created_at"]) < oldest):
+		var cand: Dictionary = items[id]
+		if cand.get("kind", "") == "game" and cand["state"] == "ready" and not cand.get("detail_dropped", false) and (victim == "" or int(cand["created_at"]) < oldest):
 			victim = id
-			oldest = int(it["created_at"])
+			oldest = int(cand["created_at"])
 	if victim == "":
 		return false
 	var it: Dictionary = items[victim]
@@ -283,37 +269,15 @@ func _size_of(it: Dictionary) -> int:
 
 func _write(it: Dictionary) -> bool:
 	DirAccess.make_dir_recursive_absolute(dir)
-	return _atomic_write(dir.path_join(String(it["id"]) + ".json"), JSON.stringify(it))
-
-
-## Writes `text` to `path` through a temp file and a rename.
-static func _atomic_write(path: String, text: String) -> bool:
-	var tmp := path + ".tmp"
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_string(text)
-	f.flush()
-	f.close()
-	# Windows cannot rename onto an existing file: keep the old version as .bak until the new
-	# one is in place (load_all() restores a .bak whose .json is missing).
-	var bak := path + ".bak"
-	if FileAccess.file_exists(path):
-		if FileAccess.file_exists(bak):
-			DirAccess.remove_absolute(bak)
-		DirAccess.rename_absolute(path, bak)
-	var ok := DirAccess.rename_absolute(tmp, path) == OK
-	if ok and FileAccess.file_exists(bak):
-		DirAccess.remove_absolute(bak)
-	return ok
+	return AtomicFile.write_json(dir.path_join(String(it["id"]) + ".json"), it) == OK
 
 
 func _quarantine_file(path: String, fn: String, why: String) -> void:
 	var qdir := dir.path_join("quarantine")
 	DirAccess.make_dir_recursive_absolute(qdir)
-	_atomic_write(qdir.path_join(fn), JSON.stringify({"id": fn.get_basename(), "diagnostic": why,
-		"quarantined_at": int(Time.get_unix_time_from_system() * 1000.0)}))
-	DirAccess.remove_absolute(path)
+	AtomicFile.write_json(qdir.path_join(fn), {"id": fn.get_basename(), "diagnostic": why,
+		"quarantined_at": int(Time.get_unix_time_from_system() * 1000.0)})
+	AtomicFile.remove(path)
 	stats["quarantined"] += 1
 	_trim_quarantine()
 

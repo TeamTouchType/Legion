@@ -1,14 +1,11 @@
 class_name SpoilsOffer
 extends Control
-## The offered cards of "Choose your spoils" (draft-rewards.png), shared by the rewards' Draft a card offer,
-## the pre-series draft and the draft bonus card: big Gilt cards side by side, as big as the rect allows with a
-## tight GAP between them (owner, 6 Dec 2026, P11: bigger cards, less space), centred in the rect.
+## The offered cards of "Choose your spoils", shared by the rewards' Draft a card offer, the pre-series draft and the draft
+## bonus card: big Gilt cards side by side, as big as the rect allows with a tight GAP between them, centred in the rect.
 ##
-## Clicking a card claims it (P8): `card_claimed(index)` is emitted on a left click, or on ui_accept while the
-## card has keyboard focus. There is no selection state and no selected glow; hovering (or focusing) a card
-## lights the card's own thin hover halo, and the mouse flips it to its rules (CardWidget flip_on_hover).
-## No category / race caption under the cards (P7: the card shows both). A new offer can flip in card by
-## card (reveal); once a card is claimed the others can fold away (fold_others).
+## Clicking a card claims it: `card_claimed(index)` is emitted on a left click, or on ui_accept while the card has keyboard
+## focus. There is no selection; hovering (or focusing) a card lights its own thin hover halo, and the mouse flips it to its
+## rules. A new offer can flip in card by card (reveal); once a card is claimed the others can fold away (fold_others).
 ##
 ##     var offer := SpoilsOffer.new(views)
 ##     offer.card_claimed.connect(func(i: int): send({"t": "draft_pick", "index": i}))
@@ -16,15 +13,9 @@ extends Control
 ## Card `index` was claimed (left click, or ui_accept on the focused card). A second claim within
 ## CLAIM_LOCK_MS of the last one is swallowed (a double click claims once).
 signal card_claimed(index: int)
-## Deprecated (6 Dec 2026, P8: an offer has no selection any more). Never emitted; declared so older callers
-## still parse. Connect to card_claimed.
-signal selection_changed(index: int)
-## Deprecated (6 Dec 2026, P8). Never emitted; connect to card_claimed.
-signal activated(index: int)
-
-## The design's card size (draft-rewards.png): the reference the fit scales from. E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (320.9 x 453.6 before).
+## The card size the fit scales from (2:3).
 const CARD := Vector2(320.9, 481.35)
-## The space between two offered cards (design 64; owner P11: tight but comfortable).
+## The space between two offered cards.
 const GAP := 30.0
 ## The largest card, as a multiple of CARD (a lone or wide offer does not grow without end).
 const MAX_K := 1.4
@@ -34,7 +25,7 @@ const MIN_K := 0.3
 const HALO_PAD := 8.0
 ## Seconds between two cards' flips in reveal().
 const FLIP := 0.12
-## Level of each card's flip sound in reveal() (owner, 18 Dec 2026, #2: three in quick succession were too loud).
+## Level of each card's flip sound in reveal() (three come in quick succession).
 const FLIP_DB := -10.0
 ## A claim within this many ms of the previous one is ignored (double click, key repeat).
 const CLAIM_LOCK_MS := 600
@@ -47,15 +38,15 @@ var cards: Array = []
 var card_size := CARD
 ## Vertical placement of the cards in the rect: 0 top, 0.5 centred, 1 bottom.
 var v_align := 0.5
-## Deprecated (6 Dec 2026, P8): always -1, an offer has no selection. Kept for older callers.
-var selected := -1
 ## The card claimed last (-1: none yet).
 var claimed := -1
 var _claimed_at := -100000
+## Card index -> its opening (reveal): folding the card stops it.
+var _opening: Dictionary = {}
 
 
-## `p_views`: the card views to offer. `_sel` is ignored (kept for older callers: there is no selection).
-func _init(p_views: Array = [], _sel: int = -1) -> void:
+## `p_views`: the card views to offer.
+func _init(p_views: Array = []) -> void:
 	name = "Offer"
 	views = p_views
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -145,7 +136,8 @@ func reveal(wait: float = 0.0) -> void:
 	for i in cards.size():
 		var cw: CardWidget = cards[i]
 		cw.modulate.a = 0.0
-		var tw := cw.create_tween()
+		var tw := UIStyle.retween(cw, _opening.get(i))
+		_opening[i] = tw
 		if wait > 0.0:
 			tw.tween_interval(wait)
 		if UIStyle.reduce_motion:
@@ -172,6 +164,8 @@ func fold_others(idx: int, sec: float) -> void:
 		var cw: CardWidget = cards[k]
 		cw.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cw.focus_mode = Control.FOCUS_NONE
+		if _opening.get(k) != null:
+			(_opening[k] as Tween).kill()
 		if UIStyle.reduce_motion or not is_inside_tree():
 			cw.modulate.a = 0.0
 			continue

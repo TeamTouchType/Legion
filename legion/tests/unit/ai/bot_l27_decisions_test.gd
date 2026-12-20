@@ -3,12 +3,22 @@ extends GdUnitTestSuite
 ## Each board is built by hand; turn scenarios play the bot's whole turn while the other seat
 ## passes, over several seeds (the bot adds a small seeded jitter).
 
+const BotBudget := preload("res://tests/helpers/bot_budget.gd")
+
 const BOT := 1
 const HUMAN := 0
 const SEEDS := [1, 2, 3, 4]
 const DAMAGE_CONVERSION := 47      # Trap, cost 1
 const LONE_WARRIOR := 38           # Unit, cost 2, 24/16
 const COUNTER_TRANSMUTATION := 184 # Trap, cost 1
+
+
+func before_test() -> void:
+	BotBudget.brisk()
+
+
+func after_test() -> void:
+	BotBudget.restore()
 
 
 ## Plays the bot's turn until it ends (or the game does); the other seat takes first options.
@@ -212,24 +222,21 @@ func test_bot_always_answers_a_transform_prompt_with_transform() -> void:
 	assert_array(cmd["indices"]).is_equal([1])
 
 
-func test_draft_pick_prefers_a_strong_unit_to_a_basic_unit() -> void:
+func test_deck_score_prefers_a_strong_unit_to_a_basic_unit() -> void:
 	# Arrange
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 3
+	var decks := BotDeckScore.new(BotWeights.new())
 	# Act
-	var i := BotCards.best_index([TB.WATER, LONE_WARRIOR, TB.FIRE], [], rng)
+	var strong := decks.score([LONE_WARRIOR])
 	# Assert
-	assert_int(i).is_equal(1)
+	assert_float(strong).is_greater(decks.score([TB.WATER]))
+	assert_float(strong).is_greater(decks.score([TB.FIRE]))
 
 
-func test_removal_reward_thins_the_weakest_card_only_from_a_large_deck() -> void:
-	# Arrange. Bot deck building (8 Dec 2026): a card is removed when the deck scores better without it,
-	# so the weak card is one that is never worth its hand slot (Counter Transmutation: no effect of its
-	# own), not a cheap unit, which a deck of 2-cost units needs for its curve.
-	var big := [COUNTER_TRANSMUTATION]
-	for k in 13:
-		big.append(LONE_WARRIOR)
-	var small := [COUNTER_TRANSMUTATION, LONE_WARRIOR, LONE_WARRIOR]
+func test_deck_scores_better_without_a_card_never_worth_its_hand_slot() -> void:
+	# Arrange: Counter Transmutation has no effect of its own.
+	var decks := BotDeckScore.new(BotWeights.new())
+	var rest := []
+	rest.resize(13)
+	rest.fill(LONE_WARRIOR)
 	# Act / Assert
-	assert_int(BotCards.removal(big)).is_equal(COUNTER_TRANSMUTATION)
-	assert_int(BotCards.removal(small)).is_equal(-1)
+	assert_float(decks.score(rest)).is_greater(decks.score([COUNTER_TRANSMUTATION] + rest))

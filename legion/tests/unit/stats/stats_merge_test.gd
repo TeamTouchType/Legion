@@ -105,7 +105,7 @@ func test_merge_keeps_stored_bot_rows_which_count_nowhere() -> void:
 	assert_array(m["duels"].map(func(r): return r["mode"])).is_equal(["bot", "bot"])
 	assert_array(PlayerStats.shared(m)["duels"]).has_size(2)
 	assert_array(PlayerStats.counted(m["duels"])).is_empty()
-	assert_array(PlayerStats.facts(m)).is_empty()
+	assert_array(StatsText.facts(m)).is_empty()
 
 
 func test_hostile_cloud_data_is_sanitised_and_bounded() -> void:
@@ -162,7 +162,7 @@ func test_rows_recorded_in_the_same_second_keep_their_order() -> void:
 func test_time_facts_give_totals_averages_and_your_average_turn() -> void:
 	var duels := [_row("1", 1, true, {"ms": 600000, "tms": 240000, "tn": 8}), _row("2", 2, false, {"ms": 300000, "tms": 60000, "tn": 4}),
 		_row("3", 3, true, {"ms": 0})]   # recorded before the clock existed
-	var f := PlayerStats.time_facts(duels)
+	var f := StatsText.time_facts(duels)
 	assert_str(String(f[0]["label"])).is_equal("Time in duels")
 	assert_str(String(f[0]["value"])).is_equal("15 min")
 	assert_str(String(f[0]["detail"])).is_equal("2 timed duels")
@@ -175,11 +175,11 @@ func test_time_facts_give_totals_averages_and_your_average_turn() -> void:
 
 
 func test_clock_format() -> void:
-	assert_str(PlayerStats.clock(0)).is_equal("0:00")
-	assert_str(PlayerStats.clock(59_999)).is_equal("0:59")
-	assert_str(PlayerStats.clock(754_000)).is_equal("12:34")
-	assert_str(PlayerStats.clock(3_723_000)).is_equal("1:02:03")
-	assert_str(PlayerStats.clock(-5)).is_equal("0:00")
+	assert_str(StatsText.clock(0)).is_equal("0:00")
+	assert_str(StatsText.clock(59_999)).is_equal("0:59")
+	assert_str(StatsText.clock(754_000)).is_equal("12:34")
+	assert_str(StatsText.clock(3_723_000)).is_equal("1:02:03")
+	assert_str(StatsText.clock(-5)).is_equal("0:00")
 
 
 func test_observer_records_own_turn_time_with_an_injected_clock() -> void:

@@ -30,7 +30,7 @@ func _wait_signal(sig: Signal, seconds: float) -> Array:
 
 
 func _run() -> void:
-	SteamBridge.init()
+	SteamBridge.init(true)
 	report["init_ok"] = SteamBridge.available()
 	await create_timer(1.0).timeout
 	report["overlay_enabled"] = SteamBridge.steam().isOverlayEnabled() if SteamBridge.available() else false
@@ -66,7 +66,7 @@ func _run() -> void:
 		s.leaveLobby(lobby)
 
 	# 2. Public lobby discoverable through the lobby search used by "Find lobbies".
-	s.createLobby(SteamBridge.LOBBY_PUBLIC, 2)
+	s.createLobby(2, 2)   # Steam's public lobby type, for 2 players
 	r = await _wait_signal(s.lobby_created, 15.0)
 	report["public_lobby_created"] = not r.is_empty() and r[0] == 1
 	var pub: int = r[1] if not r.is_empty() else 0

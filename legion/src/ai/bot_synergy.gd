@@ -1,6 +1,6 @@
 class_name BotSynergy
 extends RefCounted
-## Bot deck building (owner, 8 Dec 2026: "an oppressive bot"): what each card IS and WANTS, read from
+## Bot deck building: what each card IS and WANTS, read from
 ## the card data (data/cards.json via CardDB, and the card scripts via CardScripts) so it stays right
 ## when the card database changes. Nothing here names a card id: every feature comes from the card's
 ## category, Race, Type, cost, stats, rules text and script.
@@ -16,28 +16,9 @@ extends RefCounted
 ##   enabler    how well it lets the deck Fusion Summon (a script with a Fusion op)
 ##   answers    what kind of opponent card it punishes (for the series memory, BotDeckScore)
 ##   restrict   deck-building conditions it has ("no Extra Deck cards", "no 0 Cost card")
-
-## Weight of DEF against ATK in a unit's stat value (attacking wins games; DEF only holds).
-const DEF_W := 0.7
-## Stats assumed for a unit printed with variable stats (null ATK / DEF): a Main Deck unit copies
-## a typical unit, an Extra Deck one combines its materials.
-const VAR_MAIN := 16.0
-const VAR_EXTRA := 24.0
-## Repeat factor of an effect that can be used every turn (On Field) or lasts (Power, Ongoing).
-const REPEAT := 1.5
-## Factor of an effect that only happens when the card leaves the Field.
-const LEAVE := 0.6
-## Factor of a Trap's effect (it needs its condition to happen).
-const TRAP_RELIABILITY := 0.8
-## Factor of a partially implemented card's effect.
-const PARTIAL := 0.7
-## Bounds of one card's effect estimate.
-const EFFECT_MIN := -25.0
-const EFFECT_MAX := 32.0
-## Worth of a Spell, Trap or Power before its effect (it takes a play like any card).
-const NONUNIT_BASE := 2.0
-## A Domain Tesseract line that locks something (cannot Summon / Tribute / set or activate ...): its worth as an effect.
-const DOMAIN_LOCK := 6.0
+##
+## The factors are weights (BotWeights); a phrase's own worth stands beside it in the tables below. Each object keeps
+## the profiles it has worked out.
 
 ## Effect estimate per phrase: [regex, value, per_number]. With per_number the value is multiplied
 ## by the first number captured (e.g. "apply 4 Burn"). Values in stat points (see the class notes).
@@ -77,7 +58,7 @@ const EFFECT_RULES := [
 	["(?:apply|Apply) (\\d+ )?Blind", 1.5, false],
 	["(?:apply|Apply) (\\d+) Poison", 0.8, true],
 	["(?:apply|Apply) (\\d+) Burn", 0.5, true],
-	["(?:apply|Apply) (\\d+ )?(?:Shield|Eternal)", 5.0, false],   # 2026-12-09: Eternal is called Shield
+	["(?:apply|Apply) (\\d+ )?(?:Shield|Eternal)", 5.0, false],   # Shield is Eternal in the rules
 	["(?:apply|Apply) (\\d+ )?Pierce", 3.0, false],
 	["(?:apply|Apply) (\\d+ )?Infiltrate", 2.5, false],
 	["(?:apply|Apply) (\\d+ )?Cleanse", 1.5, false],
@@ -167,12 +148,17 @@ const FEAR_RULES := [
 	["If your opponent Summons from the Extra Deck: Destroy this", "extra", 1.0],
 ]
 
-static var _cache: Dictionary = {}
-static var _regex: Dictionary = {}
+var w: BotWeights
+var _cache: Dictionary = {}
+var _regex: Dictionary = {}
+
+
+func _init(weights: BotWeights) -> void:
+	w = weights
 
 
 ## The profile of card `id` (see the class notes). Cached; profiles are never changed by callers.
-static func profile(id: int) -> Dictionary:
+func profile(id: int) -> Dictionary:
 	if _cache.has(id):
 		return _cache[id]
 	var p := _build(id)
@@ -180,12 +166,7 @@ static func profile(id: int) -> Dictionary:
 	return p
 
 
-## Forgets every cached profile (a test that edits card data, or a reloaded database).
-static func clear_cache() -> void:
-	_cache.clear()
-
-
-static func _re(pattern: String) -> RegEx:
+func _re(pattern: String) -> RegEx:
 	if not _regex.has(pattern):
 		var r := RegEx.new()
 		r.compile(pattern)
@@ -194,11 +175,11 @@ static func _re(pattern: String) -> RegEx:
 
 
 ## Every match of `pattern` in `text`.
-static func _all(pattern: String, text: String) -> Array:
+func _all(pattern: String, text: String) -> Array:
 	return _re(pattern).search_all(text)
 
 
-static func _build(id: int) -> Dictionary:
+func _build(id: int) -> Dictionary:
 	var d := CardDB.get_def(id)
 	var cat := String(d["category"])
 	var extra := CardDB.is_extra_category(cat)
@@ -206,12 +187,12 @@ static func _build(id: int) -> Dictionary:
 	var tags: Array = d.get("tags", [])
 	var p := {"id": id, "cat": cat, "race": String(d["race"]), "type": String(d["type"]), "unit": unit, "extra": extra,
 		"basic": cat == "basic_unit", "cost": 0, "ap_gain": 0, "wants_race": {}, "wants_type": {}, "wants": {}, "gives": {},
-		"names": [], "fusion": [], "rune_need": 0, "spirit_need": 0, "enabler": 0.0, "hand_fusion": false,
+		"fusion": [], "rune_need": 0, "spirit_need": 0, "enabler": 0.0, "hand_fusion": false,
 		"answers": {}, "fears": {}, "restrict": "", "anti_basic": false, "atk": 0.0, "def": 0.0}
 	if not extra and d["cost"] != null:
 		p["cost"] = int(d["cost"])
 	if unit:
-		var var_stats := VAR_EXTRA if extra else VAR_MAIN
+		var var_stats := w.card_var_extra if extra else w.card_var_main
 		p["atk"] = float(d["atk"]) if d["atk"] != null else var_stats
 		p["def"] = float(d["def"]) if d["def"] != null else var_stats
 	var summon := String(d.get("on_summon", ""))
@@ -223,16 +204,16 @@ static func _build(id: int) -> Dictionary:
 	# The effect estimate: an On Field / Power / Ongoing effect works every turn, a leave effect maybe once.
 	var eff := 0.0
 	if cat == "trap":
-		eff = _effect(summon) * TRAP_RELIABILITY
+		eff = _effect(summon) * w.card_trap
 	else:
-		eff = _effect(summon) + REPEAT * _effect(field) + LEAVE * _effect(leave)
+		eff = _effect(summon) + w.card_repeat * _effect(field) + w.card_leave * _effect(leave)
 		if field == "" and start != "":
-			eff += REPEAT * _effect(start)
+			eff += w.card_repeat * _effect(start)
 	var status := CardScripts.support_status(id)
 	if status == "partial":
-		eff *= PARTIAL
-	p["effect"] = clampf(eff, EFFECT_MIN, EFFECT_MAX)
-	# 2026-12-10 (b): a Domain Tesseract (236 Type, 244 Race) lists one effect per Type / Race ("● FIRE: ...") and only
+		eff *= w.card_partial
+	p["effect"] = clampf(eff, w.card_effect_min, w.card_effect_max)
+	# A Domain Tesseract (236 Type, 244 Race) lists one effect per Type / Race ("● FIRE: ...") and only
 	# the line of the Type (Race) its controller's whole board shares is active: worth its best line, every turn,
 	# scaled by how one-Type (one-Race) the deck is (BotDeckScore._synergy, want "mono_type" / "mono_race").
 	var doms: Array = CardScripts.get_entry(id).get("domains", [])
@@ -240,15 +221,15 @@ static func _build(id: int) -> Dictionary:
 		var best := 0.0
 		for line in field.split("\n"):
 			if line.begins_with("● "):
-				best = maxf(best, _effect(line) + (DOMAIN_LOCK if line.contains("cannot") else 0.0))
-		p["effect"] = clampf(REPEAT * best, EFFECT_MIN, EFFECT_MAX)
+				best = maxf(best, _effect(line) + (w.card_domain_lock if line.contains("cannot") else 0.0))
+		p["effect"] = clampf(w.card_repeat * best, w.card_effect_min, w.card_effect_max)
 		field = ""                        # its line's Types / Races are not wants; the mono share is
 		all_text = cond
 		p["wants"]["mono_type" if (doms[0] as Dictionary).has("type") else "mono_race"] = 1.0
 	if unit:
-		p["value"] = p["atk"] + DEF_W * p["def"] + p["effect"]
+		p["value"] = p["atk"] + w.card_def_w * p["def"] + p["effect"]
 	else:
-		p["value"] = NONUNIT_BASE + p["effect"]
+		p["value"] = w.card_nonunit + p["effect"]
 	# AP gained at once when played (it pays for another card this turn); "at the start of your next
 	# turn" gains are only part of the effect estimate.
 	for m: RegExMatch in _all("[Gg]ain \\+(\\d+) AP", summon):
@@ -273,11 +254,6 @@ static func _build(id: int) -> Dictionary:
 		p["gives"]["exhaust"] = 1.0
 	if p["basic"] or (unit and not extra and int(p["cost"]) <= 1):
 		p["gives"]["fodder"] = 1.0        # cheap enough to sacrifice for AP, or to Tribute
-	# Named cards ('Tyrant's Lantern', 'Divine Serpent - Head' ...).
-	for m: RegExMatch in _all("'([^']+)'", all_text):
-		var ref := _id_by_name(m.get_string(1))
-		if ref != -1 and ref != id:
-			p["names"].append(ref)
 	# Runes: what it gives, what it needs.
 	var rune_give := 0.0
 	for m: RegExMatch in _all("(?:apply|Apply) (\\d+ )?Runes?\\b", summon + " " + field + " " + start + " " + leave):
@@ -307,7 +283,7 @@ static func _build(id: int) -> Dictionary:
 	if not _all("only activate this \\w+ if your Extra Deck does not contain", cond).is_empty():
 		p["restrict"] = "no_extra"
 	elif not _all("only activate this \\w+ if your Deck does not contain a 0 Cost|You cannot play 0 Cost cards", cond + " " + field).is_empty():
-		p["restrict"] = "no_zero"     # 2026-12-10: Mark of Desire's Ongoing (was its activation condition)
+		p["restrict"] = "no_zero"     # Mark of Desire's Ongoing
 	if not _all("Destroy all Unprotected Basic Units", all_text).is_empty():
 		p["anti_basic"] = true
 	for rule in ANSWER_RULES:
@@ -320,35 +296,24 @@ static func _build(id: int) -> Dictionary:
 
 
 ## Effect estimate of one rules-text field (EFFECT_RULES).
-static func _effect(text: String) -> float:
+func _effect(text: String) -> float:
 	if text == "":
 		return 0.0
 	var v := 0.0
 	for rule in EFFECT_RULES:
 		for m: RegExMatch in _all(rule[0], text):
-			var w := float(rule[1])
+			var worth := float(rule[1])
 			if rule[2]:
 				var num := m.get_string(1).strip_edges()
-				w *= float(num) if num.is_valid_int() else 1.0
-			v += w
+				worth *= float(num) if num.is_valid_int() else 1.0
+			v += worth
 	return v
-
-
-static var _names: Dictionary = {}
-
-
-## The id of the collectible card named `card_name`, or -1.
-static func _id_by_name(card_name: String) -> int:
-	if _names.is_empty():
-		for d in CardDB.all():
-			_names[String(d["name"])] = int(d["id"])
-	return int(_names.get(card_name, -1))
 
 
 ## True when unit card `id` (a Field material as printed) meets fusion requirement `req`
 ## (CardScripts "fusion" entries: race, type, stat_min, category, type_in, has_type ...). Buff / debuff
 ## requirements depend on the game, so they count as met by any unit (BotDeckScore discounts them).
-static func meets(id: int, req: Dictionary) -> bool:
+func meets(id: int, req: Dictionary) -> bool:
 	var p := profile(id)
 	if not p["unit"]:
 		return false

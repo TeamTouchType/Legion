@@ -32,13 +32,6 @@ const PHYS_MAGE := 115             # Basic Mage (Physical)
 const LIGHTNING_MAGE := 130
 
 
-func _answer_all(m: MatchEngine, n: int = 12) -> void:
-	for i in n:
-		if m.pending.is_empty():
-			return
-		m.submit(m.pending["player"], {"t": "choose", "id": m.pending["id"], "indices": [0]})
-
-
 ## Player 1 (turn 2) summons Void Basilisk into column 1 against player 0's set Energy Dispel and a unit there.
 func _basilisk_vs_dispel() -> Dictionary:
 	var m := CF.p1_main()
@@ -73,7 +66,7 @@ func test_o4_negating_after_the_choice_stops_the_effect() -> void:
 	TB.choose_uids(m, [r["foe"]])
 	assert_str(TB.choose(m, ["Activate Energy Dispel"])).is_equal("")
 	assert_str(TB.choose(m, ["Negate the activation"])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(r["foe"], "debilitate")).is_equal(0)
 	assert_bool(m.unit_on_field(r["vb"])).is_true()
 	assert_str(TB.log_text(m)).contains("was negated")
@@ -85,7 +78,7 @@ func test_o4_skipping_the_window_lets_the_chosen_effect_apply() -> void:
 	var m: MatchEngine = r["m"]
 	TB.choose_uids(m, [r["foe"]])
 	assert_str(TB.choose(m, ["Skip"])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(r["foe"], "debilitate")).is_equal(1)   # 2026-12-08 sheet: 1 Debilitate (was 2)
 	assert_str(CF.zone(m, r["dispel"])).is_equal("backrow")
 
@@ -145,7 +138,7 @@ func test_o11_energy_dispel_lets_its_owner_destroy_the_summoned_unit() -> void:
 	assert_str(TB.pend_kind(m)).is_equal("mode")
 	assert_array(CF.labels(m)).contains_exactly(["Negate the activation", "Destroy that card"])
 	assert_str(TB.choose(m, ["Destroy that card"])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, r["vb"])).is_equal("spent")
 	assert_str(CF.zone(m, r["dispel"])).is_equal("exhaust")
 
@@ -160,7 +153,7 @@ func test_o11_the_bot_answers_energy_dispels_choice_itself() -> void:
 	var cmd := bot.decide(m)
 	assert_str(String(cmd.get("t", ""))).is_equal("choose")
 	assert_str(m.submit(0, cmd)).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	var negated := TB.log_text(m).contains("was negated")
 	var destroyed := CF.zone(m, r["vb"]) == "spent"
 	assert_bool(negated or destroyed).is_true()
@@ -189,7 +182,7 @@ func test_o15_mumens_bounty_tributed_from_spent_gains_ap() -> void:
 	# Act
 	assert_str(TB.ability(m, vb)).is_equal("")
 	assert_str(CF.finish_fusion(m, fu, [mumen, mage], "Front row, column 2")).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	# Assert
 	assert_str(CF.zone(m, fu)).is_equal("unit")
 	assert_str(CF.zone(m, mumen)).is_equal("exhaust")
@@ -222,7 +215,7 @@ func test_o15_mumens_bounty_tributed_from_hand_gains_ap() -> void:
 	m.players[0]["ap"] = 2
 	assert_str(m.submit(0, {"t": "ability", "uid": m.players[0]["powers"][0], "idx": 0})).is_equal("")
 	assert_str(CF.finish_fusion(m, fu, [mumen, mage], "Front row, column 1")).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, mumen)).is_equal("exhaust")
 	assert_int(CF.ap(m, 0)).is_equal(2 + 1)
 
@@ -233,7 +226,7 @@ func test_o15_mumens_bounty_sacrificed_fires_from_spent() -> void:
 	var mumen := TB.unit(m, 0, MUMENS_BOUNTY, 0)
 	m.players[0]["ap"] = 0
 	assert_str(m.submit(0, {"t": "sacrifice", "uid": mumen})).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, mumen)).is_equal("spent")
 	assert_int(CF.ap(m, 0)).is_equal(2)                           # +1 for the sacrifice, +1 from its effect
 	assert_bool(TB.log_index(m, "sacrifices Mumen's Bounty") < TB.log_index(m, "Trigger: Mumen's Bounty")).is_true()
@@ -265,7 +258,7 @@ func test_o7_void_basilisk_is_a_material_for_another_fusion_method() -> void:
 	var lab := TB.power(m, 0, FUSION_LAB, 0)
 	assert_str(TB.ability(m, lab)).is_equal("")
 	assert_str(CF.finish_fusion(m, fu, [vb, d1, d2], "Front row, column 1")).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, fu)).is_equal("unit")
 	assert_str(CF.zone(m, vb)).is_equal("spent")
 
@@ -278,7 +271,7 @@ func test_o7_void_basilisk_fuses_with_itself_and_a_spent_material() -> void:
 	var fu := TB.card(m, 0, GOJIRUN, "extra")
 	assert_str(TB.ability(m, vb)).is_equal("")
 	assert_str(CF.finish_fusion(m, fu, [vb, light], "Front row, column 1")).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, fu)).is_equal("unit")
 	assert_str(CF.zone(m, vb)).is_equal("exhaust")
 	assert_str(CF.zone(m, light)).is_equal("exhaust")
@@ -358,7 +351,7 @@ func test_g2_zero_cost_cards_are_legal_and_offered_at_zero_ap() -> void:
 		assert_bool(ok.get("%s:%d:%s" % [c["t"], int(c["uid"]), c.get("stance", "")], false)).override_failure_message(str(c)).is_true()
 	# and it is really played
 	assert_str(m.submit(0, {"t": "summon", "uid": unit})).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, unit)).is_equal("unit")
 	assert_int(CF.ap(m, 0)).is_equal(0)
 
@@ -375,14 +368,14 @@ func test_g5_aurics_disciple_with_infiltrate_can_attack_protected_and_unprotecte
 	var back := TB.unit(m, 0, MAGE_WATER, 3)
 	assert_str(TB.ability(m, geo, 0)).is_equal("")               # 2026-12-08 sheet: its only once-per-turn ability
 	assert_str(TB.choose_uids(m, [disciple])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(disciple, "infiltrate")).is_equal(1)
 	TB.to_battle(m)
 	# Act / Assert
 	assert_array(m.attack_targets(disciple)).contains_exactly([front, back])
 	assert_str(m.validate(1, {"t": "attack", "uid": disciple})).is_equal("")
 	assert_str(TB.attack(m, disciple, back)).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, back)).is_equal("spent")
 	assert_int(m.status_count(disciple, "infiltrate")).is_equal(0)
 
@@ -395,11 +388,11 @@ func test_g5_aurics_disciple_with_street_venom_attacks_a_random_legal_target() -
 	TB.unit(m, 0, MAGE_WATER, 3)
 	TB.cast(m, 1, STREET_VENOM)
 	TB.choose_uids(m, [disciple])
-	_answer_all(m)
+	TB.answer_all(m)
 	TB.to_battle(m)
 	assert_str(m.validate(1, {"t": "attack", "uid": disciple})).is_equal("")
 	assert_str(m.submit(1, {"t": "attack", "uid": disciple})).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(TB.log_text(m)).contains("Auric's Disciple attacks")
 
 
@@ -449,7 +442,7 @@ func test_f8_arcane_summon_defense_from_the_extra_deck() -> void:
 	assert_str(m.submit(1, {"t": "arcane", "uid": r, "stance": "def"})).is_equal("")
 	assert_str(TB.choose_uids(m, [mat])).is_equal("")
 	assert_str(TB.choose(m, [TB.slot_label(0)])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, r)).is_equal("unit")
 	assert_str(String(m.cards[r]["stance"])).is_equal("def")
 
@@ -464,7 +457,7 @@ func test_f8_spirit_summon_defense_from_the_extra_deck() -> void:
 	assert_str(TB.choose_uids(m, [a, b])).is_equal("")
 	if TB.pend_kind(m) == "slot":
 		assert_str(TB.choose(m, ["Front row, column 1"])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, cliff)).is_equal("unit")
 	assert_str(String(m.cards[cliff]["stance"])).is_equal("def")
 

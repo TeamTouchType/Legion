@@ -9,10 +9,6 @@ const SPIRIT_2 := 174
 const PLAN_B := 163
 
 
-func port() -> int:
-	return 24794
-
-
 func _drop_and_return() -> void:
 	client.simulate_drop()
 	assert_bool(await _wait(func(): return host.paused)).is_true()

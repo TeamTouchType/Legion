@@ -10,6 +10,11 @@ came out too small next to the units).
 Usage (needs Pillow; tools/card-art-studio/.venv has it):
   tools/card-art-studio/.venv/bin/python -I tools/bake_category_icons.py ~/Pictures/legion/card-elements/category-icons
 """
+
+import sys
+if sys.argv[1:] in (["-h"], ["--help"]):   # help first: nothing runs and no library below is needed
+    print(__doc__)
+    sys.exit(0)
 import os
 import sys
 

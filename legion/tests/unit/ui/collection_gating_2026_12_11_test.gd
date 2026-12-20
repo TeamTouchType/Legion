@@ -133,11 +133,11 @@ func test_the_price_turns_ember_when_the_gems_are_short() -> void:
 	GemBank.set_total(OwnershipUi.price(id))
 	var s: CardListScreen = await _host(CardListScreen.new())
 	var p := s.browser.own_foot(id).price
-	assert_bool(p.short()).is_false()
+	assert_bool(p.affordable()).is_true()
 	GemBank.set_total(0)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_bool(p.short()).is_true()
+	assert_bool(p.affordable()).is_false()
 	assert_bool(p.drawn_afford).is_false()
 
 
@@ -252,7 +252,7 @@ func test_a_click_short_of_gems_buys_nothing_and_offers_the_gem_shop() -> void:
 	assert_int(CardCollection.owned_count(id)).is_equal(0)
 	assert_int(GemBank.total()).is_equal(OwnershipUi.price(id) - 1)
 	assert_bool(OwnershipUi.shows_locked(w)).is_true()
-	assert_bool(s.browser.own_foot(id).price.short()).is_true()   # the price under it reads ember
+	assert_bool(s.browser.own_foot(id).price.affordable()).is_false()   # the price under it reads ember
 
 
 ## The dialog that remains: the deck builder's "Buy another copy" (a card whose every owned copy is in the deck).
@@ -325,7 +325,7 @@ func test_enter_on_the_arrow_keys_card_does_what_a_click_does() -> void:
 func test_clicking_a_transformed_form_does_nothing() -> void:
 	var form := -1
 	for d in CardDB.all():
-		if CardBrowser.is_transform_only(int(d["id"])):
+		if CardQuery.is_transform_only(int(d["id"])):
 			form = int(d["id"])
 			break
 	var s: CardListScreen = await _host(CardListScreen.new())
@@ -432,7 +432,7 @@ func test_a_locked_click_in_the_builder_short_of_gems_offers_the_gem_shop() -> v
 	assert_object(_dialog(db)).is_null()
 	assert_object(GemShortDialog.find(db)).is_not_null()
 	assert_int(CardCollection.owned_count(id)).is_equal(0)
-	assert_str(db._status.text).is_not_equal(CardCollection.buy_block_reason(id))
+	assert_str(db._toast.label.text).is_not_equal(CardCollection.buy_block_reason(id))
 
 
 ## Esc closes "Buy another copy", not the builder.
@@ -445,7 +445,7 @@ func test_escape_closes_the_buy_dialog_not_the_builder() -> void:
 	var esc := InputEventKey.new()
 	esc.keycode = KEY_ESCAPE
 	esc.pressed = true
-	db._input(esc)
+	get_viewport().push_input(esc)
 	assert_bool(db.is_leaving()).is_false()
 	await get_tree().create_timer(0.3).timeout
 	assert_bool(db.buy_dialog_open()).is_false()
@@ -535,7 +535,7 @@ func test_escape_cancels_the_picker_without_adding() -> void:
 	var esc := InputEventKey.new()
 	esc.keycode = KEY_ESCAPE
 	esc.pressed = true
-	db._input(esc)
+	get_viewport().push_input(esc)
 	await get_tree().create_timer(0.3).timeout
 	assert_object(db.variant_picker()).is_null()
 	assert_bool(db.counts.has(id)).is_false()
@@ -719,3 +719,23 @@ func _first_card_with_art() -> int:
 		if id != PlayerProfile.AVATAR_CARD and CardArt.has_art(id) and not CardCollection.is_free(id):
 			return id
 	return -1
+
+
+# ---------------------------------------------------------------- gems coming in from elsewhere
+
+## The prices follow the purse by its change signal; nothing on these pages asks for the total every frame.
+func test_prices_follow_the_purse_without_asking_every_frame() -> void:
+	var id: int = _cards(1)[0]
+	GemBank.set_total(0)
+	var s: CardListScreen = await _host(CardListScreen.new())
+	var price := s.browser.own_foot(id).price
+	assert_bool(price.drawn_afford).is_false()
+	assert_bool(s.browser.is_processing()).is_false()
+	var cust := s.customise_card(id)
+	await get_tree().process_frame
+	assert_bool(cust.buy_button.short).is_true()
+	GemBank.set_total(100000)
+	for i in 3:
+		await get_tree().process_frame
+	assert_bool(price.drawn_afford).is_true()
+	assert_bool(cust.buy_button.short).is_false()

@@ -4,6 +4,8 @@ extends GdUnitTestSuite
 ## so both paths look and sound the same.
 ## Story: design/owner-feedback-2026-11-05.md L13 (follow-up).
 
+const FastWait := preload("res://tests/helpers/fast_wait.gd")
+
 const DIR := "user://test_saves_l13_esc"
 
 
@@ -46,7 +48,7 @@ func test_esc_closes_the_menu_with_its_close_motion_and_cue() -> void:
 	var gs := await _screen()
 	var m := gs.menu
 	m.toggle()
-	await get_tree().create_timer(0.4).timeout   # past the opening motion
+	await FastWait.settle(0.4)   # past the opening motion
 	Sfx._reset_ui()
 	# Act
 	assert_bool(gs.keyboard.handle_key(_esc())).is_true()
@@ -57,7 +59,7 @@ func test_esc_closes_the_menu_with_its_close_motion_and_cue() -> void:
 	assert_bool(m.outside_catcher.visible).is_false()
 	assert_bool(m.game_menu.visible).is_true()
 	assert_float(m.game_menu.modulate.a).is_less(1.0)
-	await get_tree().create_timer(0.5).timeout
+	await FastWait.settle(0.5)
 	assert_bool(m.game_menu.visible).is_false()
 	assert_float(m.game_menu.modulate.a).is_equal(1.0)   # left at rest for the next open
 	assert_vector(m.game_menu.scale).is_equal(Vector2.ONE)
@@ -86,12 +88,12 @@ func test_esc_then_esc_reopens_the_menu() -> void:
 	var gs := await _screen()
 	var m := gs.menu
 	m.toggle()
-	await get_tree().create_timer(0.4).timeout
+	await FastWait.settle(0.4)
 	gs.keyboard.handle_key(_esc())
 	await await_idle_frame()
 	# Act
 	gs.keyboard.handle_key(_esc())
-	await get_tree().create_timer(0.5).timeout
+	await FastWait.settle(0.5)
 	# Assert: open and at rest.
 	assert_bool(m.game_menu.visible).is_true()
 	assert_bool(m.outside_catcher.visible).is_true()

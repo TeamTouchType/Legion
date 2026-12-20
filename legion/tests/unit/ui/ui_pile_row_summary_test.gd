@@ -4,25 +4,25 @@ extends GdUnitTestSuite
 
 
 func test_row_kind_names_units_by_how_they_are_summoned() -> void:
-	assert_str(GameDetails.row_kind({"category": "unit"})).is_equal("Unit")
-	assert_str(GameDetails.row_kind({"category": "basic_unit"})).is_equal("Unit")
-	assert_str(GameDetails.row_kind({"category": "fusion"})).is_equal("Fusion")
-	assert_str(GameDetails.row_kind({"category": "arcane"})).is_equal("Arcane")
-	assert_str(GameDetails.row_kind({"category": "spirit"})).is_equal("Spirit")
-	assert_str(GameDetails.row_kind({"category": "trap"})).is_equal("Trap")
+	assert_str(GamePileList.row_kind({"category": "unit"})).is_equal("Unit")
+	assert_str(GamePileList.row_kind({"category": "basic_unit"})).is_equal("Unit")
+	assert_str(GamePileList.row_kind({"category": "fusion"})).is_equal("Fusion")
+	assert_str(GamePileList.row_kind({"category": "arcane"})).is_equal("Arcane")
+	assert_str(GamePileList.row_kind({"category": "spirit"})).is_equal("Spirit")
+	assert_str(GamePileList.row_kind({"category": "trap"})).is_equal("Trap")
 
 
 func test_row_cost_of_a_fusion_is_its_materials() -> void:
 	# Arrange
 	var c := MatchView.def_view(93)   # Bastion Wyrm (2026-11-03 materials)
 	# Act
-	var cost := GameDetails.row_cost(c)
+	var cost := GamePileList.row_cost(c)
 	# Assert
 	assert_str(String(cost["kind"])).is_equal("fusion")
 	assert_str(String(cost["text"])).is_equal("Unit with 20 or more ATK or DEF + Physical Unit")
 
 
 func test_row_cost_of_ap_arcane_and_spirit_cards() -> void:
-	assert_str(String(GameDetails.row_cost(MatchView.def_view(1))["text"])).ends_with("AP")
-	assert_str(String(GameDetails.row_cost(MatchView.def_view(62))["text"])).is_equal("2 Rune")
-	assert_str(String(GameDetails.row_cost(MatchView.def_view(170))["text"])).is_equal("1 Spirit")   # Kaya 1S since 2026-11-17
+	assert_str(String(GamePileList.row_cost(MatchView.def_view(1))["text"])).ends_with("AP")
+	assert_str(String(GamePileList.row_cost(MatchView.def_view(62))["text"])).is_equal("2 Rune")
+	assert_str(String(GamePileList.row_cost(MatchView.def_view(170))["text"])).is_equal("1 Spirit")   # Kaya 1S since 2026-11-17

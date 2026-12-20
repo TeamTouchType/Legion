@@ -40,8 +40,6 @@ func test_every_status_description_and_name_is_the_sheet_verbatim() -> void:
 		var key: String = "eternal" if r["id"] == "shield" else String(r["id"])
 		assert_str(String(CardDB.STATUS_HELP.get(key, ""))).override_failure_message(key).is_equal(String(r["description"]))
 		assert_str(StatusHelp.describe(key)).is_equal(String(r["description"]))
-		assert_str(StatusHelp.describe(key, true)).is_equal(String(r["description"]))
-		assert_str(StatusHelp.describe(key, false)).is_equal(String(r["description"]))
 		assert_str(CardDB.status_name(key)).is_equal(String(r["name"]))
 		if key != "rune":
 			assert_bool(CardDB.is_buff(key) if r["type"] == "buff" else CardDB.is_debuff(key)).override_failure_message(key).is_true()
@@ -50,7 +48,7 @@ func test_every_status_description_and_name_is_the_sheet_verbatim() -> void:
 func test_shield_is_the_name_the_player_reads_for_eternal() -> void:
 	assert_str(CardDB.status_name("eternal")).is_equal("Shield")
 	assert_str(CardStatusIcons.label_for("eternal", 2)).is_equal("Shield ×2")
-	assert_str(GamePromptBanner.status_key_of("1 Shield")).is_equal("eternal")
+	assert_str(PromptRules.status_key_of("1 Shield")).is_equal("eternal")
 	assert_str(StatusHelp.key_at("Apply 1 Shield to this Unit.", 9)).is_equal("eternal")
 	assert_str(String(CardScripts.ANY_BUFF[0]["label"])).is_equal("1 Shield")
 	for c in CardDB.all():

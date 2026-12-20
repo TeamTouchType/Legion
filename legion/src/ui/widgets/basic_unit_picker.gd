@@ -43,21 +43,17 @@ var _preview_row: HBoxContainer
 var _now: CardWidget
 var _after: CardWidget
 var _count: Label
-var _card := CARD
 
 
 ## `types` / `races`: the choices in display order; `opts`: card summaries of every basic unit;
-## `cur_type` / `cur_race`: the current basic unit (and the first choice). `marked` and `narrow` are kept
-## for older callers (unused).
-func _init(types: Array, races: Array, opts: Array, cur_type: String, cur_race: String, marked: Array = [], narrow: bool = false) -> void:
+## `cur_type` / `cur_race`: the current basic unit (and the first choice).
+func _init(types: Array, races: Array, opts: Array, cur_type: String, cur_race: String) -> void:
 	name = "BasicUnitPicker"
 	options = opts
 	type = cur_type
 	race = cur_race
 	current_type = cur_type
 	current_race = cur_race
-	if narrow:
-		_card = CARD * 0.82
 	add_theme_constant_override("separation", 14)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tg := VBoxContainer.new()
@@ -131,7 +127,7 @@ func _init(types: Array, races: Array, opts: Array, cur_type: String, cur_race: 
 ## [holder, card] of one preview card (the holder draws the card's drop shadow).
 func _card_column() -> Array:
 	var holder := GlowHolder.new()
-	holder.custom_minimum_size = _card
+	holder.custom_minimum_size = CARD
 	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var w := CardWidget.new()
 	w.flip_on_hover = true
@@ -190,7 +186,7 @@ func _sync() -> void:
 func _set_card(w: CardWidget, c: Dictionary) -> void:
 	w.setup(MatchView.summary_view(c) if not c.is_empty() else {}, "big")
 	if not c.is_empty():
-		GameUi.resize_card(w, _card)
+		GameUi.resize_card(w, CARD)
 	w.visible = not c.is_empty()
 
 
@@ -265,11 +261,10 @@ class OptionTile extends Control:
 		if selected:
 			GiltDraw.shadow(self, r, Color(0.831, 0.686, 0.416, 0.25), 14.0, 0.0, 3.0)
 			GiltDraw.box(self, r, Color("2a1f12"), Color.TRANSPARENT, 3.0)
-			var pts := PackedVector2Array([r.position, Vector2(r.end.x, 0), r.end, Vector2(0, r.end.y)])
-			draw_polygon(pts, PackedColorArray([Color(Gilt.GOLD, 0.2), Color(Gilt.GOLD, 0.08), Color(Gilt.GOLD, 0.08), Color(Gilt.GOLD, 0.2)]))
+			GiltDraw.wash(self, r, Color(Gilt.GOLD, 0.2), Color(Gilt.GOLD, 0.08))
 			GiltDraw.box(self, r, Color.TRANSPARENT, Gilt.GOLD_HI, 3.0)
 		else:
-			GiltDraw.box(self, r, Color(0.043, 0.035, 0.031, 0.7), Color(0.788, 0.631, 0.369, 0.4 + 0.35 * _hover), 3.0)
+			GiltDraw.box(self, r, Gilt.INK_SOFT, Color(0.788, 0.631, 0.369, 0.4 + 0.35 * _hover), 3.0)
 		var name_col := Gilt.GOLD_L if selected else Gilt.PARCH.lerp(Gilt.GOLD_L, _hover * 0.5)
 		var f := Gilt.heading_font(1.2 if kind == "type" else 2.0)
 		var fs := 12 if value.length() > 8 and size.x < 110.0 else 13

@@ -16,7 +16,9 @@ func _draft_series() -> Series:
 
 
 func test_j26_default_composition_is_the_fixed_one() -> void:
-	assert_dict(Series.default_draft_quota()).is_equal(FIXED)
+	var quota: Dictionary = Series.load_mode_config()["draft"]["quota"]
+	for cat in SeriesDraft.CATEGORIES:
+		assert_int(int(quota.get(cat, 0))).override_failure_message(cat).is_equal(int(FIXED[cat]))
 
 
 func test_j26_new_draft_uses_the_fixed_counts() -> void:

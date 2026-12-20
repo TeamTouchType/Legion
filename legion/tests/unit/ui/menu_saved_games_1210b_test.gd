@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## Owner feedback of 10 Dec 2026 (b), group D2 (design/owner-feedback-2026-12-10b.md):
 ##   #17 the main menu's top icons name themselves (tooltips); #21 the settings modal is centred on every screen it
 ##   opens over; #36 (version: main_menu_identity_test); #37 Quit in the main menu's menu; #38 the burger in place of
@@ -21,7 +21,6 @@ func before_test() -> void:
 
 
 func after_test() -> void:
-	NetSession.lan_enabled = false
 	_wipe()
 	SeriesStore.DIR = _saved_dir
 	PlayerProfile.path_override = ""
@@ -82,11 +81,6 @@ func _save_run(saved_at: String) -> void:
 	f.close()
 
 
-func _frames(n: int) -> void:
-	for i in n:
-		await get_tree().process_frame
-
-
 # ---------------------------------------------------------------- #38, #17: the burger and the tooltips
 
 func test_menu_button_is_the_burger_with_a_tooltip() -> void:
@@ -134,15 +128,15 @@ func test_main_menu_settings_is_centred_on_the_screen() -> void:
 	var mm := _menu()
 	# Act
 	mm.pick("settings")
-	await _frames(3)
+	await settle(3)
 	# Assert
-	var leaf := mm._menu_center.find_child("Leaf_settings", true, false) as MenuLeaf
+	var leaf := UiProbe.menu_center(mm).find_child("Leaf_settings", true, false) as MenuLeaf
 	var r := leaf.panel.get_global_rect()
 	assert_float(r.get_center().x).is_equal_approx(800.0, 1.0)
 	assert_float(r.get_center().y).is_equal_approx(500.0, 1.0)
 	# It fits its content (as laid out with the game's theme), no taller than its design rect.
 	assert_float(r.size.y).is_equal_approx(ceilf(leaf.panel.get_combined_minimum_size().y), 1.0)
-	assert_float(r.size.y).is_less_equal(MainMenu.LEAF_RECTS["settings"].size.y)
+	assert_float(r.size.y).is_less_equal(MenuLeaf.PANELS["settings"][1].size.y)
 
 
 func test_settings_from_a_menu_button_on_another_screen_is_centred() -> void:
@@ -153,7 +147,7 @@ func test_settings_from_a_menu_button_on_another_screen_is_centred() -> void:
 		scr.add_child(cog)
 		# Act
 		cog.open_section("settings")
-		await _frames(3)
+		await settle(3)
 		# Assert
 		var leaf := cog.section.panel as MenuLeaf
 		var r := leaf.panel.get_global_rect()
@@ -168,10 +162,10 @@ func test_credits_customisation_and_statistics_are_centred_too() -> void:
 		var mm := _menu()
 		# Act
 		mm.pick(id)
-		await _frames(3)
+		await settle(3)
 		# Assert
 		var leaf: MenuLeaf = null
-		for n in mm._menu_center.find_children("*", "MenuLeaf", true, false):
+		for n in UiProbe.menu_center(mm).find_children("*", "MenuLeaf", true, false):
 			leaf = n
 		assert_object(leaf).override_failure_message(id).is_not_null()
 		var c := leaf.panel.get_global_rect().get_center()
@@ -228,7 +222,7 @@ func test_continue_with_only_a_series_resumes_it() -> void:
 	mm.continue_button.pressed.emit()
 	# Assert
 	assert_array(got).is_equal([[id, "bot"]])
-	assert_str(mm._menu_leaf).is_equal("")
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("")
 
 
 func test_continue_with_only_a_campaign_resumes_the_run() -> void:
@@ -255,13 +249,13 @@ func test_continue_with_several_games_opens_saved_games() -> void:
 	# Act
 	assert_str(mm.continue_button.label_text).is_equal("Continue")
 	mm.continue_button.pressed.emit()
-	await _frames(2)
+	await settle(2)
 	# Assert: nothing resumed; the modal titled Saved games, a row per game, the campaign's own row
 	assert_array(got).is_empty()
-	assert_str(mm._menu_leaf).is_equal("saves")
-	var leaf := mm._menu_center.find_child("Leaf_saves", true, false) as MenuLeaf
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("saves")
+	var leaf := UiProbe.menu_center(mm).find_child("Leaf_saves", true, false) as MenuLeaf
 	assert_str(leaf.title_label.text).is_equal("Saved games")
-	var rows := leaf.body.get_children().filter(func(c): return c is SavedSeriesList.Row).map(func(c): return String(c.name))
+	var rows := leaf.body.get_children().filter(func(c): return c is ListRow).map(func(c): return String(c.name))
 	assert_array(rows).is_equal(["SavedCampaign", "SavedOnline", "SavedSeries"])   # the most recently played first
 	var c := leaf.panel.get_global_rect().get_center()
 	assert_float(c.x).is_equal_approx(800.0, 1.0)
@@ -274,7 +268,7 @@ func test_saved_games_campaign_row_resumes_and_its_delete_asks_to_abandon() -> v
 	_save_run("2026-12-10T09:00:00")
 	var mm := _menu()
 	mm.pick("saves")
-	var row := mm._menu_center.find_child("SavedCampaign", true, false)
+	var row := UiProbe.menu_center(mm).find_child("SavedCampaign", true, false)
 	var got := [0]
 	mm.campaign_resume_requested.connect(func(): got[0] += 1)
 	# Act 1
@@ -285,11 +279,11 @@ func test_saved_games_campaign_row_resumes_and_its_delete_asks_to_abandon() -> v
 	(row.find_child("Abandon", true, false) as GiltButton).pressed.emit()
 	assert_object(mm._abandon_confirm).is_not_null()
 	mm.abandon_campaign()
-	await _frames(2)
+	await settle(2)
 	# Assert 2
 	assert_bool(CampaignRun.has_saved()).is_false()
-	assert_str(mm._menu_leaf).is_equal("saves")
-	assert_object(mm._menu_center.find_child("SavedCampaign", true, false)).is_null()
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("saves")
+	assert_object(UiProbe.menu_center(mm).find_child("SavedCampaign", true, false)).is_null()
 	assert_str(mm.continue_button.label_text).is_equal("Continue series")
 
 
@@ -330,7 +324,7 @@ func test_box_click_opens_saved_games() -> void:
 	_save_run("2026-12-10T09:00:00")
 	var mm := _menu()
 	mm.series_panel.pressed.emit()
-	assert_str(mm._menu_leaf).is_equal("saves")
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("saves")
 
 
 # ---------------------------------------------------------------- #53: the resume lobby
@@ -343,26 +337,26 @@ func test_resuming_a_multiplayer_series_opens_its_locked_lobby() -> void:
 	mm.lobby_opened.connect(func(): opened[0] += 1)
 	# Act: Continue (the one game) goes to its lobby
 	mm.continue_button.pressed.emit()
-	await _frames(2)
+	await settle(2)
 	# Assert: the Host Game screen as the host, the lobby opened for this save
 	assert_str(mm.page).is_equal("host")
 	assert_int(opened[0]).is_equal(1)
 	assert_str(mm.lobby_resume_id()).is_equal(id)
 	# Best of locked on the save's 3: only its segment lit, nothing takes clicks
-	var bo := mm._rows_best_of
+	var bo := mm.rows.best_of
 	assert_int(SessionOptions.BEST_OF_CHOICES[bo.selected]).is_equal(3)
 	for b in bo.buttons:
 		assert_int(b.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
 	# Decks locked on the save's deck
-	for t in mm._rows_decks.buttons:
+	for t in mm.rows.decks.buttons:
 		assert_int(t.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
-	assert_int(mm._rows_decks.selected).is_equal(DeckModePicker.index_of("starter"))
+	assert_int(mm.rows.decks.selected).is_equal(DeckModePicker.index_of("starter"))
 	# The saved opponent's seat invites; the score stands between the seats; Resume series
-	assert_str(mm.lobby_seat.title).is_equal("Mira")
-	assert_bool(mm.lobby_seat.clickable).is_true()
+	assert_str(mm.lobby.seat.title).is_equal("Mira")
+	assert_bool(mm.lobby.seat.clickable).is_true()
 	assert_str((mm.page_view.find_child("Versus", true, false) as Label).text).is_equal("1 — 0")
-	assert_str(mm.lobby_button.text).is_equal(MainMenu.RESUME_START_TEXT)
-	assert_bool(mm.lobby_button.disabled).is_true()
+	assert_str(mm.lobby.button.text).is_equal(LobbyPanel.RESUME_TEXT)
+	assert_bool(mm.lobby.button.disabled).is_true()
 	# Leaving the screen forgets the resume.
 	mm.back_out()
 	assert_str(mm.lobby_resume_id()).is_equal("")
@@ -374,13 +368,13 @@ func test_the_resume_lobby_follows_the_net_state() -> void:
 	var mm := _menu()
 	mm.continue_button.pressed.emit()
 	# Act: the saved opponent joined and is ready
-	mm.set_lobby({"role": "host", "in_lobby": true, "best_of": 3, "deck_mode": "starter", "deck_modes": ["starter", "starter"],
+	mm.set_lobby(LobbyState.from_dict({"role": "host", "in_lobby": true, "best_of": 3, "deck_mode": "starter", "deck_modes": ["starter", "starter"],
 		"host_name": "Ana", "guest_name": "Mira", "guest_joined": true, "guest_ready": true, "can_start": true,
-		"connected": true, "closed": false, "spectator": false, "resume": true, "scores": [1, 0]})
+		"connected": true, "closed": false, "spectator": false, "resume": true, "scores": [1, 0]}))
 	# Assert
-	assert_str(mm.lobby_seat.title).is_equal("Mira")
-	assert_bool(mm.lobby_seat.ready_mark).is_true()
-	assert_bool(mm.lobby_button.disabled).is_false()
+	assert_str(mm.lobby.seat.title).is_equal("Mira")
+	assert_bool(mm.lobby.seat.ready_mark).is_true()
+	assert_bool(mm.lobby.button.disabled).is_false()
 
 
 func test_a_guest_in_someone_elses_saved_series_is_told_they_can_watch() -> void:
@@ -388,12 +382,12 @@ func test_a_guest_in_someone_elses_saved_series_is_told_they_can_watch() -> void
 	var mm := _menu()
 	mm.open_guest_lobby()
 	# Act
-	mm.set_lobby({"role": "guest", "in_lobby": true, "best_of": 3, "deck_mode": "starter", "deck_modes": ["starter", "draft"],
+	mm.set_lobby(LobbyState.from_dict({"role": "guest", "in_lobby": true, "best_of": 3, "deck_mode": "starter", "deck_modes": ["starter", "draft"],
 		"host_name": "Ana", "guest_name": "Mira", "guest_joined": false, "guest_ready": false, "can_start": false,
-		"connected": true, "closed": false, "spectator": true, "resume": true, "scores": [2, 1]})
+		"connected": true, "closed": false, "spectator": true, "resume": true, "scores": [2, 1]}))
 	# Assert
-	assert_str(mm.status_label.text).is_equal(MainMenu.RESUME_SPECTATOR_TEXT % "Mira")
-	assert_bool(mm.lobby_button.disabled).is_true()
+	assert_str(mm.status_label.text).is_equal(LobbyPanel.RESUME_SPECTATOR_TEXT % "Mira")
+	assert_bool(mm.lobby.button.disabled).is_true()
 	assert_str((mm.page_view.find_child("Versus", true, false) as Label).text).is_equal("2 — 1")
 
 
@@ -402,15 +396,15 @@ func test_the_saved_opponent_as_guest_sees_the_save_locked_and_can_ready() -> vo
 	var mm := _menu()
 	mm.open_guest_lobby()
 	# Act
-	mm.set_lobby({"role": "guest", "in_lobby": true, "best_of": 5, "deck_mode": "starter", "deck_modes": ["starter", "draft"],
+	mm.set_lobby(LobbyState.from_dict({"role": "guest", "in_lobby": true, "best_of": 5, "deck_mode": "starter", "deck_modes": ["starter", "draft"],
 		"host_name": "Ana", "guest_name": "Mira", "guest_joined": true, "guest_ready": false, "can_start": false,
-		"connected": true, "closed": false, "spectator": false, "resume": true, "scores": [0, 1]})
+		"connected": true, "closed": false, "spectator": false, "resume": true, "scores": [0, 1]}))
 	# Assert: their deck is the save's draft, locked; Ready up open
-	assert_int(mm._rows_decks.selected).is_equal(DeckModePicker.index_of("draft"))
-	for t in mm._rows_decks.buttons:
+	assert_int(mm.rows.decks.selected).is_equal(DeckModePicker.index_of("draft"))
+	for t in mm.rows.decks.buttons:
 		assert_int(t.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
-	assert_bool(mm.lobby_button.disabled).is_false()
-	assert_str(mm.lobby_seat.deck_art).is_equal("draft")
+	assert_bool(mm.lobby.button.disabled).is_false()
+	assert_str(mm.lobby.seat.deck_art).is_equal("draft")
 
 
 func test_a_new_series_asks_before_replacing_a_saved_one() -> void:
@@ -456,16 +450,11 @@ func test_a_hot_seat_save_of_an_older_build_is_deleted_when_the_saves_are_listed
 	assert_object(SeriesStore.load_series(hot_id)).is_null()
 
 
-func test_a_lan_save_is_hidden_while_lan_is_switched_off_and_kept_on_disk() -> void:
-	# Arrange
+func test_a_series_saved_over_lan_can_be_continued_in_its_lobby() -> void:
 	var lan := _save_series("lan", "2026-12-10T09:00:00", ["Ana", "Mira"])
 	var bot := _save_series("bot", "2026-12-10T08:00:00")
-	assert_bool(NetSession.lan_enabled).is_false()
-	# Act / Assert: hidden, the file stays
-	assert_array(SavedGames.entries().map(func(e): return String(e["id"]))).is_equal([bot])
-	assert_bool(FileAccess.file_exists("%s/%s.json" % [SAVES, lan])).is_true()
-	# Act / Assert: back when LAN is switched on
-	NetSession.lan_enabled = true
-	var ids := SavedGames.entries().map(func(e): return String(e["id"]))
-	NetSession.lan_enabled = false
-	assert_array(ids).contains_exactly_in_any_order([lan, bot])
+	assert_array(SavedGames.entries().map(func(e): return String(e["id"]))).is_equal([lan, bot])
+	var mm: MainMenu = auto_free(MainMenu.new(SessionOptions.new()))
+	add_child(mm)
+	mm.resume_game(lan, "lan")
+	assert_str(mm.lobby_resume_id()).is_equal(lan)

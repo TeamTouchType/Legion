@@ -1,7 +1,6 @@
 class_name RestSiteView
 extends Control
-## The campaign rest site (owner, 10 Dec 2026 b, #10; design rest.png / rest.html "Gilt Rest · Hearth Sockets"):
-## "instead of just healing you and moving on they should let you do what's on the designs". The rest room's rewards
+## The campaign rest site. The rest room's rewards
 ## page (GameRewardPanels draws it in place of the rewards' three columns): the campfire forest under the campaign's
 ## top bar, "REST SITE" between the gold rules, and three round medallions, Heal, Duplicate and Upgrade, each with its
 ## gold price; Finish at the foot goes back to the map.
@@ -19,7 +18,7 @@ extends Control
 ## entrance played once, the gold and HP last shown, the rewards already seen taken) lives in GameRewardPanels.rest_memo.
 
 ## Design geometry (a 1600 x 1000 stage; the page centres it in a larger frame).
-const DESIGN := Vector2(1600, 1000)
+const DESIGN := StageLayout.STAGE
 const TITLE_BAND := Rect2(300, 104, 1000, 190)
 const TITLE_PX := 68
 const TITLE_TRACK := 20.0
@@ -97,17 +96,16 @@ static func is_rest(view: Dictionary) -> bool:
 static func option_state(key: String, rr: Dictionary, dk: Array) -> String:
 	if key in (rr.get("used", []) as Array):
 		return "spent"
-	if not GameRewardPanels.applicable(key, rr, dk):
+	if not RewardRules.applicable(key, rr, dk):
 		return "none"
-	if GameRewardPanels.cost_of(key, rr) > int(rr.get("left", 0)):
+	if RewardRules.cost_of(key, rr) > int(rr.get("left", 0)):
 		return "locked"
 	return "ready"
 
 
 ## The HP Heal would restore now (never past the max).
 static func heal_amount(rr: Dictionary) -> int:
-	var top := int(rr.get("max_hp", 60))
-	return clampi(int(rr.get("heal", 20)), 0, maxi(0, top - int(rr.get("hp", 0))))
+	return clampi(int(rr["heal"]), 0, maxi(0, int(rr["max_hp"]) - int(rr["hp"])))
 
 
 ## The line under option `key` (design: "Restore 20 HP", "Copy a card in your deck", "Upgrade a card in your deck"),
@@ -122,7 +120,7 @@ static func effect_text(key: String, rr: Dictionary, st: String) -> String:
 				for tk in rr.get("taken", []):
 					if String(tk).begins_with("Healed "):
 						return "Restore %d HP" % int(String(tk).get_slice(" ", 1))
-			return "Restore %d HP" % (heal_amount(rr) if heal_amount(rr) > 0 else int(rr.get("heal", 20)))
+			return "Restore %d HP" % (heal_amount(rr) if heal_amount(rr) > 0 else int(rr["heal"]))
 		"duplicate":
 			return "Copy a card in your deck"
 		"upgrade":
@@ -132,7 +130,7 @@ static func effect_text(key: String, rr: Dictionary, st: String) -> String:
 
 ## The page state for the panels' open pick `pick` ("", "duplicate", "upgrade") and rewards `rr`.
 static func page_state(pick: String, rr: Dictionary) -> String:
-	if GameRewardPanels.pending_kind(rr) == "upgrade":
+	if RewardRules.pending_kind(rr) == "upgrade":
 		return "roll"
 	if pick != "" and not (pick in (rr.get("used", []) as Array)):
 		return "pick"
@@ -218,11 +216,11 @@ func _stats() -> void:
 	var hp_was := int(memo.get("hp", int(r.get("hp", 0))))
 	var gold_was := int(memo.get("gold", int(r.get("left", 0))))
 	if gold_stat == null:
-		gold_stat = CampaignMapScreen.BarStat.new("coins", GemBank.text(gold_was), "Gold", Gilt.GOLD_L, "Gold")
+		gold_stat = RunBar.Stat.new("coins", GemBank.text(gold_was), "Gold", Gilt.GOLD_L, "Gold")
 		ov.overlay.tools.add_child(gold_stat)
 		ov.overlay.tools.move_child(gold_stat, 0)
 	if hp_stat == null:
-		hp_stat = CampaignMapScreen.BarStat.new("heart", str(hp_was), "HP", Color("e0605a"), "Health")
+		hp_stat = RunBar.Stat.new("heart", str(hp_was), "HP", Color("e0605a"), "Health")
 		ov.overlay.tools.add_child(hp_stat)
 		ov.overlay.tools.move_child(hp_stat, 0)
 	_count(hp_stat, hp_was, int(r.get("hp", 0)), false)
@@ -246,10 +244,10 @@ func _count(stat: Control, from: int, to: int, gold: bool) -> void:
 	v.text = fmt.call(from)
 	var tw := stat.create_tween()
 	tw.tween_interval(0.12)
-	var show := func(k: float) -> void:
+	var reveal_fn := func(k: float) -> void:
 		if is_instance_valid(v):
 			v.text = fmt.call(int(round(lerpf(from, to, k))))
-	tw.tween_method(show, 0.0, 1.0, UIStyle.motion("count") * 1.6).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	tw.tween_method(reveal_fn, 0.0, 1.0, UIStyle.motion("count") * 1.6).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 	var ic := stat.get_child(0) as Control
 	if ic != null:
 		ic.pivot_offset = ic.size / 2.0
@@ -301,7 +299,7 @@ func _sites(fresh: bool) -> void:
 			continue
 		var st := option_state(key, r, deck)
 		var opt := RestOption.new(key, String(o[1]), String(o[2]), o[3], effect_text(key, r, st),
-			GameRewardPanels.cost_of(key, r), st, load(SOCKET_ART))
+			RewardRules.cost_of(key, r), st, load(SOCKET_ART))
 		opt.position = Vector2(x0 + float(i) * (OPTION_W + OPTION_GAP), OPTIONS_Y)
 		opt.size = opt.get_combined_minimum_size()
 		opt.chosen.connect(_choose)
@@ -310,7 +308,7 @@ func _sites(fresh: bool) -> void:
 		order.append(opt)
 	finish = GiltButton.new("Finish", "primary")
 	finish.name = "FinishRest"
-	EnterKey.flag(finish)   # owner, 14 Dec 2026 (#21): Enter finishes the rest
+	EnterKey.flag(finish)
 	finish.focus_mode = Control.FOCUS_ALL
 	finish.custom_minimum_size.x = FINISH_W
 	finish.pressed.connect(func(): panels.gs.send({"t": "reward_finish"}))
@@ -397,7 +395,7 @@ func _picker() -> void:
 	col.size = Vector2(w, frame.y - PICK_TOP - 40.0)
 	add_child(col)
 	picker = col
-	var title := "Choose an upgrade" if state == "roll" else GameRewardPanels.title_of(key)
+	var title := "Choose an upgrade" if state == "roll" else RewardRules.title_of(key)
 	col.add_child(panels.gs.overlays.page_header("", title, 38, false))
 	var pane := Control.new()
 	pane.name = "RewardPane"
@@ -458,6 +456,7 @@ class RestOption extends Control:
 	var _breathe := 0.0
 	var _hover := false
 	var _tw: Tween
+	var _press_tw: Tween
 	var _title: Label
 	var _line: Label
 	var _pill: Control
@@ -540,14 +539,13 @@ class RestOption extends Control:
 		_ease("hot", 1.0 if on and state == "ready" else 0.0, "hover" if on else "hover_out")
 
 	func _ease(prop: String, to: float, token: String) -> void:
-		if _tw != null and _tw.is_valid():
-			_tw.kill()
 		if UIStyle.reduce_motion or not is_inside_tree():
+			if _tw != null:
+				_tw.kill()
 			_put(prop, to)
 			return
-		_tw = create_tween()
-		_tw.tween_method(func(k: float) -> void: _put(prop, k), float(get(prop)), to, UIStyle.motion(token)) \
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_tw = UIStyle.ease_to(self, _tw, func(k: float) -> void: _put(prop, k), float(get(prop)), to, UIStyle.motion(token),
+			Tween.TRANS_QUAD, Tween.EASE_OUT)
 
 	func _put(prop: String, v: float) -> void:
 		set(prop, v)
@@ -568,18 +566,13 @@ class RestOption extends Control:
 			_shake()
 			return
 		if not UIStyle.reduce_motion:
-			var tw := create_tween()
-			tw.tween_method(func(k: float) -> void: _put("press", k), 0.0, 1.0, UIStyle.motion("press"))
-			tw.tween_method(func(k: float) -> void: _put("press", k), 1.0, 0.0, UIStyle.motion("press_back"))
+			_press_tw = UIStyle.retween(self, _press_tw)
+			_press_tw.tween_method(func(k: float) -> void: _put("press", k), 0.0, 1.0, UIStyle.motion("press"))
+			_press_tw.tween_method(func(k: float) -> void: _put("press", k), 1.0, 0.0, UIStyle.motion("press_back"))
 		chosen.emit(key)
 
 	func _shake() -> void:
-		if UIStyle.reduce_motion:
-			return
-		var x := position.x
-		var tw := create_tween()
-		for d in [-6.0, 5.0, -3.0, 0.0]:
-			tw.tween_property(self, "position:x", x + d, 0.05)
+		UIStyle.shake(self, [-6.0, 5.0, -3.0, 0.0], 0.05)
 
 	## Taken just now: a gold ring bursts from the socket and the tick badge pops in.
 	func taken_fx() -> void:
@@ -606,11 +599,11 @@ class RestOption extends Control:
 	func _draw() -> void:
 		var sr := socket_rect()
 		var c := sr.get_center()
-		var ready := state == "ready"
+		var is_ready := state == "ready"
 		var lift := 1.0 + 0.04 * hot - 0.035 * press
 		var rad := RestSiteView.SOCKET / 2.0 * lift
 		# The glow in the option's colour (the design's Socket Glow), breathing faintly at rest, full on hover.
-		var g := (0.22 + 0.12 * _breathe + 0.55 * hot) if ready else (0.1 if state == "spent" else 0.0)
+		var g := (0.22 + 0.12 * _breathe + 0.55 * hot) if is_ready else (0.1 if state == "spent" else 0.0)
 		if g > 0.0:
 			for i in 7:
 				var k := float(i) / 6.0
@@ -620,23 +613,23 @@ class RestOption extends Control:
 			draw_circle(c + Vector2(0, 8), rad + 3.0 - float(i) * 1.5, Color(0, 0, 0, 0.16))
 		var ring := Rect2(c - Vector2(rad, rad), Vector2(rad, rad) * 2.0)
 		if socket_art != null:
-			draw_texture_rect(socket_art, ring, false, Color(1, 1, 1, 1) if ready else Color(0.8, 0.8, 0.8, 1))
+			draw_texture_rect(socket_art, ring, false, Color(1, 1, 1, 1) if is_ready else Color(0.8, 0.8, 0.8, 1))
 		else:
 			draw_circle(c, rad, Color("15110e"))
 			draw_arc(c, rad - 1.0, 0, TAU, 96, Gilt.GOLD, 2.0, true)
 		# The tint inside the ring (132 px).
 		for i in 5:
 			var k2 := float(i) / 4.0
-			draw_circle(c, rad * 0.82 * (1.0 - 0.6 * k2), Color(col.r, col.g, col.b, (0.05 if ready else 0.02) * (0.5 + k2)))
+			draw_circle(c, rad * 0.82 * (1.0 - 0.6 * k2), Color(col.r, col.g, col.b, (0.05 if is_ready else 0.02) * (0.5 + k2)))
 		# The lit ring: the hover's bright gold line (the design's 2 px #F3DDA4 outline on the lit socket).
-		if ready and hot > 0.0:
+		if is_ready and hot > 0.0:
 			draw_arc(c, rad - 1.0, 0, TAU, 128, Color(Gilt.GOLD_L, 0.9 * hot), 2.0, true)
 			draw_arc(c, rad + 3.0, 0, TAU, 128, Color(Gilt.GOLD_L, 0.18 * hot), 4.0, true)
 		# The icon, glowing in its colour.
 		if icon != null:
 			var ip := 64.0 * lift
-			var icol: Color = col if ready or state == "spent" else Color("8a7a70")
-			if ready:
+			var icol: Color = col if is_ready or state == "spent" else Color("8a7a70")
+			if is_ready:
 				for gi in 3:
 					var gp := ip * (1.08 + 0.06 * float(gi))
 					draw_texture_rect(icon, Rect2(c - Vector2(gp, gp) / 2.0, Vector2(gp, gp)), false,
@@ -761,15 +754,7 @@ class Warmth extends Control:
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_tex = GradientTexture2D.new()
-		_tex.fill = GradientTexture2D.FILL_RADIAL
-		_tex.fill_from = Vector2(0.5, 0.5)
-		_tex.fill_to = Vector2(1.0, 0.5)
-		_tex.width = 256
-		_tex.height = 256
-		var g := Gradient.new()
-		g.colors = PackedColorArray([Color(0.94, 0.54, 0.23, 0.2), Color(0.94, 0.54, 0.23, 0)])
-		_tex.gradient = g
+		_tex = RadialTexture.of([Color(0.94, 0.54, 0.23, 0.2), Color(0.94, 0.54, 0.23, 0)], [0.0, 1.0], 256)
 
 	func _draw() -> void:
 		var r := Rect2(RestSiteView.FIRE - Vector2(300, 260), Vector2(600, 480))

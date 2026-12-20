@@ -20,6 +20,11 @@ func _init(screen: GameScreen) -> void:
 	gs = screen
 
 
+## Drops the keyboard's card: the mouse, a click or a screen over the board takes over.
+func drop_focus() -> void:
+	kb_uid = -1
+
+
 ## True for a key the match handles before the GUI: GAME_KEYS and the bound Accept and Cancel keys.
 static func takes(e: InputEventKey) -> bool:
 	return e.keycode in GAME_KEYS or KeyBinds.is_accept(e) or KeyBinds.is_cancel(e)
@@ -31,11 +36,11 @@ func handle_key(e: InputEventKey) -> bool:
 	var overlays := gs.overlays
 	var accept := KeyBinds.is_accept(e)
 	if KeyBinds.is_cancel(e):
-		if overlays.decks != null and overlays.decks.bot_stage() and overlays.overlay.visible and not gs.menu.settings_popup.visible and not gs.menu.game_menu.visible:
+		if overlays.decks.bot_stage() and overlays.is_open() and not gs.menu.covers_board():
 			overlays.decks.back_to_own()   # J24: Esc on "Choose the bot's deck" goes back to your own
 			return true
 		# F11: Esc skips a choice that offers Skip / No (and cancels one that can be cancelled).
-		if not gs.selection.cancel(true) and not overlays.pause_dim.visible:
+		if not gs.selection.cancel(true) and not overlays.pause.is_open():
 			if overlays.close_results():
 				return true   # group M (owner, 11 Dec 2026): Esc closes the series result, as its round x
 			gs.menu.toggle()   # nothing to close or cancel: Esc opens the game menu
@@ -44,7 +49,7 @@ func handle_key(e: InputEventKey) -> bool:
 		return true
 	var view := gs.view
 	var mv := gs.mv
-	if overlays.pile_popup.visible or gs.menu.settings_popup.visible or overlays.pause_dim.visible or view.is_empty():
+	if overlays.deck_modal.is_open() or gs.menu.settings_popup.visible or overlays.pause.is_open() or view.is_empty():
 		return false
 	if accept and (EnterKey.top(gs.get_tree()) != null or gs.appendix.is_open()):
 		return false   # owner, 14 Dec 2026 (#21): an open modal or series page answers Accept (EnterKey), not the board

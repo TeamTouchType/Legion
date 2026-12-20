@@ -307,8 +307,8 @@ func test_escape_closes_the_screen_once() -> void:
 	e.keycode = KEY_ESCAPE
 	e.pressed = true
 	# Act
-	s._unhandled_input(e)
-	s._unhandled_input(e)
+	s._input(e)
+	s._input(e)
 	# Assert
 	assert_int(closed[0]).is_equal(1)
 

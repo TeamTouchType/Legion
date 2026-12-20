@@ -81,7 +81,7 @@ func close() -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
+	if GiltPress.is_click(e):
 		accept_event()
 		close()
 
@@ -122,7 +122,6 @@ func _build_field() -> void:
 			for slot in ZONE_SLOTS[zone]:
 				var z := CardWidget.new()
 				z.auto_hover = false
-				z.show_tooltip = false
 				z.setup(null, Zones.KIND[zone], "")
 				z.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				_rects[z] = zone_rect(side, zone, slot)

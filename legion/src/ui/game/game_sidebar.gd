@@ -13,8 +13,6 @@ var side_root: Control
 var turn_title: Label
 ## The eyebrow over it: whose turn ("YOUR TURN", "BEN'S TURN").
 var turn_eyebrow: Label
-## Secondary turn text.
-var turn_note: Label
 ## Game and turn clock beside the turn title (C2).
 var clock_view: DuelClockView
 ## Phase indicator.
@@ -44,8 +42,6 @@ var medallion: SeriesMedallion
 ## F7: the tabbed panel (Game log / Card details) and its component.
 var tabs: SideTabs
 var side_panel: Container
-## The tabbed panel again under its former names (callers that showed / hid the two panels).
-var details_panel: Container
 ## F7: the tutorial's slot at the top of the column (the tutorial card covers it, as it covered the log
 ## panel; shown only while a tutorial is attached, sized by the tutorial overlay). Named log_panel for the
 ## tutorial overlay, which places its card over it.
@@ -183,9 +179,6 @@ func build() -> void:
 	state_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	srow.add_child(state_label)
 	brow.add_child(state_chip)
-	turn_note = Gilt.body("", 13, Color("ff9ff3"), true)
-	turn_note.visible = false
-	tv.add_child(turn_note)
 	# Series summary (deck selection, rewards, between games, series over)
 	series_panel = GameUi.gilt_panel()
 	series_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -196,7 +189,6 @@ func build() -> void:
 	# F7: one tabbed panel for the log and the card details, above the turn panel.
 	tabs = SideTabs.new(gs)
 	side_panel = tabs.build(col)
-	details_panel = side_panel
 	gs.game_log.build(tabs.page(SideTabs.LOG))
 	gs.details.build(tabs.page(SideTabs.DETAILS))
 	log_panel = Control.new()
@@ -234,7 +226,7 @@ func render_turnbar() -> void:
 	pips.visible = in_game
 	brow.visible = in_game
 	# F7: the details tab needs a game or a draft, the log tab a match; the panel shows while either does.
-	var details_ok := in_game or gs.details.is_drafting() or gs.reviewing()   # group M: the final board is read too
+	var details_ok := in_game or gs.piles.is_drafting() or gs.reviewing()   # group M: the final board is read too
 	var log_ok := not mv.is_empty()
 	tabs.set_available(SideTabs.LOG, log_ok)
 	tabs.set_available(SideTabs.DETAILS, details_ok)
@@ -256,7 +248,6 @@ func render_turnbar() -> void:
 		# Between games / before the first game nothing of the finished game's turn state is shown.
 		turn_title.text = gs.overlays.stage_title(stage) if stage != "" else "Series"
 		turn_eyebrow.text = ""
-		turn_note.visible = false
 		return
 	var owner_name: String = gs.pv(mv["active"])["name"]
 	# J7 (owner, 22 Oct): the turn number only; the player plates already mark whose turn it is, and
@@ -303,9 +294,7 @@ func render_turnbar() -> void:
 		state_label.add_theme_color_override("font_color", UIStyle.MUTED)
 		state_arrow.visible = false
 		var waiting_s: bool = not pd.is_empty() and mv["winner"] == -1
-		gs.prompt.show_wait(chip if waiting_s else "")
-		turn_note.text = ""   # N batch 16 Nov: no Sneaky Snunday note by the phase button
-		turn_note.visible = false
+		gs.notices.show_wait(chip if waiting_s else "")
 		return
 	if mv["winner"] != -1:
 		chip = "Game over"
@@ -327,7 +316,7 @@ func render_turnbar() -> void:
 	state_chip.visible = chip != ""
 	phase_btn.visible = chip == ""
 	var waiting: bool = not pd.is_empty() and not pd["mine"] and mv["winner"] == -1
-	gs.prompt.show_wait((("Opponent is responding…" if pd["kind"] == "trap_response" else "Opponent is choosing…") if waiting else ""))
+	gs.notices.show_wait((("Opponent is responding…" if pd["kind"] == "trap_response" else "Opponent is choosing…") if waiting else ""))
 	state_label.text = chip
 	state_label.add_theme_color_override("font_color", UIStyle.TEXT if chip_mine else UIStyle.MUTED)
 	state_arrow.visible = chip_mine
@@ -335,11 +324,6 @@ func render_turnbar() -> void:
 	phase_btn.disabled = not ok
 	set_cta(chip == "" and ok and nothing_left(mv.get("actions", [])))
 	phase_btn.tooltip_text = tip
-	# N batch 16 Nov: the owner removed the Sneaky Snunday note ("all ATK/DEF gains and losses are
-	# reversed this turn") by the phase button; the label stays for any future turn note.
-	var note := ""
-	turn_note.text = note
-	turn_note.visible = note != ""
 
 
 ## D11: the width (px, sidebar-local) the turn eyebrow has: the turn panel's content width less the timer box
@@ -443,7 +427,7 @@ func render_series() -> void:
 		return
 	series_sig = sig
 	GameUi.clear(series_box)
-	if GameMenu.is_campaign(view):
+	if GameLeave.is_campaign(view):
 		_render_campaign(view)
 		return
 	series_box.add_child(GameUi.gilt_header("Series"))
@@ -479,7 +463,7 @@ func _render_campaign(view: Dictionary) -> void:
 	var c: Dictionary = view.get("campaign", {})
 	if int(c.get("floors", 0)) <= 0:
 		return
-	var stat := MainMenu._run_stat("crown", "%d / %d" % [maxi(1, int(c.get("floor", 1))), int(c.get("floors", 0))])
+	var stat := RunStat.make("crown", "%d / %d" % [maxi(1, int(c.get("floor", 1))), int(c.get("floors", 0))])
 	stat.name = "CampaignFloor"
 	stat.alignment = BoxContainer.ALIGNMENT_CENTER
 	series_box.add_child(_gap(UIStyle.sp("md")))

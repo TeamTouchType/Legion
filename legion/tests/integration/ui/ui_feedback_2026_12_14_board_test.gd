@@ -237,7 +237,7 @@ func _show_prompt() -> void:
 func _assert_in_left_pane() -> void:
 	var pb := gs.prompt
 	assert_bool(pb.ctx_banner.visible).is_true()
-	assert_bool(pb._in_top_strip).is_false()
+	assert_bool(pb.layout == GamePromptBanner.Layout.TOP_STRIP).is_false()
 	assert_float(pb.ctx_banner.position.x).is_equal_approx(FieldGeo.PLATE_X, 1.0)
 	var opp_plate := gs.board.plates[0] as Control
 	assert_float(pb.ctx_banner.position.y).is_greater(opp_plate.position.y + opp_plate.size.y - 1.0)

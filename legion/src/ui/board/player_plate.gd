@@ -49,13 +49,11 @@ const EFFECTS_GAP := 8.0
 const GEM_SFX_DB := -6.0
 
 
-## The plate's line state: `rim` (line colour), `glow` (halo colour, alpha 0 = none), `glow_px` and
-## `sweep` (kept for callers; the Gilt plate has no sweep, always -1).
+## The plate's line state: `rim` (line colour), `glow` (halo colour, alpha 0 = none) and `glow_px`.
 class PlateLook extends RefCounted:
 	var rim: Color = Gilt.LINE
 	var glow: Color = Color(0, 0, 0, 0)
 	var glow_px: float = 12.0
-	var sweep: float = -1.0
 
 
 ## The turn marker: the name row's gold diamond, lit on the active player's plate (an empty pip otherwise).
@@ -395,7 +393,6 @@ func _refresh_frame() -> void:
 
 
 func _apply_frame(t: float) -> void:
-	frame.sweep = -1.0
 	if not _active:
 		frame.rim = HpVial.LOW_PLATE_BORDER if _low else RIM_IDLE
 		frame.glow = Color(0, 0, 0, 0)

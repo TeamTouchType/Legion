@@ -4,11 +4,15 @@ extends GdUnitTestSuite
 ## game screen's Tracker; filters, lifetime figures, the bounds of the file, and Series' MVP per game.
 
 const PATH := "user://test_run_history_unit.json"
+const SAVES := "user://test_saves_run_history"
 
+var _old_dir := ""
 var _old_path := ""
 
 
 func before_test() -> void:
+	_old_dir = SeriesStore.DIR
+	SeriesStore.DIR = SAVES   # its own: saving a series replaces (and records) one an earlier suite left
 	_old_path = RunHistory.PATH
 	RunHistory.PATH = PATH
 	RunHistory.clear()
@@ -16,6 +20,9 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	for fn in AtomicFile.files(SAVES, ".json"):
+		AtomicFile.remove("%s/%s" % [SAVES, fn])
+	SeriesStore.DIR = _old_dir
 	RunHistory.clear()
 	RunHistory.PATH = _old_path
 	RunHistory.forget()
@@ -57,7 +64,7 @@ func _view(mode: String, wins: Array, me: int = 0, stage: String = Series.STAGE_
 # ------------------------------------------------------------------ the store
 
 func test_automated_runs_never_use_the_players_file() -> void:
-	assert_str(RunHistory._default_path()).is_equal(RunHistory.TEST_PATH)
+	assert_str(RunMode.user_path(RunHistory.PLAYER_PATH, RunHistory.TEST_PATH)).is_equal(RunHistory.TEST_PATH)
 
 
 func test_empty_history_has_no_runs_and_zero_lifetime() -> void:
@@ -135,16 +142,16 @@ func test_lifetime_figures() -> void:
 
 
 func test_text_helpers() -> void:
-	assert_str(RunHistory.duration_text(2520)).is_equal("42 min")
-	assert_str(RunHistory.duration_text(20)).is_equal("1 min")
-	assert_str(RunHistory.duration_text(3900)).is_equal("1 h 5 min")
-	assert_str(RunHistory.subline(HistoryFixtures.campaign("victory", 0))).is_equal("Zorath defeated")
-	assert_str(RunHistory.subline(HistoryFixtures.campaign("defeat", 0))).is_equal("Fell to Rotmaw Brood")
-	assert_str(RunHistory.subline(HistoryFixtures.campaign("abandoned", 0))).is_equal("")
+	assert_str(HistoryText.duration_text(2520)).is_equal("42 min")
+	assert_str(HistoryText.duration_text(20)).is_equal("1 min")
+	assert_str(HistoryText.duration_text(3900)).is_equal("1 h 5 min")
+	assert_str(HistoryText.subline(HistoryFixtures.campaign("victory", 0))).is_equal("Zorath defeated")
+	assert_str(HistoryText.subline(HistoryFixtures.campaign("defeat", 0))).is_equal("Fell to Rotmaw Brood")
+	assert_str(HistoryText.subline(HistoryFixtures.campaign("abandoned", 0))).is_equal("")
 	var lost := HistoryFixtures.series_record("defeat", 1, "The Ashen Court", 3, [0, 1, 0])
-	assert_str(RunHistory.subline(lost)).is_equal("The Ashen Court wins 2 — 1")
+	assert_str(HistoryText.subline(lost)).is_equal("The Ashen Court wins 2 — 1")
 	var won := HistoryFixtures.series_record("victory", 1, "Mira", 3, [1, 0, 1])
-	assert_str(RunHistory.subline(won)).is_equal("You win 2 — 1")
+	assert_str(HistoryText.subline(won)).is_equal("You win 2 — 1")
 
 
 # ------------------------------------------------------------------ campaign

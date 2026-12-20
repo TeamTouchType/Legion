@@ -11,7 +11,7 @@ var saved_settings: String
 
 
 func before_test() -> void:
-	_wipe(ROOT)
+	TestFiles.wipe_dir(ROOT)
 	emitted = []
 	saved_dir = Telemetry.DIR
 	saved_settings = Telemetry.SETTINGS_PATH
@@ -22,18 +22,7 @@ func before_test() -> void:
 func after_test() -> void:
 	Telemetry.DIR = saved_dir
 	Telemetry.SETTINGS_PATH = saved_settings
-	_wipe(ROOT)
-
-
-func _wipe(path: String) -> void:
-	var da := DirAccess.open(path)
-	if da == null:
-		return
-	for d in da.get_directories():
-		_wipe(path.path_join(d))
-	for f in da.get_files():
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
+	TestFiles.wipe_dir(ROOT)
 
 
 func _collector() -> TelemetryCollector:

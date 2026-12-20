@@ -1,8 +1,7 @@
 class_name CloudProfile
-extends RefCounted
+extends CloudClient
 ## Cloud copy of the player's profile (the chosen name and icon) and saved decks, one Firestore document
-## per anonymous Firebase uid (docs/cloud-profiles.md). Owner, 9 Dec 2026: "We need to start saving profiles
-## for the players in firebase".
+## per anonymous Firebase uid (docs/cloud-profiles.md).
 ##
 ## Identity: the telemetry install identity (TelemetryAuth: one anonymous uid per installation, reused across
 ## launches through the refresh token in user://telemetry/credential.cfg). It is NOT a verified Steam identity:
@@ -33,8 +32,6 @@ extends RefCounted
 ## newer schema is never overwritten or restored from.
 
 const SCHEMA := 1
-## Rules cap for the encoded decks string (JSON, or base64 of gzip JSON when the JSON is longer).
-const MAX_BODY := 200000
 ## Rules caps mirrored here so a push never fails validation.
 const MAX_DECKS := 1000
 const NAME_MAX := 32
@@ -56,9 +53,6 @@ const MAX_COLLECTION_BODY := 300000
 ## Rules cap of the gem total.
 const GEMS_MAX := 1000000000
 
-var transport                        # TelemetryHttp or a test fake (send(req, cb))
-var auth: TelemetryAuth
-var base_url: String                 # ".../documents"
 var collection: String
 var env: String
 var build: String
@@ -68,23 +62,12 @@ var steam_hash_provider: Callable = func() -> String: return ""
 var restored_cb: Callable = func(_parts: Array) -> void: pass
 ## Bounded developer diagnostics sink (Telemetry._diag).
 var diag: Callable = func(_text: String) -> void: pass
-var timeout_s: float = 15.0
 var debounce_ms: int = 5000
-var backoff_base_s: float = 5.0
-var backoff_cap_s: float = 900.0
-var rng := RandomNumberGenerator.new()
-var now_ms: Callable = func() -> int: return int(Time.get_unix_time_from_system() * 1000.0)
-## False while sharing is off or the kill switch is set: nothing is sent.
-var enabled: bool = true
 ## True after a push with the card collection fields was refused this run: later pushes leave them out.
 var legacy_fields := false
 var _pushed_new_fields := false
 
-var busy := false
 var pulled := false
-var next_try_ms := 0
-var failures := 0
-var refusals := 0
 ## The cloud copy as last read or written (a state, see local_state); {} before the first pull.
 var cloud: Dictionary = {}
 var cloud_sig := ""
@@ -94,30 +77,22 @@ var _seen_rev := -1
 var _dirty_at := 0
 var _snap: Dictionary = {}
 var _snap_rev := -2
-## Counters for the developer tool and tests.
-var stats := {"pulls": 0, "pushes": 0, "restored_profile": 0, "restored_decks": 0, "merged_decks": 0, "restored_gems": 0, "restored_collection": 0,
-	"transient": 0, "refused": 0}
 
 
 func _init(p_transport, p_auth: TelemetryAuth, p_base_url: String, p_collection: String, p_env: String, p_build: String) -> void:
-	transport = p_transport
-	auth = p_auth
-	base_url = p_base_url
+	super(p_transport, p_auth, p_base_url)
 	collection = p_collection
 	env = p_env
 	build = p_build
+	stats = {"pulls": 0, "pushes": 0, "restored_profile": 0, "restored_decks": 0, "merged_decks": 0, "restored_gems": 0,
+		"restored_collection": 0, "transient": 0, "refused": 0}
 	_boot_decks = String(read_local_decks()["state"])
 	_seen_rev = _rev()
 
 
-## Sharing was turned back on: read the cloud copy again, with a clean backoff.
 func reset() -> void:
-	enabled = true
-	busy = false
+	super()
 	pulled = false
-	failures = 0
-	refusals = 0
-	next_try_ms = 0
 
 
 ## One step of the protocol if one is due. Cheap when idle: the local files are read only after a save.
@@ -149,34 +124,13 @@ static func _rev() -> int:
 	return DeckStore.revision + PlayerProfile.revision + GemBank.revision + CardCollection.revision
 
 
-func _start(step: Callable) -> void:
-	busy = true
-	auth.ensure_token(func(kind: String):
-		if kind != TelemetryAuth.OK_:
-			_backoff(kind == TelemetryAuth.PERMANENT)
-			return
-		if not enabled:
-			busy = false
-			return
-		step.call())
-
-
-func _headers() -> PackedStringArray:
-	return PackedStringArray(["Content-Type: application/json", "Authorization: Bearer " + auth.id_token()])
-
-
-func _doc_root() -> String:
-	var i := base_url.find("/v1/")
-	return base_url.substr(i + 4) if i >= 0 else base_url
-
-
 # ------------------------------------------------------------------ local state
 
 ## The player's profile as saved locally: {has, name, icon}. `has` is false when the [profile] section was
 ## never written (a new install); a saved default name or icon is "" and still counts as present.
 static func read_local_profile() -> Dictionary:
-	var cf := ConfigFile.new()
-	if cf.load(PlayerProfile.settings_path()) != OK or not (cf.has_section_key(PlayerProfile.SECTION, PlayerProfile.KEY_NAME)
+	var cf := UserSettings.read(PlayerProfile.settings_path())
+	if not (cf.has_section_key(PlayerProfile.SECTION, PlayerProfile.KEY_NAME)
 			or cf.has_section_key(PlayerProfile.SECTION, PlayerProfile.KEY_ICON)):
 		return {"has": false, "name": "", "icon": ""}
 	return {"has": true, "name": clean_name(cf.get_value(PlayerProfile.SECTION, PlayerProfile.KEY_NAME, "")),
@@ -186,9 +140,9 @@ static func read_local_profile() -> Dictionary:
 ## The saved decks: {state: "missing" | "ok" | "corrupt", list: canonical decks}. Missing means no decks file
 ## at all (a new install); an empty list in an existing file means the player deleted every deck.
 static func read_local_decks() -> Dictionary:
-	if not FileAccess.file_exists(DeckStore.PATH):
+	if not AtomicFile.exists(DeckStore.PATH):
 		return {"state": "missing", "list": []}
-	if not (JSON.parse_string(FileAccess.get_file_as_string(DeckStore.PATH)) is Array):
+	if not (AtomicFile.read_json(DeckStore.PATH) is Array):
 		return {"state": "corrupt", "list": []}
 	return {"state": "ok", "list": canonical_decks(DeckStore.list())}
 
@@ -297,11 +251,14 @@ static func merge_decks(cloud_list: Array, local_list: Array) -> Array:
 ## {enc, body} for a decks list: plain JSON when it fits MAX_BODY, else base64 of gzip; {} when even that is
 ## too long.
 static func encode_decks(list: Array) -> Dictionary:
-	var text := JSON.stringify(list)
-	if text.length() <= MAX_BODY:
+	return _encode(JSON.stringify(list), MAX_BODY)
+
+
+static func _encode(text: String, cap: int) -> Dictionary:
+	if text.length() <= cap:
 		return {"enc": "json", "body": text}
-	var z := Marshalls.raw_to_base64(text.to_utf8_buffer().compress(FileAccess.COMPRESSION_GZIP))
-	return {"enc": "gzip64", "body": z} if z.length() <= MAX_BODY else {}
+	var z := pack(text.to_utf8_buffer())
+	return {"enc": ENC, "body": z} if z.length() <= cap else {}
 
 
 ## Firestore REST fields of `state` for `uid` (updated_at is added by a REQUEST_TIME transform); {} when the
@@ -341,11 +298,7 @@ func build_fields(state: Dictionary, uid: String) -> Dictionary:
 ## {enc, body} for a collection state: plain JSON when it fits MAX_COLLECTION_BODY, else base64 of gzip; {} when even
 ## that is too long.
 static func encode_collection(data: Variant) -> Dictionary:
-	var text := JSON.stringify(CardCollection.clean(data))
-	if text.length() <= MAX_COLLECTION_BODY:
-		return {"enc": "json", "body": text}
-	var z := Marshalls.raw_to_base64(text.to_utf8_buffer().compress(FileAccess.COMPRESSION_GZIP))
-	return {"enc": "gzip64", "body": z} if z.length() <= MAX_COLLECTION_BODY else {}
+	return _encode(JSON.stringify(CardCollection.clean(data)), MAX_COLLECTION_BODY)
 
 
 ## The state held by a Firestore REST document, with "_schema"; {} when it is unreadable.
@@ -353,26 +306,26 @@ static func decode_doc(doc: Variant) -> Dictionary:
 	if not (doc is Dictionary) or not (doc.get("fields") is Dictionary):
 		return {}
 	var f: Dictionary = doc["fields"]
-	var schema := int(String(_val(f, "schema", "integerValue", "0")))
+	var schema := int(String(field(f, "schema", "integerValue", "0")))
 	if schema > SCHEMA:
 		return {"_schema": schema}
 	if schema != SCHEMA:
 		return {}
 	var state := empty_state()
-	state["profile"] = {"has": bool(_val(f, "has_profile", "booleanValue", false)),
-		"name": clean_name(_val(f, "display_name", "stringValue", "")), "icon": clean_icon(_val(f, "icon", "stringValue", ""))}
-	if bool(_val(f, "has_decks", "booleanValue", false)):
-		var text := StatsSync.decode_body(String(_val(f, "decks_enc", "stringValue", "")), String(_val(f, "decks", "stringValue", "")))
+	state["profile"] = {"has": bool(field(f, "has_profile", "booleanValue", false)),
+		"name": clean_name(field(f, "display_name", "stringValue", "")), "icon": clean_icon(field(f, "icon", "stringValue", ""))}
+	if bool(field(f, "has_decks", "booleanValue", false)):
+		var text := decode_body(String(field(f, "decks_enc", "stringValue", "")), String(field(f, "decks", "stringValue", "")))
 		var parsed = JSON.parse_string(text) if text != "" else null
 		if not (parsed is Array):
 			return {}
 		state["decks"] = {"has": true, "list": canonical_decks(parsed)}
 	if f.get("gems") is Dictionary:
-		state["gems"] = {"has": true, "n": clean_gems(_val(f, "gems", "integerValue", "0")),
-			"spent": clean_gems(_val(f, "gems_spent", "integerValue", "0"))}
+		state["gems"] = {"has": true, "n": clean_gems(field(f, "gems", "integerValue", "0")),
+			"spent": clean_gems(field(f, "gems_spent", "integerValue", "0"))}
 	if f.get("collection") is Dictionary:
-		var ctext := StatsSync.decode_body(String(_val(f, "collection_enc", "stringValue", "")),
-			String(_val(f, "collection", "stringValue", "")))
+		var ctext := decode_body(String(field(f, "collection_enc", "stringValue", "")),
+			String(field(f, "collection", "stringValue", "")))
 		var j := JSON.new()
 		if ctext != "" and j.parse(ctext) == OK and j.data is Dictionary:
 			state["collection"] = {"has": true, "data": CardCollection.clean(j.data)}
@@ -380,41 +333,34 @@ static func decode_doc(doc: Variant) -> Dictionary:
 	return state
 
 
-static func _val(f: Dictionary, key: String, kind: String, fallback: Variant) -> Variant:
-	var v = f.get(key)
-	return v.get(kind, fallback) if v is Dictionary else fallback
-
-
 # ------------------------------------------------------------------ pull and restore
 
 func _pull() -> void:
 	_pushed_new_fields = false
-	var uid := auth.uid
-	transport.send({"method": "GET", "url": "%s/%s/%s" % [base_url, collection, uid], "timeout_s": timeout_s,
-		"headers": _headers()}, func(res: Dictionary):
-			if _transient(res):
+	_read("%s/%s" % [collection, auth.uid], _on_pull.bind(auth.uid))
+
+
+func _on_pull(res: Dictionary, uid: String) -> void:
+	match int(res["status"]):
+		404:
+			_pulled(uid, empty_state())
+		200:
+			var state := decode_doc(JSON.parse_string(String(res.get("body", ""))))
+			if int(state.get("_schema", 0)) > SCHEMA:
+				# Written by a newer build: never overwrite it or restore from it in this run.
+				diag.call("cloud profile: schema %d is newer than %d; not syncing" % [int(state["_schema"]), SCHEMA])
+				enabled = false
+				busy = false
 				return
-			var code := int(res["status"])
-			if code == 404:
-				_pulled(uid, empty_state())
-			elif code == 200:
-				var state := decode_doc(JSON.parse_string(String(res.get("body", ""))))
-				if int(state.get("_schema", 0)) > SCHEMA:
-					# Written by a newer build: never overwrite it or restore from it in this run.
-					diag.call("cloud profile: schema %d is newer than %d; not syncing" % [int(state["_schema"]), SCHEMA])
-					enabled = false
-					busy = false
-					return
-				if state.is_empty():
-					diag.call("cloud profile: unreadable cloud copy; keeping local")
-					state = empty_state()
-				state.erase("_schema")
-				_pulled(uid, state)
-			elif code == 401:
-				auth.invalidate()
-				_backoff(false)
-			else:
-				_refused(res))
+			if state.is_empty():
+				diag.call("cloud profile: unreadable cloud copy; keeping local")
+				state = empty_state()
+			state.erase("_schema")
+			_pulled(uid, state)
+		401:
+			_token_expired()
+		_:
+			_refuse(res)
 
 
 func _pulled(uid: String, state: Dictionary) -> void:
@@ -429,7 +375,7 @@ func _pulled(uid: String, state: Dictionary) -> void:
 	_snap = local_state(cloud)
 	_seen_rev = _rev()
 	_snap_rev = _seen_rev
-	_ok_step()
+	_step_done()
 	if not restored.is_empty():
 		restored_cb.call(restored)
 
@@ -446,7 +392,7 @@ func restore(state: Dictionary, boot_decks: String) -> Array:
 		var ld := read_local_decks()
 		var list: Array = state["decks"]["list"]
 		if ld["state"] == "corrupt":
-			DirAccess.copy_absolute(DeckStore.PATH, DeckStore.PATH + ".corrupt")
+			AtomicFile.set_aside(DeckStore.PATH)
 			diag.call("cloud profile: unreadable local decks set aside; restoring the cloud copy")
 		if ld["state"] != "ok":
 			write_local_decks(list)
@@ -491,26 +437,14 @@ static func merge_gems(local: Dictionary, cloud_g: Dictionary) -> Dictionary:
 ## Writes the [profile] keys (keeping the file's other sections) without PlayerProfile.save's checks, so a
 ## Steam icon comes back even before Steam is up; PlayerProfile falls back to the default while it is not offered.
 static func write_local_profile(n: String, icon: String) -> void:
-	var path := PlayerProfile.settings_path()
-	var cf := ConfigFile.new()
-	cf.load(path)
-	cf.set_value(PlayerProfile.SECTION, PlayerProfile.KEY_NAME, clean_name(n))
-	cf.set_value(PlayerProfile.SECTION, PlayerProfile.KEY_ICON, clean_icon(icon))
-	cf.save(path)
+	UserSettings.store(PlayerProfile.SECTION, {PlayerProfile.KEY_NAME: clean_name(n), PlayerProfile.KEY_ICON: clean_icon(icon)},
+		PlayerProfile.settings_path())
 	PlayerProfile.reset_cache()
 
 
-## Writes the decks file in DeckStore's own format (through a temporary file).
+## Writes the decks file in DeckStore's own format.
 static func write_local_decks(list: Array) -> void:
-	var tmp := DeckStore.PATH + ".tmp"
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		return
-	f.store_string(JSON.stringify(list, " "))
-	f.close()
-	if FileAccess.file_exists(DeckStore.PATH):
-		DirAccess.remove_absolute(DeckStore.PATH)
-	DirAccess.rename_absolute(tmp, DeckStore.PATH)
+	AtomicFile.write_json(DeckStore.PATH, list, " ")
 
 
 # ------------------------------------------------------------------ push
@@ -526,68 +460,34 @@ func _push() -> void:
 		cloud_sig = sig               # nothing to send until the decks change again
 		busy = false
 		return
-	var write := {"update": {"name": "%s/%s/%s" % [_doc_root(), collection, uid], "fields": fields},
-		"updateTransforms": [{"fieldPath": "updated_at", "setToServerValue": "REQUEST_TIME"}]}
-	transport.send({"method": "POST", "url": base_url + ":commit", "timeout_s": timeout_s, "headers": _headers(),
-		"body": JSON.stringify({"writes": [write]})}, func(res: Dictionary):
-			if _transient(res):
-				return
-			var code := int(res["status"])
-			if code == 200:
-				cloud = state
-				cloud_sig = sig
-				stats["pushes"] += 1
-				_ok_step()
-			elif code == 401:
-				auth.invalidate()
-				_backoff(false)
-			else:
-				_refused(res))
+	_commit(document_write("%s/%s" % [collection, uid], fields, "updated_at"), _on_push.bind(state, sig))
 
 
-# ------------------------------------------------------------------ outcomes
-
-func _ok_step() -> void:
-	busy = false
-	next_try_ms = 0
-	if pulled and state_sig(_snap) == cloud_sig:
-		failures = 0
-		refusals = 0
-
-
-func _transient(res: Dictionary) -> bool:
-	var code := int(res.get("status", 0))
-	if not res.get("network_ok", false) or code == 408 or code == 429 or code >= 500:
-		_backoff(false)
-		return true
-	return false
+func _on_push(res: Dictionary, state: Dictionary, sig: String) -> void:
+	match int(res["status"]):
+		200:
+			cloud = state
+			cloud_sig = sig
+			stats["pushes"] += 1
+			_step_done()
+		401:
+			_token_expired()
+		_:
+			_refuse(res)
 
 
-## A refusal (403 / other 4xx): try again later, and after three in a row stop for this run.
-func _refused(res: Dictionary) -> void:
-	stats["refused"] += 1
+func _in_sync() -> bool:
+	return pulled and state_sig(_snap) == cloud_sig
+
+
+func _refuse(res: Dictionary) -> void:
 	if _pushed_new_fields and not legacy_fields and int(res.get("status", 0)) == 403:
 		# Most likely rules from before the card collection: send the older shape from now on, at once.
+		stats["refused"] += 1
 		legacy_fields = true
 		_pushed_new_fields = false
 		busy = false
 		diag.call("cloud profile: card collection fields refused; backing up without them this run")
 		return
-	refusals += 1
-	busy = false
 	diag.call("cloud profile: refused %d" % int(res.get("status", 0)))
-	if refusals >= 3:
-		enabled = false
-		return
-	failures += 1
-	next_try_ms = now_ms.call() + int(minf(backoff_cap_s, backoff_base_s * pow(2.0, float(failures))) * 1000.0)
-
-
-func _backoff(permanent: bool) -> void:
-	stats["transient"] += 1
-	busy = false
-	failures += 1
-	var delay := minf(backoff_cap_s, backoff_base_s * pow(2.0, float(mini(failures - 1, 16))))
-	if permanent:
-		delay = backoff_cap_s
-	next_try_ms = now_ms.call() + int(delay * rng.randf_range(0.5, 1.0) * 1000.0)
+	super(res)

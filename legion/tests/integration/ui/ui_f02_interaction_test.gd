@@ -110,9 +110,9 @@ func test_f02_10_pile_choice_is_answered_by_clicking_the_card_in_the_tray() -> v
 	TB.choose(m, [TB.slot_label(0)])
 	host.broadcast()
 	await await_idle_frame()
-	assert_bool(gs.prompt.tray.visible).is_true()
+	assert_bool(gs.prompt.well.tray.visible).is_true()
 	var cards: Array = []
-	for ch in gs.prompt.tray_box.get_children():
+	for ch in gs.prompt.well.tray_box.get_children():
 		if ch is GridContainer:
 			cards = ch.get_children()
 	assert_int(cards.size()).is_equal(2)

@@ -1,6 +1,6 @@
 class_name FxSummonArt
 extends Control
-## The drawn magic of the special-summon set pieces (D8, owner feedback 2026-10-20), centred on the node
+## The drawn magic of the special-summon set pieces, centred on the node
 ## position and driven by one progress value `t` (0 -> 1 over `life` seconds), so a single tween plays it
 ## and a redraw at any `t` is stable (no per-frame state, no frame-dependent timing):
 ##   fusion: a vortex of spiral particle arms winding faster and tighter into a white-hot core that
@@ -39,9 +39,7 @@ const CHARGE_STREAKS := 22
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size = Vector2(4, 4)
-	var mat := CanvasItemMaterial.new()
-	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	material = mat
+	material = FxGfx.additive()
 
 
 func _set_t(v: float) -> void:
@@ -52,19 +50,6 @@ func _set_t(v: float) -> void:
 ## Seconds since the start for the current `t`.
 func sec() -> float:
 	return t * life
-
-
-static func _out(x: float, p: float = 3.0) -> float:
-	return 1.0 - pow(1.0 - clampf(x, 0.0, 1.0), p)
-
-
-static func _in(x: float, p: float = 2.0) -> float:
-	return pow(clampf(x, 0.0, 1.0), p)
-
-
-## 0 -> 1 across [a, b] seconds, clamped.
-func _span(s: float, a: float, b: float) -> float:
-	return clampf((s - a) / maxf(b - a, 0.0001), 0.0, 1.0)
 
 
 func _draw() -> void:
@@ -80,19 +65,19 @@ func _draw() -> void:
 
 ## Gathering charge: thin streaks falling inward from far out, faster and denser toward the climax.
 func _draw_charge(s: float) -> void:
-	var a := _span(s, 0.0, 0.2) * (1.0 - _span(s, climax - 0.05, climax + 0.05))
+	var a := FxMath.span(s, 0.0, 0.2) * (1.0 - FxMath.span(s, climax - 0.05, climax + 0.05))
 	if a <= 0.0:
 		return
 	for i in CHARGE_STREAKS:
-		var birth := FxBlast.rnd(i, 21.0) * (climax - 0.3)
-		var u := _span(s, birth, birth + 0.36)
+		var birth := FxMath.rnd(i, 21.0) * (climax - 0.3)
+		var u := FxMath.span(s, birth, birth + 0.36)
 		if u <= 0.0 or u >= 1.0:
 			continue
-		var ang := FxBlast.rnd(i, 22.0) * TAU
+		var ang := FxMath.rnd(i, 22.0) * TAU
 		var d := Vector2(cos(ang), sin(ang) * 0.75)
-		var r0 := radius * (1.45 + 0.5 * FxBlast.rnd(i, 23.0)) * (1.0 - _in(u, 1.5))
+		var r0 := radius * (1.45 + 0.5 * FxMath.rnd(i, 23.0)) * (1.0 - FxMath.ease_in(u, 1.5))
 		var r1 := r0 + radius * 0.22 * (1.0 - u)
-		var c := col.lerp(col2, FxBlast.rnd(i, 24.0))
+		var c := col.lerp(col2, FxMath.rnd(i, 24.0))
 		var al := a * sin(u * PI)
 		draw_line(d * r0, d * r1, Color(c, al * 0.4), 5.0 * (1.0 - 0.5 * u), true)
 		draw_line(d * r0, d * r1, Color(c.lightened(0.2), al * 0.8), 1.8, true)
@@ -130,13 +115,13 @@ func _glow(p: Vector2, r: float, c: Color, a: float) -> void:
 # ---------------------------------------------------------------- fusion: the vortex
 
 func _draw_fusion(s: float) -> void:
-	var grow := _out(_span(s, 0.0, 0.35), 2.0)
-	var pre := _span(s, 0.0, climax)
-	var post := _span(s, climax, life)
-	var fade := 1.0 - _out(post, 1.5)
+	var grow := FxMath.ease_out(FxMath.span(s, 0.0, 0.35), 2.0)
+	var pre := FxMath.span(s, 0.0, climax)
+	var post := FxMath.span(s, climax, life)
+	var fade := 1.0 - FxMath.ease_out(post, 1.5)
 	# Spin accelerates (angle ~ s^2) and the arms tighten as the materials are pulled in.
 	var spin := 2.0 * s + 7.0 * s * s
-	var tight := 1.0 - 0.55 * _in(pre, 1.4) + 0.9 * _out(post, 2.0)
+	var tight := 1.0 - 0.55 * FxMath.ease_in(pre, 1.4) + 0.9 * FxMath.ease_out(post, 2.0)
 	# A soft disc of the main hue under the arms: the eye of the vortex.
 	_glow(Vector2.ZERO, radius * 1.15 * tight * grow, col, 0.45 * fade * grow)
 	for arm in VORTEX_ARMS:
@@ -161,7 +146,7 @@ func _draw_fusion(s: float) -> void:
 			var a0 := float(j) * TAU / float(dash) + (spin * 0.4 if k == 0 else -spin * 0.3)
 			draw_arc(Vector2.ZERO, rr, a0, a0 + TAU / float(dash) * 0.55, 8, Color((col if k == 0 else col2).lightened(0.25), 0.7 * fade * grow), 3.0 - float(k), true)
 	# White-hot core: swells through the anticipation, implodes just before the climax.
-	var swell := _in(pre, 1.7) * (1.0 - _span(s, climax - 0.08, climax))
+	var swell := FxMath.ease_in(pre, 1.7) * (1.0 - FxMath.span(s, climax - 0.08, climax))
 	_glow(Vector2.ZERO, radius * 0.5 * swell + 6.0, col2.lightened(0.2), 0.9 * swell + 0.1 * grow * fade)
 	draw_circle(Vector2.ZERO, radius * 0.1 * swell, Color(1, 1, 1, 0.85 * swell), true, -1.0, true)
 
@@ -177,27 +162,27 @@ static func _star_pt(i: int, r: float, rot: float) -> Vector2:
 ## One procedural rune glyph (2-4 strokes, fixed per index) of half-size `h` at `p`, turned by `ang`.
 func _glyph(p: Vector2, h: float, ang: float, idx: int, c: Color, w: float) -> void:
 	var xf := Transform2D(ang, p)
-	var strokes := 2 + int(FxBlast.rnd(idx, 31.0) * 2.99)
+	var strokes := 2 + int(FxMath.rnd(idx, 31.0) * 2.99)
 	draw_line(xf * Vector2(0, -h), xf * Vector2(0, h), c, w, true)   # every rune has a stave
 	for k in strokes:
-		var y0 := (FxBlast.rnd(idx * 7 + k, 32.0) - 0.5) * 1.6 * h
-		var y1 := y0 + (FxBlast.rnd(idx * 7 + k, 33.0) - 0.5) * 1.4 * h
-		var side := 1.0 if FxBlast.rnd(idx * 7 + k, 34.0) > 0.5 else -1.0
+		var y0 := (FxMath.rnd(idx * 7 + k, 32.0) - 0.5) * 1.6 * h
+		var y1 := y0 + (FxMath.rnd(idx * 7 + k, 33.0) - 0.5) * 1.4 * h
+		var side := 1.0 if FxMath.rnd(idx * 7 + k, 34.0) > 0.5 else -1.0
 		draw_line(xf * Vector2(0, y0), xf * Vector2(side * h * 0.75, y1), c, w, true)
 
 
 func _draw_arcane(s: float) -> void:
-	var post := _span(s, climax, life)
-	var fade := 1.0 - _out(_span(s, climax + 0.25, life), 1.6)
+	var post := FxMath.span(s, climax, life)
+	var fade := 1.0 - FxMath.ease_out(FxMath.span(s, climax + 0.25, life), 1.6)
 	var flare := sin(clampf(post * 3.0, 0.0, 1.0) * PI)   # the circle flares as the pillar strikes
 	var rot := s * 0.35
 	var line_a := (0.85 + 0.15 * flare) * fade
 	# Ground glow under the circle (an ellipse: the circle lies on the table).
-	var ground := _span(s, 0.05, 0.45) * fade
+	var ground := FxMath.span(s, 0.05, 0.45) * fade
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.55))
 	_glow(Vector2.ZERO, radius * 1.1, col, 0.55 * ground + 0.5 * flare * fade)
 	# Outer ring inscribing itself clockwise from the top, with a bright pen spark at its tip.
-	var k_out := _out(_span(s, 0.0, 0.5), 2.0)
+	var k_out := FxMath.ease_out(FxMath.span(s, 0.0, 0.5), 2.0)
 	if k_out > 0.0:
 		_garc(radius, -PI / 2.0, -PI / 2.0 + TAU * k_out, col, line_a, 2.6 + 1.5 * flare)
 		_garc(radius * 0.93, -PI / 2.0, -PI / 2.0 + TAU * k_out, col2, line_a * 0.7, 1.3)
@@ -206,10 +191,10 @@ func _draw_arcane(s: float) -> void:
 			_glow(tip, 30.0, col2, 1.0)
 			draw_circle(tip, 4.0, Color(1, 1, 0.92), true, -1.0, true)
 	# Inner ring (counter-clockwise) and the seven-point star, drawn line by line.
-	var k_in := _out(_span(s, 0.18, 0.6), 2.0)
+	var k_in := FxMath.ease_out(FxMath.span(s, 0.18, 0.6), 2.0)
 	if k_in > 0.0:
 		_garc(radius * 0.62, -PI / 2.0, -PI / 2.0 - TAU * k_in, col, line_a, 2.0, 72)
-	var k_star := _span(s, 0.3, 0.78)
+	var k_star := FxMath.span(s, 0.3, 0.78)
 	for i in 7:
 		var u := clampf(k_star * 7.0 - float(i), 0.0, 1.0)
 		if u <= 0.0:
@@ -221,30 +206,30 @@ func _draw_arcane(s: float) -> void:
 	for g in RUNE_GLYPHS:
 		var ang := rot + float(g) * TAU / float(RUNE_GLYPHS) - PI / 2.0
 		var p := Vector2(cos(ang), sin(ang)) * radius * 0.8
-		var lit := _span(s, 0.32 + 0.035 * float(g), 0.42 + 0.035 * float(g))
+		var lit := FxMath.span(s, 0.32 + 0.035 * float(g), 0.42 + 0.035 * float(g))
 		if lit > 0.0:
 			_glow(p, radius * 0.11, col2, 0.4 * lit * fade * (1.0 - 0.6 * post) + 0.4 * flare * fade)
 			_glyph(p, radius * 0.07, ang + PI / 2.0, g, Color(col2.lightened(0.3), lit * fade), 2.0 + flare)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# The runes drawn out of the tributed units: motes arcing from each source into the glyph band.
 	for si in sources.size():
-		for g in RUNE_GLYPHS / maxi(sources.size(), 1) + 1:
+		for g in int(RUNE_GLYPHS / float(maxi(sources.size(), 1))) + 1:
 			var gi := (si * 5 + g) % RUNE_GLYPHS
 			var start := 0.12 + 0.035 * float(gi)
-			var u := _span(s, start, start + 0.3)
+			var u := FxMath.span(s, start, start + 0.3)
 			if u <= 0.0 or u >= 1.0:
 				continue
 			var ang := rot + float(gi) * TAU / float(RUNE_GLYPHS) - PI / 2.0
 			var dst := Vector2(cos(ang), sin(ang) * 0.55) * radius * 0.8
 			var src := sources[si]
 			var mid := src.lerp(dst, 0.5) + Vector2(0, -radius * 0.7)
-			var e := _out(u, 2.0)
+			var e := FxMath.ease_out(u, 2.0)
 			var p := src.lerp(mid, e).lerp(mid.lerp(dst, e), e)
 			_glow(p, 22.0, col2, 0.8)
 			_glyph(p, 8.0, u * 4.0, gi, Color(1, 0.95, 0.8, 0.95), 1.8)
 	# The pillar of light striking down through the circle at the climax.
 	var beam := sin(clampf(post * 1.6, 0.0, 1.0) * PI) if post > 0.0 else 0.0
-	var pre_beam := _in(_span(s, climax - 0.12, climax), 2.0)
+	var pre_beam := FxMath.ease_in(FxMath.span(s, climax - 0.12, climax), 2.0)
 	var bw := radius * (0.18 * pre_beam + 0.62 * beam)
 	if bw > 0.5:
 		var top := -radius * 9.0
@@ -253,9 +238,9 @@ func _draw_arcane(s: float) -> void:
 		_beam(top, bw * 0.34, Color(1, 0.98, 0.9), 0.9 * maxf(beam, pre_beam * 0.5))
 		# motes streaming up the beam
 		for i in 18:
-			var u := fposmod(FxBlast.rnd(i, 35.0) + post * (1.2 + FxBlast.rnd(i, 36.0)), 1.0)
-			var mp := Vector2((FxBlast.rnd(i, 37.0) - 0.5) * bw * 1.4, -u * radius * 4.0)
-			draw_circle(mp, 2.0 + 2.0 * FxBlast.rnd(i, 38.0), Color(col2.lightened(0.4), beam * (1.0 - u)), true, -1.0, true)
+			var u := fposmod(FxMath.rnd(i, 35.0) + post * (1.2 + FxMath.rnd(i, 36.0)), 1.0)
+			var mp := Vector2((FxMath.rnd(i, 37.0) - 0.5) * bw * 1.4, -u * radius * 4.0)
+			draw_circle(mp, 2.0 + 2.0 * FxMath.rnd(i, 38.0), Color(col2.lightened(0.4), beam * (1.0 - u)), true, -1.0, true)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.45))
 		_glow(Vector2.ZERO, bw * 2.6, col2, 0.9 * beam)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -277,7 +262,7 @@ func _beam(top: float, w: float, c: Color, a: float) -> void:
 ## Vertex `i` of the lattice the shards assemble into (hexagon then hexagram points), turned by `rot`.
 func _lattice_pt(i: int, rot: float) -> Vector2:
 	var ring := i % 2
-	var a := rot + float(i / 2) * TAU / 6.0 + (PI / 6.0 if ring == 1 else 0.0) - PI / 2.0
+	var a := rot + float(int(i / 2.0)) * TAU / 6.0 + (PI / 6.0 if ring == 1 else 0.0) - PI / 2.0
 	return Vector2(cos(a), sin(a)) * radius * (0.95 if ring == 0 else 0.55)
 
 
@@ -301,30 +286,29 @@ static func c2_of(c: Color) -> Color:
 
 
 func _draw_spirit(s: float) -> void:
-	var post := _span(s, climax, life)
+	var post := FxMath.span(s, climax, life)
 	var rot := s * 1.1
-	var assemble := _span(s, 0.35, climax - 0.05)
-	var lattice_a := _out(_span(s, 0.4, climax), 2.0) * (1.0 - _span(s, climax, climax + 0.35))
+	var assemble := FxMath.span(s, 0.35, climax - 0.05)
+	var lattice_a := FxMath.ease_out(FxMath.span(s, 0.4, climax), 2.0) * (1.0 - FxMath.span(s, climax, climax + 0.35))
 	var n_v := 12
 	# Shards: rise from each spent material, hang, then fly to the lattice vertices and lock in place.
 	if post <= 0.0:
 		for si in sources.size():
 			for k in SHARDS_PER_SOURCE:
 				var idx := si * SHARDS_PER_SOURCE + k
-				var rise := _out(_span(s, 0.15 + 0.02 * float(k), 0.4 + 0.02 * float(k)), 2.0)
+				var rise := FxMath.ease_out(FxMath.span(s, 0.15 + 0.02 * float(k), 0.4 + 0.02 * float(k)), 2.0)
 				if rise <= 0.0:
 					continue
-				var src := sources[si] + Vector2((FxBlast.rnd(idx, 41.0) - 0.5) * 60.0, -rise * (40.0 + 50.0 * FxBlast.rnd(idx, 42.0)))
+				var src := sources[si] + Vector2((FxMath.rnd(idx, 41.0) - 0.5) * 60.0, -rise * (40.0 + 50.0 * FxMath.rnd(idx, 42.0)))
 				var dst := _lattice_pt(idx % n_v, rot)
-				var u := _in(_span(s, 0.38 + 0.025 * float(k), climax - 0.08), 1.8)
+				var u := FxMath.ease_in(FxMath.span(s, 0.38 + 0.025 * float(k), climax - 0.08), 1.8)
 				var p := src.lerp(dst, u)
-				var ang := FxBlast.rnd(idx, 43.0) * TAU + s * (3.0 + 4.0 * FxBlast.rnd(idx, 44.0)) * (1.0 - u) + u * (p.angle() + PI)
+				var ang := FxMath.rnd(idx, 43.0) * TAU + s * (3.0 + 4.0 * FxMath.rnd(idx, 44.0)) * (1.0 - u) + u * (p.angle() + PI)
 				_glow(p, 18.0, col, 0.45 * rise)
-				_shard(p, ang, 16.0 + 10.0 * FxBlast.rnd(idx, 45.0), col, 0.95 * rise)
+				_shard(p, ang, 16.0 + 10.0 * FxMath.rnd(idx, 45.0), col, 0.95 * rise)
 	# The lattice: hexagon, hexagram and a rotating wire cube, brightening as the shards lock in.
 	if lattice_a > 0.0:
 		var la := lattice_a * (0.45 + 0.55 * assemble)
-		var lc := Color(col.lightened(0.5), la)
 		_glow(Vector2.ZERO, radius * 1.05, col, 0.35 * la)
 		# Facets: alternating translucent triangles between the outer and inner rings (a cut gem from above).
 		for i in 6:
@@ -346,16 +330,16 @@ func _draw_spirit(s: float) -> void:
 		_glow(Vector2.ZERO, radius * 0.5 * assemble, col2, 0.6 * lattice_a * assemble)
 	# The crystalline burst: the lattice shatters outward into spinning shards.
 	if post > 0.0:
-		var a := 1.0 - _in(post, 1.3)
+		var a := 1.0 - FxMath.ease_in(post, 1.3)
 		for i in BURST_SHARDS:
-			var ang := float(i) * TAU / float(BURST_SHARDS) + FxBlast.rnd(i, 46.0) * 0.4
-			var sp := 0.6 + 0.8 * FxBlast.rnd(i, 47.0)
+			var ang := float(i) * TAU / float(BURST_SHARDS) + FxMath.rnd(i, 46.0) * 0.4
+			var sp := 0.6 + 0.8 * FxMath.rnd(i, 47.0)
 			var d := Vector2(cos(ang), sin(ang) * 0.8)
-			var p := d * radius * (0.5 + 1.35 * _out(post * sp, 2.4))
-			_shard(p, ang + post * (6.0 + 6.0 * FxBlast.rnd(i, 48.0)), 16.0 + 14.0 * FxBlast.rnd(i, 49.0), col if i % 3 else col2, a)
+			var p := d * radius * (0.5 + 1.35 * FxMath.ease_out(post * sp, 2.4))
+			_shard(p, ang + post * (6.0 + 6.0 * FxMath.rnd(i, 48.0)), 16.0 + 14.0 * FxMath.rnd(i, 49.0), col if i % 3 else col2, a)
 		# Hexagonal shockwaves: the lattice's shape thrown outward twice.
 		for k in 2:
-			var ring := _out(clampf(post * 1.4 - 0.15 * float(k), 0.0, 1.0), 2.5)
+			var ring := FxMath.ease_out(clampf(post * 1.4 - 0.15 * float(k), 0.0, 1.0), 2.5)
 			if ring > 0.0 and ring < 1.0:
 				var hp := PackedVector2Array()
 				for i in 7:

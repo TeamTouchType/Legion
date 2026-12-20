@@ -7,10 +7,6 @@ extends "res://tests/integration/qa/qa_net_base.gd"
 const MUMENS_BOUNTY := 150     # no_defense
 
 
-func port() -> int:
-	return 24797
-
-
 ## B3 (owner feedback 2026-10-20): the client summons (Attack stance, no prompt), then changes the
 ## unit to Defense with the ordinary stance command.
 func test_client_summon_then_defense_keeps_both_views_consistent() -> void:

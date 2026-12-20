@@ -20,9 +20,6 @@ extends RefCounted
 ## ending, no mode shows: buttons keep the gauntlet and panels the arrow. The mode is cleared when
 ## the screen leaves the tree or is hidden, so it never follows the player out of the game.
 
-## Modes this component sets (one at a time).
-const OWN_MODES := [&"target", &"target_lock", &"target_no", &"knife", &"knife_hot", &"deny", &"wait"]
-
 ## The host screen.
 var gs: GameScreen
 ## The mode this component has set (&"" = none).
@@ -39,8 +36,6 @@ func _init(screen: GameScreen) -> void:
 
 ## Works out and applies the mode for this frame (GameScreen._process calls it).
 func update() -> void:
-	if gs.sacrifice != null and not gs.sacrifice.changed.is_connected(_on_sacrifice_changed):
-		gs.sacrifice.changed.connect(_on_sacrifice_changed)
 	set_mode(want_mode())
 
 
@@ -83,7 +78,7 @@ func opponent_deciding() -> bool:
 		return false
 	var wn: WaitNotice = null
 	if gs.prompt != null:
-		wn = gs.prompt.wait_chip as WaitNotice
+		wn = gs.notices.wait_chip as WaitNotice
 	return wn != null and wn.shown()
 
 
@@ -127,5 +122,6 @@ func card_under(m: Vector2) -> int:
 	return int(it.get("uid", -1)) if not it.is_empty() else -1
 
 
-func _on_sacrifice_changed(_on: bool) -> void:
+## Sacrifice mode went on or off (GameScreen connects it): the mode follows at once, not a frame later.
+func on_sacrifice_changed(_on: bool) -> void:
 	set_mode(want_mode())

@@ -46,19 +46,7 @@ func _init() -> void:
 	name = "UndoToast"
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = 20
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("100d0bf2")
-	sb.border_color = Color("c9a15e99")
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(int(HEIGHT / 2.0))
-	sb.content_margin_left = 20
-	sb.content_margin_right = BUTTON_INSET
-	sb.content_margin_top = BUTTON_INSET
-	sb.content_margin_bottom = BUTTON_INSET
-	sb.anti_aliasing = true
-	sb.shadow_color = Color(0, 0, 0, 0.5)
-	sb.shadow_size = 14
-	add_theme_stylebox_override("panel", sb)
+	add_theme_stylebox_override("panel", Toast.pill(Color("c9a15e99"), HEIGHT, 20.0, BUTTON_INSET, BUTTON_INSET))
 	custom_minimum_size = Vector2(0, HEIGHT)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
@@ -184,7 +172,7 @@ func _process(delta: float) -> void:
 
 
 func _kill_fade() -> void:
-	if _fade != null and _fade.is_valid():
+	if _fade != null:
 		_fade.kill()
 	_fade = null
 

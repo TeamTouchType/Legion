@@ -1,0 +1,3998 @@
+{
+ "1600x1000": {
+  "attack_target cancellable theirs": {
+   "buttons": [
+    "Cancel [42.0 361.0 264.0 32.0]"
+   ],
+   "cards": [
+    "The Illusionist [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 35 }"
+   ],
+   "headline": "Choose a target",
+   "layout": "side",
+   "options": [
+    "Attack opponent's Symbiote Spawn (0/0, front row col 2)",
+    "Attack opponent's Heretic of Divine Pantheon (30/30, back row col 1)"
+   ],
+   "pane": "[24.0 167.0 300.0 242.0]"
+  },
+  "confirm cancellable text": {
+   "buttons": [
+    "Sacrifice [42.0 351.0 264.0 52.0]",
+    "Cancel [42.0 423.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Basic Warrior [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 19 }"
+   ],
+   "headline": "Sacrifice Basic Warrior for +1 AP?",
+   "layout": "side",
+   "options": [
+    "Sacrifice"
+   ],
+   "pane": "[24.0 167.0 300.0 304.0]"
+  },
+  "confirm reaction decline+text @destroyed": {
+   "buttons": [
+    "tile of Grandmother Kaya [42.0 288.0 264.0 122.0]",
+    "No [42.0 430.0 264.0 40.0]"
+   ],
+   "cards": [
+    "Grandmother Kaya [54.0 295.0 72.0 108.0]"
+   ],
+   "enter": "option 0",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 43, \"indices\": [1] }"
+   ],
+   "headline": "Take 6 Damage to add a card from Spent to Hand?",
+   "layout": "side",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "pane": "[24.0 167.0 300.0 319.0]"
+  },
+  "confirm reaction decline+text @summoned": {
+   "buttons": [
+    "tile of Parasitic Carnivore Plant [42.0 288.0 264.0 122.0]",
+    "No [42.0 430.0 264.0 40.0]"
+   ],
+   "cards": [
+    "Parasitic Carnivore Plant [54.0 295.0 72.0 108.0]"
+   ],
+   "enter": "option 0",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 75, \"indices\": [1] }"
+   ],
+   "headline": "Change all units on the Field to Earth Type?",
+   "layout": "side",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "pane": "[24.0 167.0 300.0 319.0]"
+  },
+  "mode cancellable status": {
+   "buttons": [
+    "1 Curse [42.0 351.0 264.0 40.0]",
+    "1 Debilitate [42.0 401.0 264.0 40.0]",
+    "Cancel [42.0 461.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Waang, Bender of Elements [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 65 }"
+   ],
+   "headline": "Choose an effect",
+   "layout": "side",
+   "options": [
+    "1 Curse",
+    "1 Debilitate"
+   ],
+   "pane": "[24.0 167.0 300.0 342.0]"
+  },
+  "mode cancellable status more than five": {
+   "buttons": [
+    "1 Burn [42.0 351.0 264.0 40.0]",
+    "1 Paralyse [42.0 401.0 264.0 40.0]",
+    "1 Curse [42.0 451.0 264.0 40.0]",
+    "1 Poison [42.0 501.0 264.0 40.0]",
+    "1 Blind [42.0 551.0 264.0 40.0]",
+    "1 Debilitate [42.0 601.0 264.0 40.0]",
+    "Cancel [42.0 661.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Rotmaw Risen [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 66 }"
+   ],
+   "headline": "Choose an effect",
+   "layout": "side",
+   "options": [
+    "1 Burn",
+    "1 Paralyse",
+    "1 Curse",
+    "1 Poison",
+    "1 Blind",
+    "1 Debilitate"
+   ],
+   "pane": "[24.0 167.0 300.0 542.0]"
+  },
+  "mode cancellable status+text": {
+   "buttons": [
+    "1 Cleanse [42.0 351.0 264.0 40.0]",
+    "8 Burn [42.0 401.0 264.0 40.0]",
+    "Cancel [42.0 461.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Dante [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 14 }"
+   ],
+   "headline": "Choose an effect",
+   "layout": "side",
+   "options": [
+    "1 Cleanse",
+    "8 Burn"
+   ],
+   "pane": "[24.0 167.0 300.0 342.0]"
+  },
+  "mode cancellable text long labels": {
+   "buttons": [
+    "Heal 4 HP [42.0 351.0 264.0 34.0]",
+    "Opponent takes 4 Damage [42.0 391.0 264.0 48.0]",
+    "Cancel [42.0 459.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Shaman's Snunday Brew [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 58 }"
+   ],
+   "headline": "Choose an effect",
+   "layout": "side",
+   "options": [
+    "Heal 4 HP",
+    "Opponent takes 4 Damage"
+   ],
+   "pane": "[24.0 167.0 300.0 340.0]"
+  },
+  "mode cancellable text more than five": {
+   "buttons": [
+    "Mage [42.0 351.0 264.0 34.0]",
+    "Dragon [42.0 391.0 264.0 34.0]",
+    "Warrior [42.0 431.0 264.0 34.0]",
+    "Beast [42.0 471.0 264.0 34.0]",
+    "Monster [42.0 511.0 264.0 34.0]",
+    "God [42.0 551.0 264.0 34.0]",
+    "Cancel [42.0 605.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Mirror of Metamorphosis [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 22 }"
+   ],
+   "headline": "Choose a Race",
+   "layout": "side",
+   "options": [
+    "Mage",
+    "Dragon",
+    "Warrior",
+    "Beast",
+    "Monster",
+    "God"
+   ],
+   "pane": "[24.0 167.0 300.0 486.0]"
+  },
+  "mode cancellable type": {
+   "buttons": [
+    "Water [42.0 351.0 264.0 40.0]",
+    "Fire [42.0 401.0 264.0 40.0]",
+    "Earth [42.0 451.0 264.0 40.0]",
+    "Lightning [42.0 501.0 264.0 40.0]",
+    "Cancel [42.0 561.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Waang, Bender of Elements [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 72 }"
+   ],
+   "headline": "Choose a Type",
+   "layout": "side",
+   "options": [
+    "Water",
+    "Fire",
+    "Earth",
+    "Lightning"
+   ],
+   "pane": "[24.0 167.0 300.0 442.0]"
+  },
+  "mode cancellable type more than five": {
+   "buttons": [
+    "Water [42.0 351.0 264.0 40.0]",
+    "Fire [42.0 401.0 264.0 40.0]",
+    "Earth [42.0 451.0 264.0 40.0]",
+    "Lightning [42.0 501.0 264.0 40.0]",
+    "Light [42.0 551.0 264.0 40.0]",
+    "Dark [42.0 601.0 264.0 40.0]",
+    "Physical [42.0 651.0 264.0 40.0]",
+    "Cancel [42.0 703.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Chaos Witch [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 2 }"
+   ],
+   "headline": "Choose a Type",
+   "layout": "side",
+   "options": [
+    "Water",
+    "Fire",
+    "Earth",
+    "Lightning",
+    "Light",
+    "Dark",
+    "Physical"
+   ],
+   "pane": "[24.0 167.0 300.0 584.0]"
+  },
+  "mode decline+status more than five": {
+   "buttons": [
+    "1 Shield [42.0 351.0 264.0 40.0]",
+    "1 Pierce [42.0 401.0 264.0 40.0]",
+    "1 Cleanse [42.0 451.0 264.0 40.0]",
+    "1 Medic [42.0 501.0 264.0 40.0]",
+    "1 Infiltrate [42.0 551.0 264.0 40.0]",
+    "1 Nimble [42.0 601.0 264.0 40.0]",
+    "Skip [42.0 661.0 264.0 40.0]"
+   ],
+   "cards": [
+    "Courageous Soldier [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 82, \"indices\": [6] }"
+   ],
+   "headline": "Choose an effect",
+   "layout": "side",
+   "options": [
+    "1 Shield",
+    "1 Pierce",
+    "1 Cleanse",
+    "1 Medic",
+    "1 Infiltrate",
+    "1 Nimble",
+    "Skip"
+   ],
+   "pane": "[24.0 167.0 300.0 550.0]"
+  },
+  "mode pile many": {
+   "buttons": [],
+   "cards": [
+    "An Auspicious Premonition [42.0 215.0 72.0 108.0]",
+    "Abraxus Terrormane [69.0 365.0 95.0 143.0]",
+    "Accio the Hermit [176.0 365.0 95.0 143.0]",
+    "Alasdair the Inventor [69.0 520.0 95.0 143.0]",
+    "An Auspicious Premonition [176.0 520.0 95.0 143.0]",
+    "Arcane Sanct [69.0 675.0 95.0 143.0]",
+    "Assassinate [176.0 675.0 95.0 143.0]",
+    "Basic Dragon [69.0 830.0 95.0 143.0]",
+    "Basic Monster [176.0 830.0 95.0 143.0]",
+    "Basic Warrior [69.0 985.0 95.0 143.0]",
+    "Fog of War [176.0 985.0 95.0 143.0]",
+    "Get Well Soon [69.0 1140.0 95.0 143.0]",
+    "Localised Fissure [176.0 1140.0 95.0 143.0]",
+    "Martyrdom [69.0 1295.0 95.0 143.0]",
+    "Parasitic Carnivore Plant [176.0 1295.0 95.0 143.0]",
+    "Shapeshifter Loak [69.0 1450.0 95.0 143.0]",
+    "Sorcerer's Forcefield [176.0 1450.0 95.0 143.0]",
+    "Spy [69.0 1605.0 95.0 143.0]",
+    "Street Venom [176.0 1605.0 95.0 143.0]",
+    "Travelwarden [69.0 1760.0 95.0 143.0]",
+    "Venom Injection [176.0 1760.0 95.0 143.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Declare a card name",
+   "layout": "side",
+   "options": [
+    "Abraxus Terrormane",
+    "Accio the Hermit",
+    "Alasdair the Inventor",
+    "An Auspicious Premonition",
+    "Arcane Sanct",
+    "Assassinate",
+    "Basic Dragon",
+    "Basic Monster",
+    "Basic Warrior",
+    "Fog of War",
+    "Get Well Soon",
+    "Localised Fissure",
+    "Martyrdom",
+    "Parasitic Carnivore Plant",
+    "Shapeshifter Loak",
+    "Sorcerer's Forcefield",
+    "Spy",
+    "Street Venom",
+    "Travelwarden",
+    "Venom Injection"
+   ],
+   "pane": "[24.0 167.0 300.0 584.0]"
+  },
+  "mode text long labels": {
+   "buttons": [
+    "Negate the activation [42.0 351.0 264.0 34.0]",
+    "Destroy that card [42.0 391.0 264.0 34.0]"
+   ],
+   "cards": [
+    "Energy Dispel [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Choose one",
+   "layout": "side",
+   "options": [
+    "Negate the activation",
+    "Destroy that card"
+   ],
+   "pane": "[24.0 167.0 300.0 284.0]"
+  },
+  "mode text more than five": {
+   "buttons": [
+    "Mage [42.0 351.0 264.0 34.0]",
+    "Dragon [42.0 391.0 264.0 34.0]",
+    "Warrior [42.0 431.0 264.0 34.0]",
+    "Beast [42.0 471.0 264.0 34.0]",
+    "Monster [42.0 511.0 264.0 34.0]",
+    "God [42.0 551.0 264.0 34.0]"
+   ],
+   "cards": [
+    "Mimic [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Choose a Race",
+   "layout": "side",
+   "options": [
+    "Mage",
+    "Dragon",
+    "Warrior",
+    "Beast",
+    "Monster",
+    "God"
+   ],
+   "pane": "[24.0 167.0 300.0 444.0]"
+  },
+  "mode type more than five": {
+   "buttons": [
+    "Water [42.0 351.0 264.0 40.0]",
+    "Fire [42.0 401.0 264.0 40.0]",
+    "Earth [42.0 451.0 264.0 40.0]",
+    "Lightning [42.0 501.0 264.0 40.0]",
+    "Light [42.0 551.0 264.0 40.0]",
+    "Dark [42.0 601.0 264.0 40.0]",
+    "Physical [42.0 651.0 264.0 40.0]"
+   ],
+   "cards": [
+    "Mimic [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Choose a Type",
+   "layout": "side",
+   "options": [
+    "Water",
+    "Fire",
+    "Earth",
+    "Lightning",
+    "Light",
+    "Dark",
+    "Physical"
+   ],
+   "pane": "[24.0 167.0 300.0 550.0]"
+  },
+  "order reaction mine 2 options": {
+   "buttons": [
+    "tile of Flying Sandworm [42.0 264.0 264.0 122.0]",
+    "tile of Prophecy of FATE [42.0 394.0 264.0 122.0]"
+   ],
+   "cards": [
+    "Flying Sandworm [54.0 271.0 72.0 108.0]",
+    "Prophecy of FATE [54.0 401.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Which resolves first?",
+   "layout": "side",
+   "options": [
+    "Flying Sandworm (+6 ATK)",
+    "Prophecy of FATE (Add to Hand)"
+   ],
+   "pane": "[24.0 167.0 300.0 375.0]"
+  },
+  "order reaction mine 2 options @moved": {
+   "buttons": [
+    "tile of Faerie Flight [42.0 368.0 264.0 122.0]",
+    "tile of Faerie Flight [42.0 498.0 264.0 122.0]"
+   ],
+   "cards": [
+    "Yamata, Apophis of the Flame [54.0 272.0 40.0 60.0]",
+    "Faerie Flight [54.0 375.0 72.0 108.0]",
+    "Faerie Flight [54.0 505.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Which resolves first?",
+   "layout": "side",
+   "options": [
+    "Faerie Flight (Add 4 Medic)",
+    "Faerie Flight (Add 4 Medic)"
+   ],
+   "pane": "[24.0 167.0 300.0 479.0]"
+  },
+  "order reaction mine 2 options @summoned": {
+   "buttons": [
+    "tile of Shen the World Dragon [42.0 368.0 264.0 170.0]",
+    "tile of Faustian Pact [42.0 546.0 264.0 147.0]"
+   ],
+   "cards": [
+    "Thunderclap Dragon [54.0 272.0 40.0 60.0]",
+    "Shen the World Dragon [54.0 399.0 72.0 108.0]",
+    "Faustian Pact [54.0 565.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Which resolves first?",
+   "layout": "side",
+   "options": [
+    "Shen the World Dragon (-8 ATK)",
+    "Faustian Pact (Destroy, Deal 10 damage)"
+   ],
+   "pane": "[24.0 167.0 300.0 552.0]"
+  },
+  "order reaction mine 3 options": {
+   "buttons": [
+    "tile of Flying Sandworm [42.0 264.0 264.0 122.0]",
+    "tile of Prophecy of FATE [42.0 394.0 264.0 122.0]",
+    "tile of Arcane Sanct [42.0 524.0 264.0 122.0]"
+   ],
+   "cards": [
+    "Flying Sandworm [54.0 271.0 72.0 108.0]",
+    "Prophecy of FATE [54.0 401.0 72.0 108.0]",
+    "Arcane Sanct [54.0 531.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Which resolves first?",
+   "layout": "side",
+   "options": [
+    "Flying Sandworm (+6 ATK)",
+    "Prophecy of FATE (Add to Hand)",
+    "Arcane Sanct (Apply 1 Rune)"
+   ],
+   "pane": "[24.0 167.0 300.0 505.0]"
+  },
+  "select cancellable hand": {
+   "buttons": [
+    "Cancel [42.0 361.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Delayed Gratification [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 48 }"
+   ],
+   "headline": "Apply 1 Retain to a card in your Hand",
+   "layout": "side",
+   "options": [
+    "your Emergency Evade"
+   ],
+   "pane": "[24.0 167.0 300.0 242.0]"
+  },
+  "select cancellable hand+mine": {
+   "buttons": [
+    "Cancel [42.0 361.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Bahatia [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 58 }"
+   ],
+   "headline": "Choose a Dark or Light or Physical unit for the summon of Bahatia (material 1 of 2)",
+   "layout": "side",
+   "options": [
+    "Soul of Pure Creation (Unit)",
+    "Symbiote Spawn (Hand)"
+   ],
+   "pane": "[24.0 167.0 300.0 242.0]"
+  },
+  "select cancellable mine": {
+   "buttons": [
+    "Cancel [42.0 361.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Tag Team - F [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 4 }"
+   ],
+   "headline": "Tag Team - F: Apply 1 Paralyse to a unit in this column: choose",
+   "layout": "side",
+   "options": [
+    "your Tag Team - F (10/18, back row col 1)"
+   ],
+   "pane": "[24.0 167.0 300.0 242.0]"
+  },
+  "select cancellable mine+pile": {
+   "buttons": [
+    "Cancel [42.0 567.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Abysslord the Tidecaller [42.0 215.0 72.0 108.0]",
+    "Waang, Bender of Elements [126.0 390.0 95.0 143.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 86 }"
+   ],
+   "headline": "Choose a Water unit for the summon of Abysslord the Tidecaller (material 2 of 2)",
+   "layout": "side",
+   "options": [
+    "Basic Beast (Unit)",
+    "Waang, Bender of Elements (Spent)"
+   ],
+   "pane": "[24.0 167.0 300.0 448.0]"
+  },
+  "select cancellable mine+theirs": {
+   "buttons": [
+    "Cancel [42.0 361.0 264.0 32.0]"
+   ],
+   "cards": [
+    "No Hubris [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 11 }"
+   ],
+   "headline": "Apply 1 Cleanse to a unit",
+   "layout": "side",
+   "options": [
+    "your Basic Monster (8/6, front row col 2)",
+    "your Diggie (6/2, back row col 2)",
+    "opponent's Tag Team - F (10/18, back row col 1)",
+    "opponent's Alasdair the Inventor (14/10, back row col 2)"
+   ],
+   "pane": "[24.0 167.0 300.0 242.0]"
+  },
+  "select cancellable pile": {
+   "buttons": [
+    "Cancel [42.0 697.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Fence of the Marked Claw [42.0 215.0 72.0 108.0]",
+    "Phoenix Golem [73.0 365.0 95.0 143.0]",
+    "Tritu, Heir to the Ocean Tribe [180.0 365.0 95.0 143.0]",
+    "Impale [73.0 520.0 95.0 143.0]",
+    "Rune Stone [180.0 520.0 95.0 143.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 60 }"
+   ],
+   "headline": "Add a card from Draw to Hand",
+   "layout": "side",
+   "options": [
+    "your Phoenix Golem",
+    "your Tritu, Heir to the Ocean Tribe",
+    "your Impale",
+    "your Rune Stone"
+   ],
+   "pane": "[24.0 167.0 300.0 578.0]"
+  },
+  "select cancellable pile 2 sources": {
+   "buttons": [
+    "Cancel [42.0 703.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Akakaijū [42.0 215.0 72.0 108.0]",
+    "Tyrant's Lantern [69.0 390.0 95.0 143.0]",
+    "Tyrant's Lantern [176.0 390.0 95.0 143.0]",
+    "Crush [69.0 568.0 95.0 143.0]",
+    "Taunt [176.0 568.0 95.0 143.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 24 }"
+   ],
+   "headline": "Add a Spell from Draw or Spent to Hand",
+   "layout": "side",
+   "options": [
+    "your Tyrant's Lantern",
+    "your Crush",
+    "your Taunt",
+    "your Tyrant's Lantern"
+   ],
+   "pane": "[24.0 167.0 300.0 584.0]"
+  },
+  "select cancellable pile 2 sources many": {
+   "buttons": [
+    "Cancel [42.0 703.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Domain Tesseract - Type [42.0 215.0 72.0 108.0]",
+    "Rune Stone [69.0 390.0 95.0 143.0]",
+    "Symbiote Spawn [176.0 390.0 95.0 143.0]",
+    "Earthquake [69.0 568.0 95.0 143.0]",
+    "Basic Monster [176.0 568.0 95.0 143.0]",
+    "Auric's Disciple [69.0 723.0 95.0 143.0]",
+    "Reaper Crab [176.0 723.0 95.0 143.0]",
+    "Taunt [69.0 878.0 95.0 143.0]",
+    "Venom Injection [176.0 878.0 95.0 143.0]",
+    "Localised Fissure [69.0 1033.0 95.0 143.0]",
+    "Spy [176.0 1033.0 95.0 143.0]",
+    "Impale [69.0 1188.0 95.0 143.0]",
+    "Sorcerer's Forcefield [176.0 1188.0 95.0 143.0]",
+    "Basic Beast [69.0 1343.0 95.0 143.0]",
+    "Arcane Sanct [176.0 1343.0 95.0 143.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 32 }"
+   ],
+   "headline": "Choose a card to put on top of your Draw",
+   "layout": "side",
+   "options": [
+    "your Earthquake",
+    "your Basic Monster",
+    "your Auric's Disciple",
+    "your Rune Stone",
+    "your Reaper Crab",
+    "your Symbiote Spawn",
+    "your Taunt",
+    "your Venom Injection",
+    "your Localised Fissure",
+    "your Spy",
+    "your Impale",
+    "your Sorcerer's Forcefield",
+    "your Basic Beast",
+    "your Arcane Sanct"
+   ],
+   "pane": "[24.0 167.0 300.0 584.0]"
+  },
+  "select cancellable pile many": {
+   "buttons": [
+    "Cancel [42.0 703.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Fence of the Marked Claw [42.0 215.0 72.0 108.0]",
+    "Basic Mage [69.0 365.0 95.0 143.0]",
+    "Phoenix Golem [176.0 365.0 95.0 143.0]",
+    "Unstable Fusions [69.0 520.0 95.0 143.0]",
+    "Ambush [176.0 520.0 95.0 143.0]",
+    "Ambush [69.0 675.0 95.0 143.0]",
+    "Basic Beast [176.0 675.0 95.0 143.0]",
+    "Alexander's Arrow [69.0 830.0 95.0 143.0]",
+    "Tyrant's Lantern [176.0 830.0 95.0 143.0]",
+    "Domain Tesseract - Type [69.0 985.0 95.0 143.0]",
+    "Get Well Soon [176.0 985.0 95.0 143.0]",
+    "Zeph, Monk of Ancient Wisdom [69.0 1140.0 95.0 143.0]",
+    "Basic Mage [176.0 1140.0 95.0 143.0]",
+    "Basic Monster [69.0 1295.0 95.0 143.0]",
+    "Get Well Soon [176.0 1295.0 95.0 143.0]",
+    "Tritu, Heir to the Ocean Tribe [69.0 1450.0 95.0 143.0]",
+    "Instant Gratification [176.0 1450.0 95.0 143.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 15 }"
+   ],
+   "headline": "Add a card from Draw to Hand",
+   "layout": "side",
+   "options": [
+    "your Basic Mage",
+    "your Phoenix Golem",
+    "your Unstable Fusions",
+    "your Ambush",
+    "your Ambush",
+    "your Basic Beast",
+    "your Alexander's Arrow",
+    "your Tyrant's Lantern",
+    "your Domain Tesseract - Type",
+    "your Get Well Soon",
+    "your Zeph, Monk of Ancient Wisdom",
+    "your Basic Mage",
+    "your Basic Monster",
+    "your Get Well Soon",
+    "your Tritu, Heir to the Ocean Tribe",
+    "your Instant Gratification"
+   ],
+   "pane": "[24.0 167.0 300.0 584.0]"
+  },
+  "select cancellable pile more than five": {
+   "buttons": [
+    "Cancel [42.0 703.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Fence of the Marked Claw [42.0 215.0 72.0 108.0]",
+    "Corrupted Narzyl [69.0 365.0 95.0 143.0]",
+    "Domain Tesseract - Type [176.0 365.0 95.0 143.0]",
+    "Trap Hole of Suppression [69.0 520.0 95.0 143.0]",
+    "Fusion Configuration [176.0 520.0 95.0 143.0]",
+    "Basic Warrior [69.0 675.0 95.0 143.0]",
+    "Equaliser [176.0 675.0 95.0 143.0]",
+    "Basic Mage [69.0 830.0 95.0 143.0]",
+    "Spy [176.0 830.0 95.0 143.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 21 }"
+   ],
+   "headline": "Add a card from Draw to Hand",
+   "layout": "side",
+   "options": [
+    "your Corrupted Narzyl",
+    "your Domain Tesseract - Type",
+    "your Trap Hole of Suppression",
+    "your Fusion Configuration",
+    "your Basic Warrior",
+    "your Equaliser",
+    "your Basic Mage",
+    "your Spy"
+   ],
+   "pane": "[24.0 167.0 300.0 584.0]"
+  },
+  "select cancellable theirs": {
+   "buttons": [
+    "Cancel [42.0 361.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Taunt [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 10 }"
+   ],
+   "headline": "Choose an Attack-stance unit your opponent controls",
+   "layout": "side",
+   "options": [
+    "opponent's Basic Warrior (8/6, back row col 1)",
+    "opponent's Chidori, Monk of Stealth (12/2, back row col 2)"
+   ],
+   "pane": "[24.0 167.0 300.0 242.0]"
+  },
+  "select decline+hand": {
+   "buttons": [
+    "Skip [42.0 361.0 264.0 40.0]"
+   ],
+   "cards": [
+    "Tactical Arrangements [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 137, \"indices\": [0] }"
+   ],
+   "headline": "Discard a card? Send it from Hand to Spent",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "your Draconic Outcast"
+   ],
+   "pane": "[24.0 167.0 300.0 250.0]"
+  },
+  "select decline+pile": {
+   "buttons": [
+    "Skip [42.0 695.0 264.0 40.0]"
+   ],
+   "cards": [
+    "Spirit Capture Jar [42.0 215.0 72.0 108.0]",
+    "Grandmother Kaya [69.0 365.0 95.0 143.0]",
+    "Soul of Pure Creation [176.0 365.0 95.0 143.0]",
+    "Soul of Benevolent Protection [69.0 520.0 95.0 143.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 54, \"indices\": [0] }"
+   ],
+   "headline": "Move a Spirit unit from your Exhaust to your Extra Deck?",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "your Grandmother Kaya",
+    "your Soul of Pure Creation",
+    "your Soul of Benevolent Protection"
+   ],
+   "pane": "[24.0 167.0 300.0 584.0]"
+  },
+  "select hand": {
+   "buttons": [],
+   "cards": [
+    "Symbiote Larva [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Discard a card: send it from Hand to Spent",
+   "layout": "side",
+   "options": [
+    "your The Old Way",
+    "your Get Well Soon"
+   ],
+   "pane": "[24.0 167.0 300.0 200.0]"
+  },
+  "select mine": {
+   "buttons": [],
+   "cards": [
+    "Soul of Crashing Ocean [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Apply 1 Shield and 1 Cleanse to an adjacent Water unit",
+   "layout": "side",
+   "options": [
+    "your Basic Dragon (8/6, front row col 2)"
+   ],
+   "pane": "[24.0 167.0 300.0 200.0]"
+  },
+  "select mine+theirs": {
+   "buttons": [],
+   "cards": [
+    "No Hubris [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Apply 1 Curse to a unit",
+   "layout": "side",
+   "options": [
+    "your Basic Monster (8/6, front row col 2)",
+    "your Diggie (6/2, back row col 2)",
+    "opponent's Tag Team - F (10/18, back row col 1)",
+    "opponent's Alasdair the Inventor (14/10, back row col 2)"
+   ],
+   "pane": "[24.0 167.0 300.0 200.0]"
+  },
+  "select pays cancellable pile": {
+   "buttons": [
+    "Cancel [42.0 578.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Flying Sandworm [42.0 215.0 72.0 108.0]",
+    "Travelwarden [126.0 401.0 95.0 143.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 13 }"
+   ],
+   "headline": "Exhaust units from Spent whose current costs total exactly 1",
+   "layout": "side",
+   "options": [
+    "Travelwarden (cost 1)"
+   ],
+   "pane": "[24.0 167.0 300.0 459.0]"
+  },
+  "select pile": {
+   "buttons": [],
+   "cards": [
+    "Grandmother Kaya [42.0 215.0 72.0 108.0]",
+    "Rune Stone [73.0 365.0 95.0 143.0]",
+    "Freaky Funday [180.0 365.0 95.0 143.0]",
+    "Saboteurs' Guild [73.0 520.0 95.0 143.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Add a card from Spent to Hand",
+   "layout": "side",
+   "options": [
+    "your Rune Stone",
+    "your Freaky Funday",
+    "your Saboteurs' Guild"
+   ],
+   "pane": "[24.0 167.0 300.0 536.0]"
+  },
+  "select pile many": {
+   "buttons": [],
+   "cards": [
+    "Into the Void [42.0 215.0 72.0 108.0]",
+    "Basic Dragon [69.0 365.0 95.0 143.0]",
+    "Solomon, the Captain [176.0 365.0 95.0 143.0]",
+    "Basic Dragon [69.0 520.0 95.0 143.0]",
+    "Fusion Configuration [176.0 520.0 95.0 143.0]",
+    "Impale [69.0 675.0 95.0 143.0]",
+    "Hero Appears [176.0 675.0 95.0 143.0]",
+    "Basic Monster [69.0 830.0 95.0 143.0]",
+    "Sparky [176.0 830.0 95.0 143.0]",
+    "Do Not Open Box [69.0 985.0 95.0 143.0]",
+    "Tyrant's Lantern [176.0 985.0 95.0 143.0]",
+    "Faustian Pact [69.0 1140.0 95.0 143.0]",
+    "Get Well Soon [176.0 1140.0 95.0 143.0]",
+    "Basic Monster [69.0 1295.0 95.0 143.0]",
+    "A Great Heist [176.0 1295.0 95.0 143.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Exhaust a card from your opponent's Spent",
+   "layout": "side",
+   "options": [
+    "opponent's Basic Dragon",
+    "opponent's Solomon, the Captain",
+    "opponent's Basic Dragon",
+    "opponent's Fusion Configuration",
+    "opponent's Impale",
+    "opponent's Hero Appears",
+    "opponent's Basic Monster",
+    "opponent's Sparky",
+    "opponent's Do Not Open Box",
+    "opponent's Tyrant's Lantern",
+    "opponent's Faustian Pact",
+    "opponent's Get Well Soon",
+    "opponent's Basic Monster",
+    "opponent's A Great Heist"
+   ],
+   "pane": "[24.0 167.0 300.0 584.0]"
+  },
+  "select pile more than five": {
+   "buttons": [],
+   "cards": [
+    "Grandmother Kaya [42.0 215.0 72.0 108.0]",
+    "Kamikaze Krew [69.0 365.0 95.0 143.0]",
+    "Mark of Desire [176.0 365.0 95.0 143.0]",
+    "Fledgling Drake [69.0 520.0 95.0 143.0]",
+    "Kamikaze Krew [176.0 520.0 95.0 143.0]",
+    "Noble Arthur [69.0 675.0 95.0 143.0]",
+    "Trap Hole of Ensnarement [176.0 675.0 95.0 143.0]",
+    "Basic Monster [69.0 830.0 95.0 143.0]",
+    "Saboteurs' Guild [176.0 830.0 95.0 143.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Add a card from Spent to Hand",
+   "layout": "side",
+   "options": [
+    "your Kamikaze Krew",
+    "your Mark of Desire",
+    "your Fledgling Drake",
+    "your Kamikaze Krew",
+    "your Noble Arthur",
+    "your Trap Hole of Ensnarement",
+    "your Basic Monster",
+    "your Saboteurs' Guild"
+   ],
+   "pane": "[24.0 167.0 300.0 584.0]"
+  },
+  "select reaction decline+hand @event": {
+   "buttons": [
+    "tile of Bronze Salaman [42.0 288.0 264.0 122.0]",
+    "Skip [42.0 430.0 264.0 40.0]"
+   ],
+   "cards": [
+    "Bronze Salaman [54.0 295.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 68, \"indices\": [0] }"
+   ],
+   "headline": "Apply 1 Retain to a card in your Hand?",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "your Street Venom",
+    "your Parasitic Carnivore Plant",
+    "your An Auspicious Premonition",
+    "your Assassinate"
+   ],
+   "pane": "[24.0 167.0 300.0 319.0]"
+  },
+  "select reaction decline+mine": {
+   "buttons": [
+    "tile of Arcane Sanct [42.0 264.0 264.0 122.0]",
+    "Skip [42.0 406.0 264.0 40.0]"
+   ],
+   "cards": [
+    "Arcane Sanct [54.0 271.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 37, \"indices\": [0] }"
+   ],
+   "headline": "Apply 1 Rune to a unit?",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "your Soul of Burning Revenge (4/16, back row col 2)"
+   ],
+   "pane": "[24.0 167.0 300.0 295.0]"
+  },
+  "select reaction decline+mine @event": {
+   "buttons": [
+    "tile of Runic Devourer [42.0 288.0 264.0 122.0]",
+    "Skip [42.0 430.0 264.0 40.0]"
+   ],
+   "cards": [
+    "Runic Devourer [54.0 295.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 17, \"indices\": [0] }"
+   ],
+   "headline": "Apply 7 Poison to a unit in this column?",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "your Runic Devourer (4/30, front row col 3)"
+   ],
+   "pane": "[24.0 167.0 300.0 319.0]"
+  },
+  "select reaction decline+mine+theirs": {
+   "buttons": [
+    "tile of Arcane Sanct [42.0 264.0 264.0 122.0]",
+    "Skip [42.0 406.0 264.0 40.0]"
+   ],
+   "cards": [
+    "Arcane Sanct [54.0 271.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 48, \"indices\": [0] }"
+   ],
+   "headline": "Apply 1 Rune to a unit?",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "your Abraxus Terrormane (8/28, front row col 2)",
+    "your Bronze Salaman (14/20, front row col 3)",
+    "opponent's Basic Beast (8/6, back row col 2)"
+   ],
+   "pane": "[24.0 167.0 300.0 295.0]"
+  },
+  "select reaction decline+mine+theirs @event": {
+   "buttons": [
+    "tile of Runic Devourer [42.0 392.0 264.0 122.0]",
+    "Skip [42.0 534.0 264.0 40.0]"
+   ],
+   "cards": [
+    "Alasdair the Inventor [54.0 296.0 40.0 60.0]",
+    "Runic Devourer [54.0 399.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 18, \"indices\": [0] }"
+   ],
+   "headline": "A unit was sacrificed: apply 1 Rune to a unit?",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "your Runic Devourer (4/30, front row col 3)",
+    "your Tag Team - F (10/18, back row col 1)",
+    "opponent's Basic Monster (8/6, front row col 2)",
+    "opponent's Basic Warrior (8/6, back row col 1)",
+    "opponent's Diggie (6/2, back row col 2)"
+   ],
+   "pane": "[24.0 167.0 300.0 423.0]"
+  },
+  "select reaction decline+pile": {
+   "buttons": [
+    "tile of Prophecy of FATE [42.0 288.0 264.0 122.0]",
+    "Skip [42.0 611.0 264.0 40.0]"
+   ],
+   "cards": [
+    "Prophecy of FATE [54.0 295.0 72.0 108.0]",
+    "The Old Way [126.0 434.0 95.0 143.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 75, \"indices\": [0] }"
+   ],
+   "headline": "Add a Power from Draw to Hand?",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "your The Old Way"
+   ],
+   "pane": "[24.0 167.0 300.0 500.0]"
+  },
+  "select reaction decline+pile 2 sources many @event": {
+   "buttons": [
+    "tile of Mumen's Bounty [42.0 312.0 264.0 122.0]",
+    "Skip [42.0 695.0 264.0 40.0]"
+   ],
+   "cards": [
+    "Mumen's Bounty [54.0 319.0 72.0 108.0]",
+    "Impale [69.0 483.0 95.0 143.0]",
+    "Wings of Aurenthor [176.0 483.0 95.0 143.0]",
+    "The Old Way [69.0 638.0 95.0 143.0]",
+    "Basic Monster [176.0 638.0 95.0 143.0]",
+    "Sorcerer's Forcefield [69.0 793.0 95.0 143.0]",
+    "Basic Monster [69.0 971.0 95.0 143.0]",
+    "Crush [176.0 971.0 95.0 143.0]",
+    "Shaman's Snunday Brew [69.0 1126.0 95.0 143.0]",
+    "Energy Dispel [176.0 1126.0 95.0 143.0]",
+    "Solomon, the Captain [69.0 1281.0 95.0 143.0]",
+    "Wings of Aurenthor [176.0 1281.0 95.0 143.0]",
+    "Alexander's Arrow [69.0 1436.0 95.0 143.0]",
+    "Power of Normal [176.0 1436.0 95.0 143.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 34, \"indices\": [0] }"
+   ],
+   "headline": "Move a card from Draw or Spent to the top of Draw?",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "your Basic Monster",
+    "your Impale",
+    "your Wings of Aurenthor",
+    "your The Old Way",
+    "your Crush",
+    "your Shaman's Snunday Brew",
+    "your Basic Monster",
+    "your Energy Dispel",
+    "your Solomon, the Captain",
+    "your Wings of Aurenthor",
+    "your Alexander's Arrow",
+    "your Sorcerer's Forcefield",
+    "your Power of Normal"
+   ],
+   "pane": "[24.0 167.0 300.0 584.0]"
+  },
+  "select reaction decline+pile 2 sources more than five @event": {
+   "buttons": [
+    "tile of Mumen's Bounty [42.0 312.0 264.0 122.0]",
+    "Skip [42.0 695.0 264.0 40.0]"
+   ],
+   "cards": [
+    "Mumen's Bounty [54.0 319.0 72.0 108.0]",
+    "Basic Dragon [69.0 483.0 95.0 143.0]",
+    "Silver Cosmic Dragon [176.0 483.0 95.0 143.0]",
+    "Basic Dragon [69.0 638.0 95.0 143.0]",
+    "The Sweeper [176.0 638.0 95.0 143.0]",
+    "Assassinate [69.0 816.0 95.0 143.0]",
+    "Impale [176.0 816.0 95.0 143.0]",
+    "Alexander's Arrow [69.0 971.0 95.0 143.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 105, \"indices\": [0] }"
+   ],
+   "headline": "Move a card from Draw or Spent to the top of Draw?",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "your Basic Dragon",
+    "your Assassinate",
+    "your Impale",
+    "your Silver Cosmic Dragon",
+    "your Basic Dragon",
+    "your The Sweeper",
+    "your Alexander's Arrow"
+   ],
+   "pane": "[24.0 167.0 300.0 584.0]"
+  },
+  "select reaction decline+pile @event": {
+   "buttons": [
+    "tile of The Illusionist [42.0 312.0 264.0 122.0]",
+    "Skip [42.0 635.0 264.0 40.0]"
+   ],
+   "cards": [
+    "The Illusionist [54.0 319.0 72.0 108.0]",
+    "Basic Dragon [126.0 458.0 95.0 143.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 41, \"indices\": [0] }"
+   ],
+   "headline": "Move a 1-cost or lower card from your Exhaust to Draw?",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "your Basic Dragon"
+   ],
+   "pane": "[24.0 167.0 300.0 524.0]"
+  },
+  "select reaction decline+pile many @event": {
+   "buttons": [
+    "tile of Mumen's Bounty [42.0 312.0 264.0 122.0]",
+    "Skip [42.0 695.0 264.0 40.0]"
+   ],
+   "cards": [
+    "Mumen's Bounty [54.0 319.0 72.0 108.0]",
+    "Basic Warrior [69.0 458.0 95.0 143.0]",
+    "The Sweeper [176.0 458.0 95.0 143.0]",
+    "Mithral Dome [69.0 613.0 95.0 143.0]",
+    "Emergency Evade [176.0 613.0 95.0 143.0]",
+    "Basic Beast [69.0 768.0 95.0 143.0]",
+    "Saboteurs' Guild [176.0 768.0 95.0 143.0]",
+    "Basic Mage [69.0 923.0 95.0 143.0]",
+    "Delayed Gratification [176.0 923.0 95.0 143.0]",
+    "Arcane Sanct [69.0 1078.0 95.0 143.0]",
+    "Courageous Soldier [176.0 1078.0 95.0 143.0]",
+    "Basic Mage [69.0 1233.0 95.0 143.0]",
+    "Obsessive Gratification [176.0 1233.0 95.0 143.0]",
+    "Spell Nullification [69.0 1388.0 95.0 143.0]",
+    "Hypnotise [176.0 1388.0 95.0 143.0]",
+    "Counter Transmutation [69.0 1543.0 95.0 143.0]",
+    "Dragon Rider [176.0 1543.0 95.0 143.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 6, \"indices\": [0] }"
+   ],
+   "headline": "Move a card from Draw or Spent to the top of Draw?",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "your Basic Warrior",
+    "your The Sweeper",
+    "your Mithral Dome",
+    "your Emergency Evade",
+    "your Basic Beast",
+    "your Saboteurs' Guild",
+    "your Basic Mage",
+    "your Delayed Gratification",
+    "your Arcane Sanct",
+    "your Courageous Soldier",
+    "your Basic Mage",
+    "your Obsessive Gratification",
+    "your Spell Nullification",
+    "your Hypnotise",
+    "your Counter Transmutation",
+    "your Dragon Rider"
+   ],
+   "pane": "[24.0 167.0 300.0 584.0]"
+  },
+  "select reaction decline+pile more than five @event": {
+   "buttons": [
+    "tile of Gatekeeper of the Next World [42.0 288.0 264.0 122.0]",
+    "Skip [42.0 695.0 264.0 40.0]"
+   ],
+   "cards": [
+    "Gatekeeper of the Next World [54.0 295.0 72.0 108.0]",
+    "Soul of Pure Creation [69.0 434.0 95.0 143.0]",
+    "Flying Sandworm [176.0 434.0 95.0 143.0]",
+    "Basic Dragon [69.0 589.0 95.0 143.0]",
+    "Frost Wyvern [176.0 589.0 95.0 143.0]",
+    "Basic Mage [69.0 744.0 95.0 143.0]",
+    "Soul of Malevolent Destruction [176.0 744.0 95.0 143.0]",
+    "Basic Dragon [69.0 899.0 95.0 143.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 100, \"indices\": [0] }"
+   ],
+   "headline": "Move a card from Exhaust to Draw?",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "your Soul of Pure Creation",
+    "your Flying Sandworm",
+    "your Basic Dragon",
+    "your Frost Wyvern",
+    "your Basic Mage",
+    "your Soul of Malevolent Destruction",
+    "your Basic Dragon"
+   ],
+   "pane": "[24.0 167.0 300.0 584.0]"
+  },
+  "select reaction decline+theirs": {
+   "buttons": [
+    "tile of Arcane Sanct [42.0 264.0 264.0 122.0]",
+    "Skip [42.0 406.0 264.0 40.0]"
+   ],
+   "cards": [
+    "Arcane Sanct [54.0 271.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 20, \"indices\": [0] }"
+   ],
+   "headline": "Apply 1 Rune to a unit?",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "opponent's Alasdair the Inventor (14/10, front row col 2)",
+    "opponent's Soul of Benevolent Protection (14/6, front row col 3)",
+    "opponent's Basic Beast (8/6, back row col 3)"
+   ],
+   "pane": "[24.0 167.0 300.0 295.0]"
+  },
+  "select reaction decline+theirs @event": {
+   "buttons": [
+    "tile of Man's Best Friend [42.0 288.0 264.0 122.0]",
+    "Skip [42.0 430.0 264.0 40.0]"
+   ],
+   "cards": [
+    "Man's Best Friend [54.0 295.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 62, \"indices\": [0] }"
+   ],
+   "headline": "Reveal a Spell or Trap in this column?",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "opponent's set Spell/Trap (col 3)"
+   ],
+   "pane": "[24.0 167.0 300.0 319.0]"
+  },
+  "select several mine": {
+   "buttons": [
+    "Confirm (off) [42.0 382.0 264.0 52.0]"
+   ],
+   "cards": [
+    "Plan B [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Destroy any number of your cards (+10 HP each)",
+   "layout": "side",
+   "options": [
+    "your Razeon Storm (38/10, front row col 1)",
+    "your Soul of Thundering Storm (18/2, back row col 2)",
+    "your Basic Dragon (8/6, back row col 3)",
+    "your Mirror of Metamorphosis"
+   ],
+   "pane": "[24.0 167.0 300.0 283.0]"
+  },
+  "select several pays cancellable pile": {
+   "buttons": [
+    "Confirm (off) [42.0 641.0 264.0 52.0]",
+    "Cancel [42.0 703.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Soul of Just Balance [42.0 215.0 72.0 108.0]",
+    "Alasdair the Inventor [69.0 401.0 95.0 143.0]",
+    "Basic Mage [176.0 401.0 95.0 143.0]",
+    "Symbiote Spawn [69.0 556.0 95.0 143.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 22 }"
+   ],
+   "headline": "Exhaust units from Spent whose current costs total exactly 2",
+   "layout": "side",
+   "options": [
+    "Alasdair the Inventor (cost 1)",
+    "Basic Mage (cost 1)",
+    "Symbiote Spawn (cost 1)",
+    "Runic Devourer (cost 3)"
+   ],
+   "pane": "[24.0 167.0 300.0 584.0]"
+  },
+  "select several pays cancellable pile more than five": {
+   "buttons": [
+    "Confirm (off) [42.0 641.0 264.0 52.0]",
+    "Cancel [42.0 703.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Thunderclap Dragon [42.0 215.0 72.0 108.0]",
+    "Faerie Flight [69.0 401.0 95.0 143.0]",
+    "Basic Monster [176.0 401.0 95.0 143.0]",
+    "Basic Dragon [69.0 556.0 95.0 143.0]",
+    "Edwin, Initiatus of The Order [176.0 556.0 95.0 143.0]",
+    "Courageous Soldier [69.0 711.0 95.0 143.0]",
+    "Basic Warrior [176.0 711.0 95.0 143.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 56 }"
+   ],
+   "headline": "Exhaust units from Spent whose current costs total exactly 2",
+   "layout": "side",
+   "options": [
+    "Faerie Flight (cost 1)",
+    "Basic Monster (cost 1)",
+    "Basic Dragon (cost 1)",
+    "Edwin, Initiatus of The Order (cost 1)",
+    "Courageous Soldier (cost 2)",
+    "Basic Warrior (cost 1)"
+   ],
+   "pane": "[24.0 167.0 300.0 584.0]"
+  },
+  "select theirs": {
+   "buttons": [],
+   "cards": [
+    "Shared Fate [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Destroy an opponent's card",
+   "layout": "side",
+   "options": [
+    "opponent's Frost Wyvern (18/8, front row col 2)",
+    "opponent's set Spell/Trap (col 1)",
+    "opponent's set Spell/Trap (col 2)",
+    "opponent's set Spell/Trap (col 3)",
+    "opponent's Prophecy of FATE"
+   ],
+   "pane": "[24.0 167.0 300.0 200.0]"
+  },
+  "slot cancellable zone": {
+   "buttons": [
+    "Cancel [42.0 361.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Elemental Mastery [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 1 }"
+   ],
+   "headline": "Choose a zone",
+   "layout": "side",
+   "options": [
+    "Power zone 1",
+    "Power zone 2",
+    "Power zone 3",
+    "Power zone 4"
+   ],
+   "pane": "[24.0 167.0 300.0 242.0]"
+  },
+  "slot zone": {
+   "buttons": [],
+   "cards": [
+    "Shameful Regret [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Choose a zone",
+   "layout": "side",
+   "options": [
+    "Power zone 1",
+    "Power zone 2",
+    "Power zone 3"
+   ],
+   "pane": "[24.0 167.0 300.0 200.0]"
+  },
+  "stance cancellable text": {
+   "buttons": [
+    "Attack stance [42.0 351.0 264.0 44.0]",
+    "Defense stance [42.0 401.0 264.0 44.0]",
+    "Cancel [42.0 465.0 264.0 32.0]"
+   ],
+   "cards": [
+    "Gatekeeper of the Next World [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 90 }"
+   ],
+   "headline": "Choose a stance",
+   "layout": "side",
+   "options": [
+    "Attack stance",
+    "Defense stance"
+   ],
+   "pane": "[24.0 167.0 300.0 346.0]"
+  },
+  "stance text": {
+   "buttons": [
+    "Attack stance [42.0 351.0 264.0 44.0]",
+    "Defense stance [42.0 401.0 264.0 44.0]"
+   ],
+   "cards": [
+    "Demolitions Gremlin [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Choose a stance",
+   "layout": "side",
+   "options": [
+    "Attack stance",
+    "Defense stance"
+   ],
+   "pane": "[24.0 167.0 300.0 304.0]"
+  },
+  "transform decline+text @transform_from @transform_to": {
+   "buttons": [
+    "Transform [42.0 526.0 264.0 52.0]",
+    "Skip [42.0 598.0 264.0 40.0]"
+   ],
+   "cards": [
+    "Symbiote Spawn [54.0 320.0 52.0 78.0]",
+    "Symbiote Larva [54.0 430.0 52.0 78.0]"
+   ],
+   "enter": "option 0",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 39, \"indices\": [1] }"
+   ],
+   "headline": "Transform Symbiote Spawn into Symbiote Larva?",
+   "layout": "side",
+   "options": [
+    "Transform",
+    "Skip"
+   ],
+   "pane": "[24.0 167.0 300.0 487.0]"
+  },
+  "trap_response decline 2 options": {
+   "buttons": [
+    "Skip (no Trap can respond) [42.0 298.0 264.0 52.0]",
+    "Skip for the rest of this turn [42.0 356.0 264.0 34.0]"
+   ],
+   "cards": [],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 107, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Roma, Exile of The Order destroyed",
+   "layout": "side",
+   "options": [
+    "Skip (no Trap can respond)",
+    "Skip for the rest of this turn"
+   ],
+   "pane": "[24.0 167.0 300.0 239.0]"
+  },
+  "trap_response decline 2 options @activated": {
+   "buttons": [
+    "Skip (no Trap can respond) [42.0 384.0 264.0 52.0]",
+    "Skip for the rest of this turn [42.0 442.0 264.0 34.0]"
+   ],
+   "cards": [
+    "No Hubris [54.0 296.0 40.0 60.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 12, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Juniper casts No Hubris",
+   "layout": "side",
+   "options": [
+    "Skip (no Trap can respond)",
+    "Skip for the rest of this turn"
+   ],
+   "pane": "[24.0 167.0 300.0 325.0]"
+  },
+  "trap_response decline 2 options @activated?": {
+   "buttons": [
+    "Skip (no Trap can respond) [42.0 384.0 264.0 52.0]",
+    "Skip for the rest of this turn [42.0 442.0 264.0 34.0]"
+   ],
+   "cards": [
+    "hidden [54.0 296.0 40.0 60.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 51, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Diggie's effect",
+   "layout": "side",
+   "options": [
+    "Skip (no Trap can respond)",
+    "Skip for the rest of this turn"
+   ],
+   "pane": "[24.0 167.0 300.0 325.0]"
+  },
+  "trap_response decline 2 options @attacker @direct": {
+   "buttons": [
+    "Skip (no Trap can respond) [42.0 384.0 264.0 52.0]",
+    "Skip for the rest of this turn [42.0 442.0 264.0 34.0]"
+   ],
+   "cards": [
+    "Diggie [54.0 296.0 40.0 60.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 19, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Diggie attacks directly",
+   "layout": "side",
+   "options": [
+    "Skip (no Trap can respond)",
+    "Skip for the rest of this turn"
+   ],
+   "pane": "[24.0 167.0 300.0 325.0]"
+  },
+  "trap_response decline 2 options @attacker @target": {
+   "buttons": [
+    "Skip (no Trap can respond) [42.0 408.0 264.0 52.0]",
+    "Skip for the rest of this turn [42.0 466.0 264.0 34.0]"
+   ],
+   "cards": [
+    "Soul of Burning Revenge [54.0 320.0 40.0 60.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 133, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Soul of Burning Revenge attacks Underworld King",
+   "layout": "side",
+   "options": [
+    "Skip (no Trap can respond)",
+    "Skip for the rest of this turn"
+   ],
+   "pane": "[24.0 167.0 300.0 349.0]"
+  },
+  "trap_response decline 2 options @destroyed": {
+   "buttons": [
+    "Skip (no Trap can respond) [42.0 384.0 264.0 52.0]",
+    "Skip for the rest of this turn [42.0 442.0 264.0 34.0]"
+   ],
+   "cards": [
+    "Alasdair the Inventor [54.0 296.0 40.0 60.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 28, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Alasdair the Inventor destroyed",
+   "layout": "side",
+   "options": [
+    "Skip (no Trap can respond)",
+    "Skip for the rest of this turn"
+   ],
+   "pane": "[24.0 167.0 300.0 325.0]"
+  },
+  "trap_response decline 2 options @destroyed?": {
+   "buttons": [
+    "Skip (no Trap can respond) [42.0 384.0 264.0 52.0]",
+    "Skip for the rest of this turn [42.0 442.0 264.0 34.0]"
+   ],
+   "cards": [
+    "hidden [54.0 296.0 40.0 60.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 29, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: The Illusionist destroyed",
+   "layout": "side",
+   "options": [
+    "Skip (no Trap can respond)",
+    "Skip for the rest of this turn"
+   ],
+   "pane": "[24.0 167.0 300.0 325.0]"
+  },
+  "trap_response decline 2 options @revealed": {
+   "buttons": [
+    "Skip (no Trap can respond) [42.0 384.0 264.0 52.0]",
+    "Skip for the rest of this turn [42.0 442.0 264.0 34.0]"
+   ],
+   "cards": [
+    "Taunt [54.0 296.0 40.0 60.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 132, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Taunt revealed",
+   "layout": "side",
+   "options": [
+    "Skip (no Trap can respond)",
+    "Skip for the rest of this turn"
+   ],
+   "pane": "[24.0 167.0 300.0 325.0]"
+  },
+  "trap_response decline 2 options @summoned": {
+   "buttons": [
+    "Skip (no Trap can respond) [42.0 384.0 264.0 52.0]",
+    "Skip for the rest of this turn [42.0 442.0 264.0 34.0]"
+   ],
+   "cards": [
+    "Basic Monster [54.0 296.0 40.0 60.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 8, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Juniper summons Basic Monster",
+   "layout": "side",
+   "options": [
+    "Skip (no Trap can respond)",
+    "Skip for the rest of this turn"
+   ],
+   "pane": "[24.0 167.0 300.0 325.0]"
+  },
+  "trap_response decline+mine 3 options": {
+   "buttons": [
+    "tile of Shared Fate [42.0 288.0 264.0 122.0]",
+    "Skip [42.0 430.0 264.0 40.0]",
+    "Skip for the rest of this turn [42.0 476.0 264.0 34.0]"
+   ],
+   "cards": [
+    "Shared Fate [54.0 295.0 72.0 108.0]"
+   ],
+   "enter": "option 2",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 107, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Saboteurs' Guild destroyed",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Shared Fate"
+   ],
+   "pane": "[24.0 167.0 300.0 359.0]"
+  },
+  "trap_response decline+mine 3 options @activated": {
+   "buttons": [
+    "tile of Spell Nullification [42.0 392.0 264.0 122.0]",
+    "Skip [42.0 534.0 264.0 40.0]",
+    "Skip for the rest of this turn [42.0 580.0 264.0 34.0]"
+   ],
+   "cards": [
+    "Taunt [54.0 296.0 40.0 60.0]",
+    "Spell Nullification [54.0 399.0 72.0 108.0]"
+   ],
+   "enter": "option 2",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 11, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Rowan casts Taunt",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Spell Nullification"
+   ],
+   "pane": "[24.0 167.0 300.0 463.0]"
+  },
+  "trap_response decline+mine 3 options @activated?": {
+   "buttons": [
+    "tile of Energy Dispel [42.0 392.0 264.0 122.0]",
+    "Skip [42.0 534.0 264.0 40.0]",
+    "Skip for the rest of this turn [42.0 580.0 264.0 34.0]"
+   ],
+   "cards": [
+    "hidden [54.0 296.0 40.0 60.0]",
+    "Energy Dispel [54.0 399.0 72.0 108.0]"
+   ],
+   "enter": "option 2",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 91, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Cliff the Flying Bison's effect",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Energy Dispel"
+   ],
+   "pane": "[24.0 167.0 300.0 463.0]"
+  },
+  "trap_response decline+mine 3 options @attacker @direct": {
+   "buttons": [
+    "tile of Sorcerer's Forcefield [42.0 416.0 264.0 122.0]",
+    "Skip [42.0 558.0 264.0 40.0]",
+    "Skip for the rest of this turn [42.0 604.0 264.0 34.0]"
+   ],
+   "cards": [
+    "Abraxus Terrormane [54.0 320.0 40.0 60.0]",
+    "Sorcerer's Forcefield [54.0 423.0 72.0 108.0]"
+   ],
+   "enter": "option 2",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 56, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Abraxus Terrormane attacks directly",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Sorcerer's Forcefield"
+   ],
+   "pane": "[24.0 167.0 300.0 487.0]"
+  },
+  "trap_response decline+mine 3 options @attacker @target": {
+   "buttons": [
+    "tile of Emergency Evade [42.0 416.0 264.0 122.0]",
+    "Skip [42.0 558.0 264.0 40.0]",
+    "Skip for the rest of this turn [42.0 604.0 264.0 34.0]"
+   ],
+   "cards": [
+    "Shen the World Dragon [54.0 320.0 40.0 60.0]",
+    "Emergency Evade [54.0 423.0 72.0 108.0]"
+   ],
+   "enter": "option 2",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 70, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Shen the World Dragon attacks Basic Beast",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Emergency Evade"
+   ],
+   "pane": "[24.0 167.0 300.0 487.0]"
+  },
+  "trap_response decline+mine 3 options @destroyed": {
+   "buttons": [
+    "tile of Get Well Soon [42.0 416.0 264.0 122.0]",
+    "Skip [42.0 558.0 264.0 40.0]",
+    "Skip for the rest of this turn [42.0 604.0 264.0 34.0]"
+   ],
+   "cards": [
+    "Parasitic Carnivore Plant [54.0 320.0 40.0 60.0]",
+    "Get Well Soon [54.0 423.0 72.0 108.0]"
+   ],
+   "enter": "option 2",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 75, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Parasitic Carnivore Plant destroyed",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Get Well Soon"
+   ],
+   "pane": "[24.0 167.0 300.0 487.0]"
+  },
+  "trap_response decline+mine 3 options @summoned": {
+   "buttons": [
+    "tile of Overextend [42.0 392.0 264.0 122.0]",
+    "Skip [42.0 534.0 264.0 40.0]",
+    "Skip for the rest of this turn [42.0 580.0 264.0 34.0]"
+   ],
+   "cards": [
+    "Basic Dragon [54.0 296.0 40.0 60.0]",
+    "Overextend [54.0 399.0 72.0 108.0]"
+   ],
+   "enter": "option 2",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 123, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Juniper summons Basic Dragon",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Overextend"
+   ],
+   "pane": "[24.0 167.0 300.0 463.0]"
+  },
+  "trap_response decline+mine 3 options @summoned?": {
+   "buttons": [
+    "tile of Alexander's Arrow [42.0 392.0 264.0 122.0]",
+    "Skip [42.0 534.0 264.0 40.0]",
+    "Skip for the rest of this turn [42.0 580.0 264.0 34.0]"
+   ],
+   "cards": [
+    "hidden [54.0 296.0 40.0 60.0]",
+    "Alexander's Arrow [54.0 399.0 72.0 108.0]"
+   ],
+   "enter": "option 2",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 125, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Juniper summons Dragon Rider",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Alexander's Arrow"
+   ],
+   "pane": "[24.0 167.0 300.0 463.0]"
+  },
+  "trap_response decline+mine 4 options @activated": {
+   "buttons": [
+    "tile of Spell Nullification [42.0 392.0 264.0 116.0]",
+    "tile of Energy Dispel [42.0 516.0 264.0 116.0]",
+    "Skip [42.0 652.0 264.0 40.0]",
+    "Skip for the rest of this turn [42.0 698.0 264.0 34.0]"
+   ],
+   "cards": [
+    "Wings of Aurenthor [54.0 296.0 40.0 60.0]",
+    "Spell Nullification [54.0 399.0 68.0 102.0]",
+    "Energy Dispel [54.0 523.0 68.0 102.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 69, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Rowan casts Wings of Aurenthor",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Spell Nullification",
+    "Activate Energy Dispel"
+   ],
+   "pane": "[24.0 167.0 300.0 581.0]"
+  },
+  "trap_response decline+mine 4 options @attacker @target": {
+   "buttons": [
+    "tile of Defensive Rally [42.0 416.0 264.0 104.0]",
+    "tile of Localised Fissure [42.0 528.0 264.0 104.0]",
+    "Skip [42.0 652.0 264.0 40.0]",
+    "Skip for the rest of this turn [42.0 698.0 264.0 34.0]"
+   ],
+   "cards": [
+    "Divine Serpent - Body [54.0 320.0 40.0 60.0]",
+    "Defensive Rally [54.0 423.0 60.0 90.0]",
+    "Localised Fissure [54.0 535.0 60.0 90.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 132, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Divine Serpent - Body attacks Cragg Urchin",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Defensive Rally",
+    "Activate Localised Fissure"
+   ],
+   "pane": "[24.0 167.0 300.0 581.0]"
+  },
+  "trap_response decline+mine 4 options @summoned": {
+   "buttons": [
+    "tile of Saviour Appears [42.0 416.0 264.0 104.0]",
+    "tile of Saviour Appears [42.0 528.0 264.0 104.0]",
+    "Skip [42.0 652.0 264.0 40.0]",
+    "Skip for the rest of this turn [42.0 698.0 264.0 34.0]"
+   ],
+   "cards": [
+    "Heretic of Divine Pantheon [54.0 320.0 40.0 60.0]",
+    "Saviour Appears [54.0 423.0 60.0 90.0]",
+    "Saviour Appears [54.0 535.0 60.0 90.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 73, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Rowan summons Heretic of Divine Pantheon",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Saviour Appears",
+    "Activate Saviour Appears"
+   ],
+   "pane": "[24.0 167.0 300.0 581.0]"
+  },
+  "trap_response decline+pile 3 options @destroyed": {
+   "buttons": [
+    "tile of Do Not Open Box [42.0 288.0 264.0 122.0]",
+    "Skip [42.0 430.0 264.0 40.0]",
+    "Skip for the rest of this turn [42.0 476.0 264.0 34.0]"
+   ],
+   "cards": [
+    "Do Not Open Box [54.0 295.0 72.0 108.0]"
+   ],
+   "enter": "option 2",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 91, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: a set Spell/Trap destroyed",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Do Not Open Box"
+   ],
+   "pane": "[24.0 167.0 300.0 359.0]"
+  },
+  "wait attack_target": {
+   "shown": false
+  },
+  "wait confirm": {
+   "shown": false
+  },
+  "wait mode": {
+   "shown": false
+  },
+  "wait order": {
+   "shown": false
+  },
+  "wait select": {
+   "shown": false
+  },
+  "wait slot": {
+   "shown": false
+  },
+  "wait stance": {
+   "shown": false
+  },
+  "wait transform": {
+   "shown": false
+  },
+  "wait trap_response": {
+   "shown": false
+  }
+ },
+ "1280x720": {
+  "attack_target cancellable theirs": {
+   "buttons": [
+    "Cancel [42.0 361.0 182.0 32.0]"
+   ],
+   "cards": [
+    "The Illusionist [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 35 }"
+   ],
+   "headline": "Choose a target",
+   "layout": "side",
+   "options": [
+    "Attack opponent's Symbiote Spawn (0/0, front row col 2)",
+    "Attack opponent's Heretic of Divine Pantheon (30/30, back row col 1)"
+   ],
+   "pane": "[24.0 167.0 218.0 242.0]"
+  },
+  "confirm cancellable text": {
+   "buttons": [
+    "Sacrifice [42.0 351.0 182.0 52.0]",
+    "Cancel [42.0 423.0 182.0 32.0]"
+   ],
+   "cards": [
+    "Basic Warrior [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 19 }"
+   ],
+   "headline": "Sacrifice Basic Warrior for +1 AP?",
+   "layout": "side",
+   "options": [
+    "Sacrifice"
+   ],
+   "pane": "[24.0 167.0 218.0 304.0]"
+  },
+  "confirm reaction decline+text @destroyed": {
+   "buttons": [
+    "tile of Grandmother Kaya [42.0 309.0 182.0 86.0]",
+    "No [42.0 415.0 182.0 40.0]"
+   ],
+   "cards": [
+    "Grandmother Kaya [54.0 316.0 48.0 72.0]"
+   ],
+   "enter": "option 0",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 43, \"indices\": [1] }"
+   ],
+   "headline": "Take 6 Damage to add a card from Spent to Hand?",
+   "layout": "side",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "pane": "[24.0 167.0 218.0 304.0]"
+  },
+  "confirm reaction decline+text @summoned": {
+   "buttons": [
+    "tile of Parasitic Carnivore Plant [42.0 309.0 182.0 86.0]",
+    "No [42.0 415.0 182.0 40.0]"
+   ],
+   "cards": [
+    "Parasitic Carnivore Plant [54.0 316.0 48.0 72.0]"
+   ],
+   "enter": "option 0",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 75, \"indices\": [1] }"
+   ],
+   "headline": "Change all units on the Field to Earth Type?",
+   "layout": "side",
+   "options": [
+    "Yes",
+    "No"
+   ],
+   "pane": "[24.0 167.0 218.0 304.0]"
+  },
+  "mode cancellable status": {
+   "buttons": [
+    "1 Curse [42.0 327.0 182.0 34.0]",
+    "1 Debilitate [42.0 367.0 182.0 34.0]",
+    "Cancel [42.0 421.0 182.0 32.0]"
+   ],
+   "cards": [
+    "Waang, Bender of Elements [42.0 215.0 56.0 84.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 65 }"
+   ],
+   "headline": "Choose an effect",
+   "layout": "compact",
+   "options": [
+    "1 Curse",
+    "1 Debilitate"
+   ],
+   "pane": "[24.0 167.0 218.0 302.0]"
+  },
+  "mode cancellable status more than five": {
+   "buttons": [
+    "1 Burn [290.0 106.0 167.0 34.0]",
+    "1 Paralyse [467.0 106.0 167.0 34.0]",
+    "1 Curse [290.0 146.0 167.0 34.0]",
+    "1 Poison [467.0 146.0 167.0 34.0]",
+    "1 Blind [290.0 186.0 167.0 34.0]",
+    "1 Debilitate [467.0 186.0 167.0 34.0]",
+    "Cancel [290.0 240.0 344.0 32.0]"
+   ],
+   "cards": [],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 66 }"
+   ],
+   "headline": "Choose an effect",
+   "layout": "top strip",
+   "options": [
+    "1 Burn",
+    "1 Paralyse",
+    "1 Curse",
+    "1 Poison",
+    "1 Blind",
+    "1 Debilitate"
+   ],
+   "pane": "[272.0 10.0 380.0 278.0]"
+  },
+  "mode cancellable status+text": {
+   "buttons": [
+    "1 Cleanse [42.0 327.0 182.0 34.0]",
+    "8 Burn [42.0 367.0 182.0 34.0]",
+    "Cancel [42.0 421.0 182.0 32.0]"
+   ],
+   "cards": [
+    "Dante [42.0 215.0 56.0 84.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 14 }"
+   ],
+   "headline": "Choose an effect",
+   "layout": "compact",
+   "options": [
+    "1 Cleanse",
+    "8 Burn"
+   ],
+   "pane": "[24.0 167.0 218.0 302.0]"
+  },
+  "mode cancellable text long labels": {
+   "buttons": [
+    "Heal 4 HP [290.0 106.0 344.0 34.0]",
+    "Opponent takes 4 Damage [290.0 146.0 344.0 34.0]",
+    "Cancel [290.0 200.0 344.0 32.0]"
+   ],
+   "cards": [],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 58 }"
+   ],
+   "headline": "Choose an effect",
+   "layout": "top strip",
+   "options": [
+    "Heal 4 HP",
+    "Opponent takes 4 Damage"
+   ],
+   "pane": "[272.0 10.0 380.0 238.0]"
+  },
+  "mode cancellable text more than five": {
+   "buttons": [
+    "Mage [290.0 106.0 336.0 34.0]",
+    "Dragon [290.0 146.0 336.0 34.0]",
+    "Warrior [290.0 186.0 336.0 34.0]",
+    "Beast [290.0 226.0 336.0 34.0]",
+    "Monster [290.0 266.0 336.0 34.0]",
+    "God [290.0 306.0 336.0 34.0]",
+    "Cancel [290.0 279.0 344.0 32.0]"
+   ],
+   "cards": [],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 22 }"
+   ],
+   "headline": "Choose a Race",
+   "layout": "top strip",
+   "options": [
+    "Mage",
+    "Dragon",
+    "Warrior",
+    "Beast",
+    "Monster",
+    "God"
+   ],
+   "pane": "[272.0 10.0 380.0 317.0]"
+  },
+  "mode cancellable type": {
+   "buttons": [
+    "Water [290.0 106.0 167.0 34.0]",
+    "Fire [467.0 106.0 167.0 34.0]",
+    "Earth [290.0 146.0 167.0 34.0]",
+    "Lightning [467.0 146.0 167.0 34.0]",
+    "Cancel [290.0 200.0 344.0 32.0]"
+   ],
+   "cards": [],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 72 }"
+   ],
+   "headline": "Choose a Type",
+   "layout": "top strip",
+   "options": [
+    "Water",
+    "Fire",
+    "Earth",
+    "Lightning"
+   ],
+   "pane": "[272.0 10.0 380.0 238.0]"
+  },
+  "mode cancellable type more than five": {
+   "buttons": [
+    "Water [290.0 106.0 167.0 34.0]",
+    "Fire [467.0 106.0 167.0 34.0]",
+    "Earth [290.0 146.0 167.0 34.0]",
+    "Lightning [467.0 146.0 167.0 34.0]",
+    "Light [290.0 186.0 167.0 34.0]",
+    "Dark [467.0 186.0 167.0 34.0]",
+    "Physical [290.0 226.0 167.0 34.0]",
+    "Cancel [290.0 280.0 344.0 32.0]"
+   ],
+   "cards": [],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 2 }"
+   ],
+   "headline": "Choose a Type",
+   "layout": "top strip",
+   "options": [
+    "Water",
+    "Fire",
+    "Earth",
+    "Lightning",
+    "Light",
+    "Dark",
+    "Physical"
+   ],
+   "pane": "[272.0 10.0 380.0 318.0]"
+  },
+  "mode decline+status more than five": {
+   "buttons": [
+    "1 Shield [290.0 106.0 167.0 34.0]",
+    "1 Pierce [467.0 106.0 167.0 34.0]",
+    "1 Cleanse [290.0 146.0 167.0 34.0]",
+    "1 Medic [467.0 146.0 167.0 34.0]",
+    "1 Infiltrate [290.0 186.0 167.0 34.0]",
+    "1 Nimble [467.0 186.0 167.0 34.0]",
+    "Skip [290.0 240.0 344.0 40.0]"
+   ],
+   "cards": [],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 82, \"indices\": [6] }"
+   ],
+   "headline": "Choose an effect",
+   "layout": "top strip",
+   "options": [
+    "1 Shield",
+    "1 Pierce",
+    "1 Cleanse",
+    "1 Medic",
+    "1 Infiltrate",
+    "1 Nimble",
+    "Skip"
+   ],
+   "pane": "[272.0 10.0 380.0 286.0]"
+  },
+  "mode pile many": {
+   "buttons": [],
+   "cards": [
+    "Abraxus Terrormane [334.0 120.0 118.0 177.0]",
+    "Accio the Hermit [464.0 120.0 118.0 177.0]",
+    "Alasdair the Inventor [334.0 309.0 118.0 177.0]",
+    "An Auspicious Premonition [464.0 309.0 118.0 177.0]",
+    "Arcane Sanct [334.0 498.0 118.0 177.0]",
+    "Assassinate [464.0 498.0 118.0 177.0]",
+    "Basic Dragon [334.0 687.0 118.0 177.0]",
+    "Basic Monster [464.0 687.0 118.0 177.0]",
+    "Basic Warrior [334.0 876.0 118.0 177.0]",
+    "Fog of War [464.0 876.0 118.0 177.0]",
+    "Get Well Soon [334.0 1065.0 118.0 177.0]",
+    "Localised Fissure [464.0 1065.0 118.0 177.0]",
+    "Martyrdom [334.0 1254.0 118.0 177.0]",
+    "Parasitic Carnivore Plant [464.0 1254.0 118.0 177.0]",
+    "Shapeshifter Loak [334.0 1443.0 118.0 177.0]",
+    "Sorcerer's Forcefield [464.0 1443.0 118.0 177.0]",
+    "Spy [334.0 1632.0 118.0 177.0]",
+    "Street Venom [464.0 1632.0 118.0 177.0]",
+    "Travelwarden [334.0 1821.0 118.0 177.0]",
+    "Venom Injection [464.0 1821.0 118.0 177.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Declare a card name",
+   "layout": "top strip",
+   "options": [
+    "Abraxus Terrormane",
+    "Accio the Hermit",
+    "Alasdair the Inventor",
+    "An Auspicious Premonition",
+    "Arcane Sanct",
+    "Assassinate",
+    "Basic Dragon",
+    "Basic Monster",
+    "Basic Warrior",
+    "Fog of War",
+    "Get Well Soon",
+    "Localised Fissure",
+    "Martyrdom",
+    "Parasitic Carnivore Plant",
+    "Shapeshifter Loak",
+    "Sorcerer's Forcefield",
+    "Spy",
+    "Street Venom",
+    "Travelwarden",
+    "Venom Injection"
+   ],
+   "pane": "[272.0 10.0 380.0 340.0]"
+  },
+  "mode text long labels": {
+   "buttons": [
+    "Negate the activation [42.0 327.0 182.0 48.0]",
+    "Destroy that card [42.0 381.0 182.0 48.0]"
+   ],
+   "cards": [
+    "Energy Dispel [42.0 215.0 56.0 84.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Choose one",
+   "layout": "compact",
+   "options": [
+    "Negate the activation",
+    "Destroy that card"
+   ],
+   "pane": "[24.0 167.0 218.0 288.0]"
+  },
+  "mode text more than five": {
+   "buttons": [
+    "Mage [290.0 106.0 336.0 34.0]",
+    "Dragon [290.0 146.0 336.0 34.0]",
+    "Warrior [290.0 186.0 336.0 34.0]",
+    "Beast [290.0 226.0 336.0 34.0]",
+    "Monster [290.0 266.0 336.0 34.0]",
+    "God [290.0 306.0 336.0 34.0]"
+   ],
+   "cards": [],
+   "enter": "none",
+   "escape": [],
+   "headline": "Choose a Race",
+   "layout": "top strip",
+   "options": [
+    "Mage",
+    "Dragon",
+    "Warrior",
+    "Beast",
+    "Monster",
+    "God"
+   ],
+   "pane": "[272.0 10.0 380.0 317.0]"
+  },
+  "mode type more than five": {
+   "buttons": [
+    "Water [290.0 106.0 167.0 34.0]",
+    "Fire [467.0 106.0 167.0 34.0]",
+    "Earth [290.0 146.0 167.0 34.0]",
+    "Lightning [467.0 146.0 167.0 34.0]",
+    "Light [290.0 186.0 167.0 34.0]",
+    "Dark [467.0 186.0 167.0 34.0]",
+    "Physical [290.0 226.0 167.0 34.0]"
+   ],
+   "cards": [],
+   "enter": "none",
+   "escape": [],
+   "headline": "Choose a Type",
+   "layout": "top strip",
+   "options": [
+    "Water",
+    "Fire",
+    "Earth",
+    "Lightning",
+    "Light",
+    "Dark",
+    "Physical"
+   ],
+   "pane": "[272.0 10.0 380.0 276.0]"
+  },
+  "order reaction mine 2 options": {
+   "buttons": [
+    "tile of Flying Sandworm [42.0 286.0 182.0 75.0]",
+    "tile of Prophecy of FATE [42.0 369.0 182.0 75.0]"
+   ],
+   "cards": [
+    "Flying Sandworm [54.0 293.0 40.0 60.0]",
+    "Prophecy of FATE [54.0 376.0 40.0 60.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Which resolves first?",
+   "layout": "side",
+   "options": [
+    "Flying Sandworm (+6 ATK)",
+    "Prophecy of FATE (Add to Hand)"
+   ],
+   "pane": "[24.0 167.0 218.0 303.0]"
+  },
+  "order reaction mine 2 options @moved": {
+   "buttons": [
+    "tile of Faerie Flight [42.0 381.0 182.0 54.0]",
+    "tile of Faerie Flight [42.0 443.0 182.0 54.0]"
+   ],
+   "cards": [
+    "Yamata, Apophis of the Flame [54.0 294.0 34.0 51.0]",
+    "Faerie Flight [54.0 388.0 26.0 39.0]",
+    "Faerie Flight [54.0 450.0 26.0 39.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Which resolves first?",
+   "layout": "tight",
+   "options": [
+    "Faerie Flight (Add 4 Medic)",
+    "Faerie Flight (Add 4 Medic)"
+   ],
+   "pane": "[24.0 167.0 218.0 356.0]"
+  },
+  "order reaction mine 2 options @summoned": {
+   "buttons": [
+    "tile of Shen the World Dragon [42.0 381.0 182.0 54.0]",
+    "tile of Faustian Pact [42.0 443.0 182.0 54.0]"
+   ],
+   "cards": [
+    "Thunderclap Dragon [54.0 294.0 34.0 51.0]",
+    "Shen the World Dragon [54.0 388.0 26.0 39.0]",
+    "Faustian Pact [54.0 450.0 26.0 39.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Which resolves first?",
+   "layout": "tight",
+   "options": [
+    "Shen the World Dragon (-8 ATK)",
+    "Faustian Pact (Destroy, Deal 10 damage)"
+   ],
+   "pane": "[24.0 167.0 218.0 356.0]"
+  },
+  "order reaction mine 3 options": {
+   "buttons": [
+    "tile of Flying Sandworm [42.0 286.0 182.0 54.0]",
+    "tile of Prophecy of FATE [42.0 348.0 182.0 54.0]",
+    "tile of Arcane Sanct [42.0 410.0 182.0 54.0]"
+   ],
+   "cards": [
+    "Flying Sandworm [54.0 293.0 26.0 39.0]",
+    "Prophecy of FATE [54.0 355.0 26.0 39.0]",
+    "Arcane Sanct [54.0 417.0 26.0 39.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Which resolves first?",
+   "layout": "tight",
+   "options": [
+    "Flying Sandworm (+6 ATK)",
+    "Prophecy of FATE (Add to Hand)",
+    "Arcane Sanct (Apply 1 Rune)"
+   ],
+   "pane": "[24.0 167.0 218.0 323.0]"
+  },
+  "select cancellable hand": {
+   "buttons": [
+    "Cancel [42.0 361.0 182.0 32.0]"
+   ],
+   "cards": [
+    "Delayed Gratification [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 48 }"
+   ],
+   "headline": "Apply 1 Retain to a card in your Hand",
+   "layout": "side",
+   "options": [
+    "your Emergency Evade"
+   ],
+   "pane": "[24.0 167.0 218.0 242.0]"
+  },
+  "select cancellable hand+mine": {
+   "buttons": [
+    "Cancel [290.0 162.0 344.0 32.0]"
+   ],
+   "cards": [],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 58 }"
+   ],
+   "headline": "Choose a Dark or Light or Physical unit for the summon of Bahatia (material 1 of 2)",
+   "layout": "top strip",
+   "options": [
+    "Soul of Pure Creation (Unit)",
+    "Symbiote Spawn (Hand)"
+   ],
+   "pane": "[272.0 10.0 380.0 200.0]"
+  },
+  "select cancellable mine": {
+   "buttons": [
+    "Cancel [42.0 390.0 182.0 32.0]"
+   ],
+   "cards": [
+    "Tag Team - F [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 4 }"
+   ],
+   "headline": "Tag Team - F: Apply 1 Paralyse to a unit in this column: choose",
+   "layout": "side",
+   "options": [
+    "your Tag Team - F (10/18, back row col 1)"
+   ],
+   "pane": "[24.0 167.0 218.0 271.0]"
+  },
+  "select cancellable mine+pile": {
+   "buttons": [
+    "Cancel [290.0 322.0 344.0 32.0]"
+   ],
+   "cards": [
+    "Waang, Bender of Elements [421.0 191.0 73.0 110.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 86 }"
+   ],
+   "headline": "Choose a Water unit for the summon of Abysslord the Tidecaller (material 2 of 2)",
+   "layout": "top strip",
+   "options": [
+    "Basic Beast (Unit)",
+    "Waang, Bender of Elements (Spent)"
+   ],
+   "pane": "[272.0 10.0 380.0 360.0]"
+  },
+  "select cancellable mine+theirs": {
+   "buttons": [
+    "Cancel [42.0 361.0 182.0 32.0]"
+   ],
+   "cards": [
+    "No Hubris [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 11 }"
+   ],
+   "headline": "Apply 1 Cleanse to a unit",
+   "layout": "side",
+   "options": [
+    "your Basic Monster (8/6, front row col 2)",
+    "your Diggie (6/2, back row col 2)",
+    "opponent's Tag Team - F (10/18, back row col 1)",
+    "opponent's Alasdair the Inventor (14/10, back row col 2)"
+   ],
+   "pane": "[24.0 167.0 218.0 242.0]"
+  },
+  "select cancellable pile": {
+   "buttons": [
+    "Cancel [290.0 302.0 344.0 32.0]"
+   ],
+   "cards": [
+    "Phoenix Golem [362.0 120.0 90.0 135.0]",
+    "Tritu, Heir to the Ocean Tribe [464.0 120.0 90.0 135.0]",
+    "Impale [362.0 267.0 90.0 135.0]",
+    "Rune Stone [464.0 267.0 90.0 135.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 60 }"
+   ],
+   "headline": "Add a card from Draw to Hand",
+   "layout": "top strip",
+   "options": [
+    "your Phoenix Golem",
+    "your Tritu, Heir to the Ocean Tribe",
+    "your Impale",
+    "your Rune Stone"
+   ],
+   "pane": "[272.0 10.0 380.0 340.0]"
+  },
+  "select cancellable pile 2 sources": {
+   "buttons": [
+    "Cancel [290.0 302.0 344.0 32.0]"
+   ],
+   "cards": [
+    "Tyrant's Lantern [379.0 168.0 73.0 110.0]",
+    "Tyrant's Lantern [464.0 168.0 73.0 110.0]",
+    "Crush [379.0 313.0 73.0 110.0]",
+    "Taunt [464.0 313.0 73.0 110.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 24 }"
+   ],
+   "headline": "Add a Spell from Draw or Spent to Hand",
+   "layout": "top strip",
+   "options": [
+    "your Tyrant's Lantern",
+    "your Crush",
+    "your Taunt",
+    "your Tyrant's Lantern"
+   ],
+   "pane": "[272.0 10.0 380.0 340.0]"
+  },
+  "select cancellable pile 2 sources many": {
+   "buttons": [
+    "Cancel [290.0 302.0 344.0 32.0]"
+   ],
+   "cards": [
+    "Rune Stone [379.0 168.0 73.0 110.0]",
+    "Symbiote Spawn [464.0 168.0 73.0 110.0]",
+    "Earthquake [379.0 313.0 73.0 110.0]",
+    "Basic Monster [464.0 313.0 73.0 110.0]",
+    "Auric's Disciple [379.0 435.0 73.0 110.0]",
+    "Reaper Crab [464.0 435.0 73.0 110.0]",
+    "Taunt [379.0 557.0 73.0 110.0]",
+    "Venom Injection [464.0 557.0 73.0 110.0]",
+    "Localised Fissure [379.0 679.0 73.0 110.0]",
+    "Spy [464.0 679.0 73.0 110.0]",
+    "Impale [379.0 801.0 73.0 110.0]",
+    "Sorcerer's Forcefield [464.0 801.0 73.0 110.0]",
+    "Basic Beast [379.0 923.0 73.0 110.0]",
+    "Arcane Sanct [464.0 923.0 73.0 110.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 32 }"
+   ],
+   "headline": "Choose a card to put on top of your Draw",
+   "layout": "top strip",
+   "options": [
+    "your Earthquake",
+    "your Basic Monster",
+    "your Auric's Disciple",
+    "your Rune Stone",
+    "your Reaper Crab",
+    "your Symbiote Spawn",
+    "your Taunt",
+    "your Venom Injection",
+    "your Localised Fissure",
+    "your Spy",
+    "your Impale",
+    "your Sorcerer's Forcefield",
+    "your Basic Beast",
+    "your Arcane Sanct"
+   ],
+   "pane": "[272.0 10.0 380.0 340.0]"
+  },
+  "select cancellable pile many": {
+   "buttons": [
+    "Cancel [290.0 302.0 344.0 32.0]"
+   ],
+   "cards": [
+    "Basic Mage [362.0 120.0 90.0 135.0]",
+    "Phoenix Golem [464.0 120.0 90.0 135.0]",
+    "Unstable Fusions [362.0 267.0 90.0 135.0]",
+    "Ambush [464.0 267.0 90.0 135.0]",
+    "Ambush [362.0 414.0 90.0 135.0]",
+    "Basic Beast [464.0 414.0 90.0 135.0]",
+    "Alexander's Arrow [362.0 561.0 90.0 135.0]",
+    "Tyrant's Lantern [464.0 561.0 90.0 135.0]",
+    "Domain Tesseract - Type [362.0 708.0 90.0 135.0]",
+    "Get Well Soon [464.0 708.0 90.0 135.0]",
+    "Zeph, Monk of Ancient Wisdom [362.0 855.0 90.0 135.0]",
+    "Basic Mage [464.0 855.0 90.0 135.0]",
+    "Basic Monster [362.0 1002.0 90.0 135.0]",
+    "Get Well Soon [464.0 1002.0 90.0 135.0]",
+    "Tritu, Heir to the Ocean Tribe [362.0 1149.0 90.0 135.0]",
+    "Instant Gratification [464.0 1149.0 90.0 135.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 15 }"
+   ],
+   "headline": "Add a card from Draw to Hand",
+   "layout": "top strip",
+   "options": [
+    "your Basic Mage",
+    "your Phoenix Golem",
+    "your Unstable Fusions",
+    "your Ambush",
+    "your Ambush",
+    "your Basic Beast",
+    "your Alexander's Arrow",
+    "your Tyrant's Lantern",
+    "your Domain Tesseract - Type",
+    "your Get Well Soon",
+    "your Zeph, Monk of Ancient Wisdom",
+    "your Basic Mage",
+    "your Basic Monster",
+    "your Get Well Soon",
+    "your Tritu, Heir to the Ocean Tribe",
+    "your Instant Gratification"
+   ],
+   "pane": "[272.0 10.0 380.0 340.0]"
+  },
+  "select cancellable pile more than five": {
+   "buttons": [
+    "Cancel [290.0 302.0 344.0 32.0]"
+   ],
+   "cards": [
+    "Corrupted Narzyl [362.0 120.0 90.0 135.0]",
+    "Domain Tesseract - Type [464.0 120.0 90.0 135.0]",
+    "Trap Hole of Suppression [362.0 267.0 90.0 135.0]",
+    "Fusion Configuration [464.0 267.0 90.0 135.0]",
+    "Basic Warrior [362.0 414.0 90.0 135.0]",
+    "Equaliser [464.0 414.0 90.0 135.0]",
+    "Basic Mage [362.0 561.0 90.0 135.0]",
+    "Spy [464.0 561.0 90.0 135.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 21 }"
+   ],
+   "headline": "Add a card from Draw to Hand",
+   "layout": "top strip",
+   "options": [
+    "your Corrupted Narzyl",
+    "your Domain Tesseract - Type",
+    "your Trap Hole of Suppression",
+    "your Fusion Configuration",
+    "your Basic Warrior",
+    "your Equaliser",
+    "your Basic Mage",
+    "your Spy"
+   ],
+   "pane": "[272.0 10.0 380.0 340.0]"
+  },
+  "select cancellable theirs": {
+   "buttons": [
+    "Cancel [42.0 370.0 182.0 32.0]"
+   ],
+   "cards": [
+    "Taunt [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 10 }"
+   ],
+   "headline": "Choose an Attack-stance unit your opponent controls",
+   "layout": "side",
+   "options": [
+    "opponent's Basic Warrior (8/6, back row col 1)",
+    "opponent's Chidori, Monk of Stealth (12/2, back row col 2)"
+   ],
+   "pane": "[24.0 167.0 218.0 251.0]"
+  },
+  "select decline+hand": {
+   "buttons": [
+    "Skip [42.0 361.0 182.0 40.0]"
+   ],
+   "cards": [
+    "Tactical Arrangements [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 137, \"indices\": [0] }"
+   ],
+   "headline": "Discard a card? Send it from Hand to Spent",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "your Draconic Outcast"
+   ],
+   "pane": "[24.0 167.0 218.0 250.0]"
+  },
+  "select decline+pile": {
+   "buttons": [
+    "Skip [290.0 299.0 344.0 40.0]"
+   ],
+   "cards": [
+    "Grandmother Kaya [379.0 143.0 73.0 110.0]",
+    "Soul of Pure Creation [464.0 143.0 73.0 110.0]",
+    "Soul of Benevolent Protection [379.0 265.0 73.0 110.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 54, \"indices\": [0] }"
+   ],
+   "headline": "Move a Spirit unit from your Exhaust to your Extra Deck?",
+   "layout": "top strip",
+   "options": [
+    "Skip",
+    "your Grandmother Kaya",
+    "your Soul of Pure Creation",
+    "your Soul of Benevolent Protection"
+   ],
+   "pane": "[272.0 10.0 380.0 345.0]"
+  },
+  "select hand": {
+   "buttons": [],
+   "cards": [
+    "Symbiote Larva [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Discard a card: send it from Hand to Spent",
+   "layout": "side",
+   "options": [
+    "your The Old Way",
+    "your Get Well Soon"
+   ],
+   "pane": "[24.0 167.0 218.0 200.0]"
+  },
+  "select mine": {
+   "buttons": [],
+   "cards": [
+    "Soul of Crashing Ocean [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Apply 1 Shield and 1 Cleanse to an adjacent Water unit",
+   "layout": "side",
+   "options": [
+    "your Basic Dragon (8/6, front row col 2)"
+   ],
+   "pane": "[24.0 167.0 218.0 209.0]"
+  },
+  "select mine+theirs": {
+   "buttons": [],
+   "cards": [
+    "No Hubris [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Apply 1 Curse to a unit",
+   "layout": "side",
+   "options": [
+    "your Basic Monster (8/6, front row col 2)",
+    "your Diggie (6/2, back row col 2)",
+    "opponent's Tag Team - F (10/18, back row col 1)",
+    "opponent's Alasdair the Inventor (14/10, back row col 2)"
+   ],
+   "pane": "[24.0 167.0 218.0 200.0]"
+  },
+  "select pays cancellable pile": {
+   "buttons": [
+    "Cancel [290.0 323.0 344.0 32.0]"
+   ],
+   "cards": [
+    "Travelwarden [425.0 179.0 73.0 110.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 13 }"
+   ],
+   "headline": "Exhaust units from Spent whose current costs total exactly 1",
+   "layout": "top strip",
+   "options": [
+    "Travelwarden (cost 1)"
+   ],
+   "pane": "[272.0 10.0 380.0 361.0]"
+  },
+  "select pile": {
+   "buttons": [],
+   "cards": [
+    "Rune Stone [334.0 120.0 118.0 177.0]",
+    "Freaky Funday [464.0 120.0 118.0 177.0]",
+    "Saboteurs' Guild [334.0 309.0 118.0 177.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Add a card from Spent to Hand",
+   "layout": "top strip",
+   "options": [
+    "your Rune Stone",
+    "your Freaky Funday",
+    "your Saboteurs' Guild"
+   ],
+   "pane": "[272.0 10.0 380.0 340.0]"
+  },
+  "select pile many": {
+   "buttons": [],
+   "cards": [
+    "Basic Dragon [350.0 143.0 102.0 153.0]",
+    "Solomon, the Captain [464.0 143.0 102.0 153.0]",
+    "Basic Dragon [350.0 308.0 102.0 153.0]",
+    "Fusion Configuration [464.0 308.0 102.0 153.0]",
+    "Impale [350.0 473.0 102.0 153.0]",
+    "Hero Appears [464.0 473.0 102.0 153.0]",
+    "Basic Monster [350.0 638.0 102.0 153.0]",
+    "Sparky [464.0 638.0 102.0 153.0]",
+    "Do Not Open Box [350.0 803.0 102.0 153.0]",
+    "Tyrant's Lantern [464.0 803.0 102.0 153.0]",
+    "Faustian Pact [350.0 968.0 102.0 153.0]",
+    "Get Well Soon [464.0 968.0 102.0 153.0]",
+    "Basic Monster [350.0 1133.0 102.0 153.0]",
+    "A Great Heist [464.0 1133.0 102.0 153.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Exhaust a card from your opponent's Spent",
+   "layout": "top strip",
+   "options": [
+    "opponent's Basic Dragon",
+    "opponent's Solomon, the Captain",
+    "opponent's Basic Dragon",
+    "opponent's Fusion Configuration",
+    "opponent's Impale",
+    "opponent's Hero Appears",
+    "opponent's Basic Monster",
+    "opponent's Sparky",
+    "opponent's Do Not Open Box",
+    "opponent's Tyrant's Lantern",
+    "opponent's Faustian Pact",
+    "opponent's Get Well Soon",
+    "opponent's Basic Monster",
+    "opponent's A Great Heist"
+   ],
+   "pane": "[272.0 10.0 380.0 340.0]"
+  },
+  "select pile more than five": {
+   "buttons": [],
+   "cards": [
+    "Kamikaze Krew [334.0 120.0 118.0 177.0]",
+    "Mark of Desire [464.0 120.0 118.0 177.0]",
+    "Fledgling Drake [334.0 309.0 118.0 177.0]",
+    "Kamikaze Krew [464.0 309.0 118.0 177.0]",
+    "Noble Arthur [334.0 498.0 118.0 177.0]",
+    "Trap Hole of Ensnarement [464.0 498.0 118.0 177.0]",
+    "Basic Monster [334.0 687.0 118.0 177.0]",
+    "Saboteurs' Guild [464.0 687.0 118.0 177.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Add a card from Spent to Hand",
+   "layout": "top strip",
+   "options": [
+    "your Kamikaze Krew",
+    "your Mark of Desire",
+    "your Fledgling Drake",
+    "your Kamikaze Krew",
+    "your Noble Arthur",
+    "your Trap Hole of Ensnarement",
+    "your Basic Monster",
+    "your Saboteurs' Guild"
+   ],
+   "pane": "[272.0 10.0 380.0 340.0]"
+  },
+  "select reaction decline+hand @event": {
+   "buttons": [
+    "tile of Bronze Salaman [42.0 309.0 182.0 86.0]",
+    "Skip [42.0 415.0 182.0 40.0]"
+   ],
+   "cards": [
+    "Bronze Salaman [54.0 316.0 48.0 72.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 68, \"indices\": [0] }"
+   ],
+   "headline": "Apply 1 Retain to a card in your Hand?",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "your Street Venom",
+    "your Parasitic Carnivore Plant",
+    "your An Auspicious Premonition",
+    "your Assassinate"
+   ],
+   "pane": "[24.0 167.0 218.0 304.0]"
+  },
+  "select reaction decline+mine": {
+   "buttons": [
+    "tile of Arcane Sanct [42.0 286.0 182.0 109.0]",
+    "Skip [42.0 415.0 182.0 40.0]"
+   ],
+   "cards": [
+    "Arcane Sanct [54.0 293.0 63.0 95.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 37, \"indices\": [0] }"
+   ],
+   "headline": "Apply 1 Rune to a unit?",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "your Soul of Burning Revenge (4/16, back row col 2)"
+   ],
+   "pane": "[24.0 167.0 218.0 304.0]"
+  },
+  "select reaction decline+mine @event": {
+   "buttons": [
+    "tile of Runic Devourer [42.0 309.0 182.0 86.0]",
+    "Skip [42.0 415.0 182.0 40.0]"
+   ],
+   "cards": [
+    "Runic Devourer [54.0 316.0 48.0 72.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 17, \"indices\": [0] }"
+   ],
+   "headline": "Apply 7 Poison to a unit in this column?",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "your Runic Devourer (4/30, front row col 3)"
+   ],
+   "pane": "[24.0 167.0 218.0 304.0]"
+  },
+  "select reaction decline+mine+theirs": {
+   "buttons": [
+    "tile of Arcane Sanct [42.0 286.0 182.0 109.0]",
+    "Skip [42.0 415.0 182.0 40.0]"
+   ],
+   "cards": [
+    "Arcane Sanct [54.0 293.0 63.0 95.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 48, \"indices\": [0] }"
+   ],
+   "headline": "Apply 1 Rune to a unit?",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "your Abraxus Terrormane (8/28, front row col 2)",
+    "your Bronze Salaman (14/20, front row col 3)",
+    "opponent's Basic Beast (8/6, back row col 2)"
+   ],
+   "pane": "[24.0 167.0 218.0 304.0]"
+  },
+  "select reaction decline+mine+theirs @event": {
+   "buttons": [
+    "tile of Runic Devourer [42.0 404.0 182.0 54.0]",
+    "Skip [42.0 478.0 182.0 40.0]"
+   ],
+   "cards": [
+    "Alasdair the Inventor [54.0 317.0 34.0 51.0]",
+    "Runic Devourer [54.0 411.0 26.0 39.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 18, \"indices\": [0] }"
+   ],
+   "headline": "A unit was sacrificed: apply 1 Rune to a unit?",
+   "layout": "tight",
+   "options": [
+    "Skip",
+    "your Runic Devourer (4/30, front row col 3)",
+    "your Tag Team - F (10/18, back row col 1)",
+    "opponent's Basic Monster (8/6, front row col 2)",
+    "opponent's Basic Warrior (8/6, back row col 1)",
+    "opponent's Diggie (6/2, back row col 2)"
+   ],
+   "pane": "[24.0 167.0 218.0 367.0]"
+  },
+  "select reaction decline+pile": {
+   "buttons": [
+    "tile of Prophecy of FATE [42.0 286.0 182.0 54.0]",
+    "Skip [42.0 482.0 182.0 40.0]"
+   ],
+   "cards": [
+    "Prophecy of FATE [54.0 293.0 26.0 39.0]",
+    "The Old Way [105.0 364.0 56.0 84.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 75, \"indices\": [0] }"
+   ],
+   "headline": "Add a Power from Draw to Hand?",
+   "layout": "tight",
+   "options": [
+    "Skip",
+    "your The Old Way"
+   ],
+   "pane": "[24.0 167.0 218.0 371.0]"
+  },
+  "select reaction decline+pile 2 sources many @event": {
+   "buttons": [
+    "tile of Mumen's Bounty [42.0 309.0 182.0 54.0]",
+    "Skip [42.0 543.0 182.0 40.0]"
+   ],
+   "cards": [
+    "Mumen's Bounty [54.0 316.0 26.0 39.0]",
+    "Impale [67.0 412.0 56.0 84.0]",
+    "Wings of Aurenthor [135.0 412.0 56.0 84.0]",
+    "The Old Way [67.0 508.0 56.0 84.0]",
+    "Basic Monster [135.0 508.0 56.0 84.0]",
+    "Sorcerer's Forcefield [67.0 604.0 56.0 84.0]",
+    "Basic Monster [67.0 723.0 56.0 84.0]",
+    "Crush [135.0 723.0 56.0 84.0]",
+    "Shaman's Snunday Brew [67.0 819.0 56.0 84.0]",
+    "Energy Dispel [135.0 819.0 56.0 84.0]",
+    "Solomon, the Captain [67.0 915.0 56.0 84.0]",
+    "Wings of Aurenthor [135.0 915.0 56.0 84.0]",
+    "Alexander's Arrow [67.0 1011.0 56.0 84.0]",
+    "Power of Normal [135.0 1011.0 56.0 84.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 34, \"indices\": [0] }"
+   ],
+   "headline": "Move a card from Draw or Spent to the top of Draw?",
+   "layout": "tight",
+   "options": [
+    "Skip",
+    "your Basic Monster",
+    "your Impale",
+    "your Wings of Aurenthor",
+    "your The Old Way",
+    "your Crush",
+    "your Shaman's Snunday Brew",
+    "your Basic Monster",
+    "your Energy Dispel",
+    "your Solomon, the Captain",
+    "your Wings of Aurenthor",
+    "your Alexander's Arrow",
+    "your Sorcerer's Forcefield",
+    "your Power of Normal"
+   ],
+   "pane": "[24.0 167.0 218.0 432.0]"
+  },
+  "select reaction decline+pile 2 sources more than five @event": {
+   "buttons": [
+    "tile of Mumen's Bounty [42.0 309.0 182.0 54.0]",
+    "Skip [42.0 543.0 182.0 40.0]"
+   ],
+   "cards": [
+    "Mumen's Bounty [54.0 316.0 26.0 39.0]",
+    "Basic Dragon [67.0 412.0 56.0 84.0]",
+    "Silver Cosmic Dragon [135.0 412.0 56.0 84.0]",
+    "Basic Dragon [67.0 508.0 56.0 84.0]",
+    "The Sweeper [135.0 508.0 56.0 84.0]",
+    "Assassinate [67.0 627.0 56.0 84.0]",
+    "Impale [135.0 627.0 56.0 84.0]",
+    "Alexander's Arrow [67.0 723.0 56.0 84.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 105, \"indices\": [0] }"
+   ],
+   "headline": "Move a card from Draw or Spent to the top of Draw?",
+   "layout": "tight",
+   "options": [
+    "Skip",
+    "your Basic Dragon",
+    "your Assassinate",
+    "your Impale",
+    "your Silver Cosmic Dragon",
+    "your Basic Dragon",
+    "your The Sweeper",
+    "your Alexander's Arrow"
+   ],
+   "pane": "[24.0 167.0 218.0 432.0]"
+  },
+  "select reaction decline+pile @event": {
+   "buttons": [
+    "tile of The Illusionist [42.0 320.0 182.0 54.0]",
+    "Skip [42.0 516.0 182.0 40.0]"
+   ],
+   "cards": [
+    "The Illusionist [54.0 327.0 26.0 39.0]",
+    "Basic Dragon [105.0 398.0 56.0 84.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 41, \"indices\": [0] }"
+   ],
+   "headline": "Move a 1-cost or lower card from your Exhaust to Draw?",
+   "layout": "tight",
+   "options": [
+    "Skip",
+    "your Basic Dragon"
+   ],
+   "pane": "[24.0 167.0 218.0 405.0]"
+  },
+  "select reaction decline+pile many @event": {
+   "buttons": [
+    "tile of Mumen's Bounty [42.0 309.0 182.0 54.0]",
+    "Skip [42.0 543.0 182.0 40.0]"
+   ],
+   "cards": [
+    "Mumen's Bounty [54.0 316.0 26.0 39.0]",
+    "Basic Warrior [67.0 387.0 56.0 84.0]",
+    "The Sweeper [135.0 387.0 56.0 84.0]",
+    "Mithral Dome [67.0 483.0 56.0 84.0]",
+    "Emergency Evade [135.0 483.0 56.0 84.0]",
+    "Basic Beast [67.0 579.0 56.0 84.0]",
+    "Saboteurs' Guild [135.0 579.0 56.0 84.0]",
+    "Basic Mage [67.0 675.0 56.0 84.0]",
+    "Delayed Gratification [135.0 675.0 56.0 84.0]",
+    "Arcane Sanct [67.0 771.0 56.0 84.0]",
+    "Courageous Soldier [135.0 771.0 56.0 84.0]",
+    "Basic Mage [67.0 867.0 56.0 84.0]",
+    "Obsessive Gratification [135.0 867.0 56.0 84.0]",
+    "Spell Nullification [67.0 963.0 56.0 84.0]",
+    "Hypnotise [135.0 963.0 56.0 84.0]",
+    "Counter Transmutation [67.0 1059.0 56.0 84.0]",
+    "Dragon Rider [135.0 1059.0 56.0 84.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 6, \"indices\": [0] }"
+   ],
+   "headline": "Move a card from Draw or Spent to the top of Draw?",
+   "layout": "tight",
+   "options": [
+    "Skip",
+    "your Basic Warrior",
+    "your The Sweeper",
+    "your Mithral Dome",
+    "your Emergency Evade",
+    "your Basic Beast",
+    "your Saboteurs' Guild",
+    "your Basic Mage",
+    "your Delayed Gratification",
+    "your Arcane Sanct",
+    "your Courageous Soldier",
+    "your Basic Mage",
+    "your Obsessive Gratification",
+    "your Spell Nullification",
+    "your Hypnotise",
+    "your Counter Transmutation",
+    "your Dragon Rider"
+   ],
+   "pane": "[24.0 167.0 218.0 432.0]"
+  },
+  "select reaction decline+pile more than five @event": {
+   "buttons": [
+    "tile of Gatekeeper of the Next World [42.0 286.0 182.0 54.0]",
+    "Skip [42.0 520.0 182.0 40.0]"
+   ],
+   "cards": [
+    "Gatekeeper of the Next World [54.0 293.0 26.0 39.0]",
+    "Soul of Pure Creation [67.0 364.0 56.0 84.0]",
+    "Flying Sandworm [135.0 364.0 56.0 84.0]",
+    "Basic Dragon [67.0 460.0 56.0 84.0]",
+    "Frost Wyvern [135.0 460.0 56.0 84.0]",
+    "Basic Mage [67.0 556.0 56.0 84.0]",
+    "Soul of Malevolent Destruction [135.0 556.0 56.0 84.0]",
+    "Basic Dragon [67.0 652.0 56.0 84.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 100, \"indices\": [0] }"
+   ],
+   "headline": "Move a card from Exhaust to Draw?",
+   "layout": "tight",
+   "options": [
+    "Skip",
+    "your Soul of Pure Creation",
+    "your Flying Sandworm",
+    "your Basic Dragon",
+    "your Frost Wyvern",
+    "your Basic Mage",
+    "your Soul of Malevolent Destruction",
+    "your Basic Dragon"
+   ],
+   "pane": "[24.0 167.0 218.0 409.0]"
+  },
+  "select reaction decline+theirs": {
+   "buttons": [
+    "tile of Arcane Sanct [42.0 286.0 182.0 109.0]",
+    "Skip [42.0 415.0 182.0 40.0]"
+   ],
+   "cards": [
+    "Arcane Sanct [54.0 293.0 63.0 95.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 20, \"indices\": [0] }"
+   ],
+   "headline": "Apply 1 Rune to a unit?",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "opponent's Alasdair the Inventor (14/10, front row col 2)",
+    "opponent's Soul of Benevolent Protection (14/6, front row col 3)",
+    "opponent's Basic Beast (8/6, back row col 3)"
+   ],
+   "pane": "[24.0 167.0 218.0 304.0]"
+  },
+  "select reaction decline+theirs @event": {
+   "buttons": [
+    "tile of Man's Best Friend [42.0 309.0 182.0 86.0]",
+    "Skip [42.0 415.0 182.0 40.0]"
+   ],
+   "cards": [
+    "Man's Best Friend [54.0 316.0 48.0 72.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 62, \"indices\": [0] }"
+   ],
+   "headline": "Reveal a Spell or Trap in this column?",
+   "layout": "side",
+   "options": [
+    "Skip",
+    "opponent's set Spell/Trap (col 3)"
+   ],
+   "pane": "[24.0 167.0 218.0 304.0]"
+  },
+  "select several mine": {
+   "buttons": [
+    "Confirm (off) [42.0 391.0 182.0 52.0]"
+   ],
+   "cards": [
+    "Plan B [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Destroy any number of your cards (+10 HP each)",
+   "layout": "side",
+   "options": [
+    "your Razeon Storm (38/10, front row col 1)",
+    "your Soul of Thundering Storm (18/2, back row col 2)",
+    "your Basic Dragon (8/6, back row col 3)",
+    "your Mirror of Metamorphosis"
+   ],
+   "pane": "[24.0 167.0 218.0 292.0]"
+  },
+  "select several pays cancellable pile": {
+   "buttons": [
+    "Confirm (off) [290.0 325.0 344.0 52.0]",
+    "Cancel [290.0 387.0 344.0 32.0]"
+   ],
+   "cards": [
+    "Alasdair the Inventor [379.0 179.0 73.0 110.0]",
+    "Basic Mage [464.0 179.0 73.0 110.0]",
+    "Symbiote Spawn [379.0 301.0 73.0 110.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 22 }"
+   ],
+   "headline": "Exhaust units from Spent whose current costs total exactly 2",
+   "layout": "top strip",
+   "options": [
+    "Alasdair the Inventor (cost 1)",
+    "Basic Mage (cost 1)",
+    "Symbiote Spawn (cost 1)",
+    "Runic Devourer (cost 3)"
+   ],
+   "pane": "[272.0 10.0 380.0 425.0]"
+  },
+  "select several pays cancellable pile more than five": {
+   "buttons": [
+    "Confirm (off) [290.0 325.0 344.0 52.0]",
+    "Cancel [290.0 387.0 344.0 32.0]"
+   ],
+   "cards": [
+    "Faerie Flight [379.0 179.0 73.0 110.0]",
+    "Basic Monster [464.0 179.0 73.0 110.0]",
+    "Basic Dragon [379.0 301.0 73.0 110.0]",
+    "Edwin, Initiatus of The Order [464.0 301.0 73.0 110.0]",
+    "Courageous Soldier [379.0 423.0 73.0 110.0]",
+    "Basic Warrior [464.0 423.0 73.0 110.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 56 }"
+   ],
+   "headline": "Exhaust units from Spent whose current costs total exactly 2",
+   "layout": "top strip",
+   "options": [
+    "Faerie Flight (cost 1)",
+    "Basic Monster (cost 1)",
+    "Basic Dragon (cost 1)",
+    "Edwin, Initiatus of The Order (cost 1)",
+    "Courageous Soldier (cost 2)",
+    "Basic Warrior (cost 1)"
+   ],
+   "pane": "[272.0 10.0 380.0 425.0]"
+  },
+  "select theirs": {
+   "buttons": [],
+   "cards": [
+    "Shared Fate [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Destroy an opponent's card",
+   "layout": "side",
+   "options": [
+    "opponent's Frost Wyvern (18/8, front row col 2)",
+    "opponent's set Spell/Trap (col 1)",
+    "opponent's set Spell/Trap (col 2)",
+    "opponent's set Spell/Trap (col 3)",
+    "opponent's Prophecy of FATE"
+   ],
+   "pane": "[24.0 167.0 218.0 200.0]"
+  },
+  "slot cancellable zone": {
+   "buttons": [
+    "Cancel [42.0 361.0 182.0 32.0]"
+   ],
+   "cards": [
+    "Elemental Mastery [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 1 }"
+   ],
+   "headline": "Choose a zone",
+   "layout": "side",
+   "options": [
+    "Power zone 1",
+    "Power zone 2",
+    "Power zone 3",
+    "Power zone 4"
+   ],
+   "pane": "[24.0 167.0 218.0 242.0]"
+  },
+  "slot zone": {
+   "buttons": [],
+   "cards": [
+    "Shameful Regret [42.0 215.0 72.0 108.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Choose a zone",
+   "layout": "side",
+   "options": [
+    "Power zone 1",
+    "Power zone 2",
+    "Power zone 3"
+   ],
+   "pane": "[24.0 167.0 218.0 200.0]"
+  },
+  "stance cancellable text": {
+   "buttons": [
+    "Attack stance [290.0 106.0 344.0 44.0]",
+    "Defense stance [290.0 156.0 344.0 44.0]",
+    "Cancel [290.0 220.0 344.0 32.0]"
+   ],
+   "cards": [],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"cancel\", \"id\": 90 }"
+   ],
+   "headline": "Choose a stance",
+   "layout": "top strip",
+   "options": [
+    "Attack stance",
+    "Defense stance"
+   ],
+   "pane": "[272.0 10.0 380.0 258.0]"
+  },
+  "stance text": {
+   "buttons": [
+    "Attack stance [42.0 327.0 182.0 48.0]",
+    "Defense stance [42.0 381.0 182.0 48.0]"
+   ],
+   "cards": [
+    "Demolitions Gremlin [42.0 215.0 56.0 84.0]"
+   ],
+   "enter": "none",
+   "escape": [],
+   "headline": "Choose a stance",
+   "layout": "compact",
+   "options": [
+    "Attack stance",
+    "Defense stance"
+   ],
+   "pane": "[24.0 167.0 218.0 288.0]"
+  },
+  "transform decline+text @transform_from @transform_to": {
+   "buttons": [
+    "Transform [290.0 242.0 352.0 52.0]",
+    "Skip [290.0 314.0 352.0 40.0]"
+   ],
+   "cards": [
+    "Symbiote Spawn [358.0 137.0 36.0 54.0]",
+    "Symbiote Larva [537.0 137.0 36.0 54.0]"
+   ],
+   "enter": "option 0",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 39, \"indices\": [1] }"
+   ],
+   "headline": "Transform Symbiote Spawn into Symbiote Larva?",
+   "layout": "top strip",
+   "options": [
+    "Transform",
+    "Skip"
+   ],
+   "pane": "[272.0 10.0 388.0 360.0]"
+  },
+  "trap_response decline 2 options": {
+   "buttons": [
+    "Skip (no Trap can respond) [42.0 319.0 182.0 52.0]",
+    "Skip for the rest of this turn [42.0 377.0 182.0 50.0]"
+   ],
+   "cards": [],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 107, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Roma, Exile of The Order destroyed",
+   "layout": "side",
+   "options": [
+    "Skip (no Trap can respond)",
+    "Skip for the rest of this turn"
+   ],
+   "pane": "[24.0 167.0 218.0 276.0]"
+  },
+  "trap_response decline 2 options @activated": {
+   "buttons": [
+    "Skip (no Trap can respond) [42.0 396.0 182.0 52.0]",
+    "Skip for the rest of this turn [42.0 454.0 182.0 50.0]"
+   ],
+   "cards": [
+    "No Hubris [54.0 317.0 34.0 51.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 12, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Juniper casts No Hubris",
+   "layout": "tight",
+   "options": [
+    "Skip (no Trap can respond)",
+    "Skip for the rest of this turn"
+   ],
+   "pane": "[24.0 167.0 218.0 353.0]"
+  },
+  "trap_response decline 2 options @activated?": {
+   "buttons": [
+    "Skip (no Trap can respond) [42.0 373.0 182.0 52.0]",
+    "Skip for the rest of this turn [42.0 431.0 182.0 50.0]"
+   ],
+   "cards": [
+    "hidden [54.0 294.0 34.0 51.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 51, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Diggie's effect",
+   "layout": "tight",
+   "options": [
+    "Skip (no Trap can respond)",
+    "Skip for the rest of this turn"
+   ],
+   "pane": "[24.0 167.0 218.0 330.0]"
+  },
+  "trap_response decline 2 options @attacker @direct": {
+   "buttons": [
+    "Skip (no Trap can respond) [42.0 396.0 182.0 52.0]",
+    "Skip for the rest of this turn [42.0 454.0 182.0 50.0]"
+   ],
+   "cards": [
+    "Diggie [54.0 317.0 34.0 51.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 19, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Diggie attacks directly",
+   "layout": "tight",
+   "options": [
+    "Skip (no Trap can respond)",
+    "Skip for the rest of this turn"
+   ],
+   "pane": "[24.0 167.0 218.0 353.0]"
+  },
+  "trap_response decline 2 options @attacker @target": {
+   "buttons": [
+    "Skip (no Trap can respond) [42.0 407.0 182.0 52.0]",
+    "Skip for the rest of this turn [42.0 465.0 182.0 50.0]"
+   ],
+   "cards": [
+    "Soul of Burning Revenge [54.0 328.0 34.0 51.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 133, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Soul of Burning Revenge attacks Underworld King",
+   "layout": "tight",
+   "options": [
+    "Skip (no Trap can respond)",
+    "Skip for the rest of this turn"
+   ],
+   "pane": "[24.0 167.0 218.0 364.0]"
+  },
+  "trap_response decline 2 options @destroyed": {
+   "buttons": [
+    "Skip (no Trap can respond) [42.0 390.0 182.0 52.0]",
+    "Skip for the rest of this turn [42.0 448.0 182.0 50.0]"
+   ],
+   "cards": [
+    "Alasdair the Inventor [54.0 311.0 34.0 51.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 28, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Alasdair the Inventor destroyed",
+   "layout": "tight",
+   "options": [
+    "Skip (no Trap can respond)",
+    "Skip for the rest of this turn"
+   ],
+   "pane": "[24.0 167.0 218.0 347.0]"
+  },
+  "trap_response decline 2 options @destroyed?": {
+   "buttons": [
+    "Skip (no Trap can respond) [42.0 396.0 182.0 52.0]",
+    "Skip for the rest of this turn [42.0 454.0 182.0 50.0]"
+   ],
+   "cards": [
+    "hidden [54.0 317.0 34.0 51.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 29, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: The Illusionist destroyed",
+   "layout": "tight",
+   "options": [
+    "Skip (no Trap can respond)",
+    "Skip for the rest of this turn"
+   ],
+   "pane": "[24.0 167.0 218.0 353.0]"
+  },
+  "trap_response decline 2 options @revealed": {
+   "buttons": [
+    "Skip (no Trap can respond) [42.0 373.0 182.0 52.0]",
+    "Skip for the rest of this turn [42.0 431.0 182.0 50.0]"
+   ],
+   "cards": [
+    "Taunt [54.0 294.0 34.0 51.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 132, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Taunt revealed",
+   "layout": "tight",
+   "options": [
+    "Skip (no Trap can respond)",
+    "Skip for the rest of this turn"
+   ],
+   "pane": "[24.0 167.0 218.0 330.0]"
+  },
+  "trap_response decline 2 options @summoned": {
+   "buttons": [
+    "Skip (no Trap can respond) [42.0 396.0 182.0 52.0]",
+    "Skip for the rest of this turn [42.0 454.0 182.0 50.0]"
+   ],
+   "cards": [
+    "Basic Monster [54.0 317.0 34.0 51.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 8, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Juniper summons Basic Monster",
+   "layout": "tight",
+   "options": [
+    "Skip (no Trap can respond)",
+    "Skip for the rest of this turn"
+   ],
+   "pane": "[24.0 167.0 218.0 353.0]"
+  },
+  "trap_response decline+mine 3 options": {
+   "buttons": [
+    "tile of Shared Fate [42.0 309.0 182.0 54.0]",
+    "Skip [42.0 383.0 182.0 40.0]",
+    "Skip for the rest of this turn [42.0 429.0 182.0 50.0]"
+   ],
+   "cards": [
+    "Shared Fate [54.0 316.0 26.0 39.0]"
+   ],
+   "enter": "option 2",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 107, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Saboteurs' Guild destroyed",
+   "layout": "tight",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Shared Fate"
+   ],
+   "pane": "[24.0 167.0 218.0 328.0]"
+  },
+  "trap_response decline+mine 3 options @activated": {
+   "buttons": [
+    "tile of Spell Nullification [42.0 381.0 182.0 54.0]",
+    "Skip [42.0 455.0 182.0 40.0]",
+    "Skip for the rest of this turn [42.0 501.0 182.0 50.0]"
+   ],
+   "cards": [
+    "Taunt [54.0 294.0 34.0 51.0]",
+    "Spell Nullification [54.0 388.0 26.0 39.0]"
+   ],
+   "enter": "option 2",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 11, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Rowan casts Taunt",
+   "layout": "tight",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Spell Nullification"
+   ],
+   "pane": "[24.0 167.0 218.0 400.0]"
+  },
+  "trap_response decline+mine 3 options @activated?": {
+   "buttons": [
+    "tile of Energy Dispel [42.0 404.0 182.0 54.0]",
+    "Skip [42.0 478.0 182.0 40.0]",
+    "Skip for the rest of this turn [42.0 524.0 182.0 50.0]"
+   ],
+   "cards": [
+    "hidden [54.0 317.0 34.0 51.0]",
+    "Energy Dispel [54.0 411.0 26.0 39.0]"
+   ],
+   "enter": "option 2",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 91, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Cliff the Flying Bison's effect",
+   "layout": "tight",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Energy Dispel"
+   ],
+   "pane": "[24.0 167.0 218.0 423.0]"
+  },
+  "trap_response decline+mine 3 options @attacker @direct": {
+   "buttons": [
+    "tile of Sorcerer's Forcefield [42.0 395.0 182.0 54.0]",
+    "Skip [42.0 469.0 182.0 40.0]",
+    "Skip for the rest of this turn [42.0 515.0 182.0 50.0]"
+   ],
+   "cards": [
+    "Abraxus Terrormane [54.0 308.0 34.0 51.0]",
+    "Sorcerer's Forcefield [54.0 402.0 26.0 39.0]"
+   ],
+   "enter": "option 2",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 56, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Abraxus Terrormane attacks directly",
+   "layout": "tight",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Sorcerer's Forcefield"
+   ],
+   "pane": "[24.0 167.0 218.0 414.0]"
+  },
+  "trap_response decline+mine 3 options @attacker @target": {
+   "buttons": [
+    "tile of Emergency Evade [42.0 398.0 182.0 54.0]",
+    "Skip [42.0 472.0 182.0 40.0]",
+    "Skip for the rest of this turn [42.0 518.0 182.0 50.0]"
+   ],
+   "cards": [
+    "Shen the World Dragon [54.0 311.0 34.0 51.0]",
+    "Emergency Evade [54.0 405.0 26.0 39.0]"
+   ],
+   "enter": "option 2",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 70, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Shen the World Dragon attacks Basic Beast",
+   "layout": "tight",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Emergency Evade"
+   ],
+   "pane": "[24.0 167.0 218.0 417.0]"
+  },
+  "trap_response decline+mine 3 options @destroyed": {
+   "buttons": [
+    "tile of Get Well Soon [42.0 395.0 182.0 54.0]",
+    "Skip [42.0 469.0 182.0 40.0]",
+    "Skip for the rest of this turn [42.0 515.0 182.0 50.0]"
+   ],
+   "cards": [
+    "Parasitic Carnivore Plant [54.0 308.0 34.0 51.0]",
+    "Get Well Soon [54.0 402.0 26.0 39.0]"
+   ],
+   "enter": "option 2",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 75, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Parasitic Carnivore Plant destroyed",
+   "layout": "tight",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Get Well Soon"
+   ],
+   "pane": "[24.0 167.0 218.0 414.0]"
+  },
+  "trap_response decline+mine 3 options @summoned": {
+   "buttons": [
+    "tile of Overextend [42.0 404.0 182.0 54.0]",
+    "Skip [42.0 478.0 182.0 40.0]",
+    "Skip for the rest of this turn [42.0 524.0 182.0 50.0]"
+   ],
+   "cards": [
+    "Basic Dragon [54.0 317.0 34.0 51.0]",
+    "Overextend [54.0 411.0 26.0 39.0]"
+   ],
+   "enter": "option 2",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 123, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Juniper summons Basic Dragon",
+   "layout": "tight",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Overextend"
+   ],
+   "pane": "[24.0 167.0 218.0 423.0]"
+  },
+  "trap_response decline+mine 3 options @summoned?": {
+   "buttons": [
+    "tile of Alexander's Arrow [42.0 404.0 182.0 54.0]",
+    "Skip [42.0 478.0 182.0 40.0]",
+    "Skip for the rest of this turn [42.0 524.0 182.0 50.0]"
+   ],
+   "cards": [
+    "hidden [54.0 317.0 34.0 51.0]",
+    "Alexander's Arrow [54.0 411.0 26.0 39.0]"
+   ],
+   "enter": "option 2",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 125, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Juniper summons Dragon Rider",
+   "layout": "tight",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Alexander's Arrow"
+   ],
+   "pane": "[24.0 167.0 218.0 423.0]"
+  },
+  "trap_response decline+mine 4 options @activated": {
+   "buttons": [
+    "tile of Spell Nullification [42.0 398.0 182.0 54.0]",
+    "tile of Energy Dispel [42.0 460.0 182.0 54.0]",
+    "Skip [42.0 534.0 182.0 40.0]",
+    "Skip for the rest of this turn [42.0 580.0 182.0 50.0]"
+   ],
+   "cards": [
+    "Wings of Aurenthor [54.0 311.0 34.0 51.0]",
+    "Spell Nullification [54.0 405.0 26.0 39.0]",
+    "Energy Dispel [54.0 467.0 26.0 39.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 69, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Rowan casts Wings of Aurenthor",
+   "layout": "tight",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Spell Nullification",
+    "Activate Energy Dispel"
+   ],
+   "pane": "[24.0 167.0 218.0 479.0]"
+  },
+  "trap_response decline+mine 4 options @attacker @target": {
+   "buttons": [
+    "tile of Defensive Rally [42.0 415.0 182.0 54.0]",
+    "tile of Localised Fissure [42.0 477.0 182.0 54.0]",
+    "Skip [42.0 551.0 182.0 40.0]",
+    "Skip for the rest of this turn [42.0 597.0 182.0 50.0]"
+   ],
+   "cards": [
+    "Divine Serpent - Body [54.0 328.0 34.0 51.0]",
+    "Defensive Rally [54.0 422.0 26.0 39.0]",
+    "Localised Fissure [54.0 484.0 26.0 39.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 132, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Divine Serpent - Body attacks Cragg Urchin",
+   "layout": "tight",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Defensive Rally",
+    "Activate Localised Fissure"
+   ],
+   "pane": "[24.0 167.0 218.0 496.0]"
+  },
+  "trap_response decline+mine 4 options @summoned": {
+   "buttons": [
+    "tile of Saviour Appears [42.0 398.0 182.0 54.0]",
+    "tile of Saviour Appears [42.0 460.0 182.0 54.0]",
+    "Skip [42.0 534.0 182.0 40.0]",
+    "Skip for the rest of this turn [42.0 580.0 182.0 50.0]"
+   ],
+   "cards": [
+    "Heretic of Divine Pantheon [54.0 311.0 34.0 51.0]",
+    "Saviour Appears [54.0 405.0 26.0 39.0]",
+    "Saviour Appears [54.0 467.0 26.0 39.0]"
+   ],
+   "enter": "none",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 73, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: Rowan summons Heretic of Divine Pantheon",
+   "layout": "tight",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Saviour Appears",
+    "Activate Saviour Appears"
+   ],
+   "pane": "[24.0 167.0 218.0 479.0]"
+  },
+  "trap_response decline+pile 3 options @destroyed": {
+   "buttons": [
+    "tile of Do Not Open Box [42.0 309.0 182.0 54.0]",
+    "Skip [42.0 383.0 182.0 40.0]",
+    "Skip for the rest of this turn [42.0 429.0 182.0 50.0]"
+   ],
+   "cards": [
+    "Do Not Open Box [54.0 316.0 26.0 39.0]"
+   ],
+   "enter": "option 2",
+   "escape": [
+    "{ \"t\": \"choose\", \"id\": 91, \"indices\": [0] }"
+   ],
+   "headline": "Respond to: a set Spell/Trap destroyed",
+   "layout": "tight",
+   "options": [
+    "Skip",
+    "Skip for the rest of this turn",
+    "Activate Do Not Open Box"
+   ],
+   "pane": "[24.0 167.0 218.0 328.0]"
+  },
+  "wait attack_target": {
+   "shown": false
+  },
+  "wait confirm": {
+   "shown": false
+  },
+  "wait mode": {
+   "shown": false
+  },
+  "wait order": {
+   "shown": false
+  },
+  "wait select": {
+   "shown": false
+  },
+  "wait slot": {
+   "shown": false
+  },
+  "wait stance": {
+   "shown": false
+  },
+  "wait transform": {
+   "shown": false
+  },
+  "wait trap_response": {
+   "shown": false
+  }
+ }
+}

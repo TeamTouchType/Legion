@@ -83,7 +83,7 @@ func test_c012_tag_team_x_ability_label_quotes_one_ap_and_20_atk() -> void:
 	assert_int(int(ab["cost"]["ap"])).is_equal(1)
 	assert_str(String(ab["label"])).contains("Lose 1 AP")
 	assert_str(String(ab["label"])).contains("20 ATK or less")
-	assert_str(CardScripts.short_label(String(ab["label"]))).is_equal("Revive (1 AP)")
+	assert_str(CardScriptText.short_label(String(ab["label"]))).is_equal("Revive (1 AP)")
 
 
 func test_c012_tag_team_x_with_one_ap_and_no_small_unit_in_spent_cannot_revive() -> void:
@@ -214,7 +214,7 @@ func test_c023_auric_takes_8_damage_to_give_a_unit_8_atk() -> void:
 	assert_int(m.atk_of(auric)).is_equal(30)
 	var ab: Dictionary = CardScripts.get_entry(AURIC)["abilities"][0]
 	assert_str(String(ab["label"])).is_equal("Take 8 Damage: destroy a Spell or Trap, or a unit gains +8 ATK")
-	assert_str(CardScripts.short_label(String(ab["label"]))).is_equal("Blood Price")
+	assert_str(CardScriptText.short_label(String(ab["label"]))).is_equal("Blood Price")
 
 
 func test_c023_auric_takes_8_damage_to_destroy_a_spell_trap() -> void:

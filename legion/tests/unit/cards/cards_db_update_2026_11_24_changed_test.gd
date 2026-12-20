@@ -103,7 +103,7 @@ func _abil(m: MatchEngine, uid: int, label: String) -> int:
 ## Puts Fusion unit `id` on the Field for player p as a Fusion Summon whose Tributes were `mats` (their stats as
 ## tributed), and resolves its On Summon.
 func _fusion_landed(m: MatchEngine, p: int, id: int, slot: int, mats: Array) -> int:
-	var uid := m._create_instance(id, p)
+	var uid := TB.instance(m, id, p)
 	m.cards[uid]["zone"] = "limbo"
 	m.place_unit(uid, p, slot, "atk")
 	m.cards[uid]["fusion_mats"] = mats
@@ -940,7 +940,7 @@ func test_c065_null_has_no_on_summon_and_applies_a_rune_once_per_turn() -> void:
 # @cards 96
 func test_c096_roma_is_8_per_rune_and_pays_paralyse_and_rune() -> void:
 	var m := TB.make()
-	var r := m._create_instance(ROMA, 0)
+	var r := TB.instance(m, ROMA, 0)
 	m.cards[r]["zone"] = "limbo"
 	m.place_unit(r, 0, 0, "atk")
 	m.cards[r]["runes_used"] = 3

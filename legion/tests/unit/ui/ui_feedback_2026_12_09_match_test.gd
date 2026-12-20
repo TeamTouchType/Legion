@@ -32,7 +32,6 @@ func _live_unit(id: int, atk: int, def: int) -> Dictionary:
 
 func _pane(v: Dictionary) -> CardDetailsPanel:
 	var p: CardDetailsPanel = auto_free(CardDetailsPanel.new())
-	p.gilt = true
 	p.show_card(v)
 	return p
 
@@ -58,10 +57,10 @@ func test_coin_flip_is_centred_on_the_screen_not_the_field() -> void:
 	await await_idle_frame()
 	gs.play_area = Rect2(0, 0, 1244, 827)
 	var coin: CoinFlip = CoinFlip.new()
-	gs._coin = coin
+	gs.opening.coin = coin
 	gs.add_child(coin)
 	# Act
-	gs._place_coin()
+	gs.opening.place_coin()
 	# Assert: the coin's area is the whole screen (its centre the window's centre), not the field.
 	assert_bool(coin.coin_area().is_equal_approx(Rect2(Vector2.ZERO, gs.size))).is_true()
 	assert_bool(coin.coin_area().get_center().is_equal_approx(gs.play_area.get_center())).is_false()

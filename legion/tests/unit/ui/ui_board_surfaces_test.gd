@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## H1 WP-6 board surfaces (design/design-review-2026-10-20.md #22-#48, #109; D10): the pure rules behind
-## the inlaid zones, the pile medallions, the ready badge, the phase track, the log's arrival motion and
+## the pile medallions, the phase track, the log's arrival motion and
 ## adaptive height, and the wait notice.
 
 var _rm := false
@@ -12,28 +12,6 @@ func before_test() -> void:
 
 func after_test() -> void:
 	UIStyle.reduce_motion = _rm
-
-
-func test_engraved_zone_mark_alpha_is_subtle_d10() -> void:
-	# D10 follow-up: the mark is a faint engraving (0.08-0.10), smaller than the old 0.25 x size.
-	assert_float(CardLayouts.MARK_A).is_between(0.08, 0.10)
-	assert_float(CardLayouts.MARK_K).is_less(0.25)
-
-
-func test_zone_tint_alpha_is_thin_over_the_wood() -> void:
-	# #22: the tint is laid thinly (it was 0.62 alpha, reading as a flat panel over the table).
-	assert_float(CardLayouts.ZONE_FILL_A).is_less_equal(0.35)
-
-
-func test_ready_badge_sits_inside_the_card_top_border() -> void:
-	# #25: an 18 px badge whose top pokes at most a few px above the card (it used to overlap the zone
-	# above by about 8 px).
-	var card := Rect2(10, 100, 85, 128)
-	var r := CardOverlays.ready_badge_radius(1.0)
-	var c := CardOverlays.ready_badge_center(card, 1.0)
-	assert_float(r * 2.0).is_equal_approx(18.0, 0.01)
-	assert_float(card.position.y - (c.y - r)).is_less_equal(6.0)
-	assert_float(c.y).is_greater(card.position.y)
 
 
 func test_phase_track_states_follow_the_current_phase() -> void:
@@ -87,7 +65,7 @@ func test_wait_notice_docks_under_the_opponent_plate() -> void:
 	var plate: Control = auto_free(Control.new())
 	plate.position = Vector2(1000, 50)
 	plate.size = Vector2(228, 90)
-	var dock := GamePromptBanner.wait_dock(plate)
+	var dock := GameNotices.wait_dock(plate)
 	var pos := WaitNotice.place_at(Vector2(600, 400), dock, Vector2(200, 40), 1.0, 1.0)
 	assert_float(pos.x + 200.0).is_equal_approx(1228.0, 0.01)
 	assert_float(pos.y).is_greater(140.0)
@@ -102,14 +80,6 @@ func test_pile_count_jumps_without_motion() -> void:
 	assert_int(ps.displayed_count()).is_equal(3)
 
 
-func test_empty_pile_outline_is_dashed_on_every_edge() -> void:
-	var segs := PileStack.dashed_rect(Rect2(0, 0, 50, 30), 6.0, 4.0)
-	# 50 px edges: 5 dashes each; 30 px edges: 3 each.
-	assert_int(segs.size()).is_equal(16)
-	for s in segs:
-		assert_float((s[0] as Vector2).distance_to(s[1])).is_less_equal(6.0001)
-
-
 func test_opponent_hand_chip_text_counts_cards() -> void:
 	# #16: a count chip instead of the "OPPONENT HAND" caption.
 	assert_str(GameBoardView.opp_hand_text(5, "Ben", false)).is_equal("5 cards")
@@ -122,17 +92,3 @@ func test_cta_cue_lights_only_when_nothing_is_left() -> void:
 	assert_bool(GameSidebar.nothing_left([{"t": "next_phase", "ok": true}, {"t": "stance", "ok": true}])).is_true()
 	assert_bool(GameSidebar.nothing_left([{"t": "summon", "ok": false}])).is_true()
 	assert_bool(GameSidebar.nothing_left([{"t": "attack", "ok": true}])).is_false()
-
-
-func test_cta_sweep_runs_once_per_period() -> void:
-	assert_float(CtaCue.sweep_at(0.0)).is_equal_approx(0.0, 0.001)
-	assert_float(CtaCue.sweep_at(CtaCue.PASS_S * 0.5)).is_equal_approx(0.5, 0.001)
-	assert_float(CtaCue.sweep_at(CtaCue.PASS_S + 0.1)).is_equal(-1.0)
-	assert_float(CtaCue.sweep_at(CtaCue.PERIOD + 0.1)).is_greater(0.0)
-
-
-func test_side_panels_use_the_f2_frame() -> void:
-	# #109: sidebar panels are FrameBox (gilded bevel, rivets), not the flat panel style.
-	var p: PanelContainer = auto_free(GameUi.side_panel())
-	assert_bool(p.get_theme_stylebox("panel") is FrameBox).is_true()
-	assert_float(p.get_theme_stylebox("panel").content_margin_left).is_equal(float(UIStyle.sp("lg")))

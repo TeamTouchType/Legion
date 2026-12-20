@@ -52,7 +52,7 @@ func tray_options(pd: Dictionary) -> Array:
 	var items := gs.hand.items
 	# F08: an exact-total material choice offers no 0-cost material and none costing more than the total.
 	return pd.get("options", []).filter(func(o): return o.has("card") and not o.has("ref") and not items.has(int(o["card"].get("uid", -1))) \
-		and GamePromptBanner.payable_option(pd, o))
+		and PromptRules.payable_option(pd, o))
 
 
 ## My pending option for player p's zone slot, or -1.
@@ -222,19 +222,17 @@ func on_widget_right(w: CardWidget) -> void:
 
 ## Click-selects a visible card: details pinned; the action row opens for my own card.
 func select(uid: int) -> void:
-	var details := gs.details
 	# Selecting a card on the field or in the hand replaces the pile list / log card with its details.
-	details.log_card = {}
-	if details.pile_zone != "":
-		details.close_pile()
+	gs.details.log_card = {}
+	gs.piles.close_if_open()
 	var prev := gs.selected_uid
 	gs.selected_uid = uid
 	gs.row_open = true
-	gs.keyboard.kb_uid = -1
+	gs.keyboard.drop_focus()
 	Sfx.play("select")
 	_restyle_selection(prev)
 	gs.board.render()
-	details.render()
+	gs.details.render()
 	gs.action_row.rebuild()
 
 
@@ -245,7 +243,7 @@ func open_pile(zone: String) -> void:
 	if gs.game_ending():
 		return
 	deselect()
-	gs.details.show_pile(zone)
+	gs.piles.open(zone)
 
 
 ## Clears the click-selection (and its action row).
@@ -321,6 +319,13 @@ func _answering(pd: Dictionary) -> void:
 	gs.targeting.hide_arrow()
 
 
+## Picks option `i` of my choice `id`, for a pick that is made a moment after it was decided: when another choice has
+## taken its place meanwhile, nothing is answered.
+func pick_option_of(id: int, i: int) -> void:
+	if int(gs.pending().get("id", -1)) == id:
+		pick_option(i)
+
+
 ## Picks option i of my choice: toggles it in a multi-selection, else answers at once.
 func pick_option(i: int) -> void:
 	var pd := gs.pending()
@@ -333,10 +338,10 @@ func pick_option(i: int) -> void:
 			for oo in pd.get("options", []):
 				if int(oo["i"]) == i:
 					o = oo
-			if o.is_empty() or not GamePromptBanner.payable_option(pd, o) or GamePromptBanner.would_overpay(pd, gs.multi, i):
+			if o.is_empty() or not PromptRules.payable_option(pd, o) or PromptRules.would_overpay(pd, gs.multi, i):
 				Sfx.play("deny")
 				# G09: over the material that was refused.
-				gs.prompt.show_toast("Cannot overpay", UIStyle.BAD, 2.0, {"uid": int(o.get("card", {}).get("uid", -1))} if not o.is_empty() else {})
+				gs.notices.show_toast("Cannot overpay", UIStyle.BAD, 2.0, {"uid": int(o.get("card", {}).get("uid", -1))} if not o.is_empty() else {})
 				return
 		if i in gs.multi:
 			gs.multi.erase(i)
@@ -390,15 +395,46 @@ static func skip_option(pd: Dictionary) -> int:
 	var best := -1
 	for o in pd.get("options", []):
 		var label := String(o.get("label", ""))
-		if not GamePromptBanner.is_decline(label) or o.has("card") or o.has("ref") or o.has("slot"):
+		if not PromptRules.is_decline(label) or o.has("card") or o.has("ref") or o.has("slot"):
 			continue
 		if label == EffectEngine.TRAP_PASS_TURN:
 			continue
-		if best == -1 or label in GamePromptBanner.DECLINE_LABELS:
+		if best == -1 or label in PromptRules.DECLINE_LABELS:
 			best = int(o["i"])
-			if label in GamePromptBanner.DECLINE_LABELS:
+			if label in PromptRules.DECLINE_LABELS:
 				break
 	return best
+
+
+## What Esc and a right-click close before they touch the choice or the selection, the topmost first: [close it, true when
+## it was open; whether closing it plays the "back" cue (the others close with their own sound)]. A new panel over the
+## match adds its line here.
+func _layers() -> Array:
+	return [
+		[gs.inspect.close_top, true],
+		[gs.prompt.well.close_options, true],      # the big list of the choice's cards; the choice itself stays
+		[gs.fusion.close, true],
+		[gs.leave.close_dialog, true],
+		[gs.menu.close_menu, false],               # a menu already closing lets the key through: a second Esc reopens it
+		[gs.overlays.deck_modal.close, true],
+		[_close_pile, true],
+		[gs.menu.close_settings, false],
+		[gs.spectate.close_list, false],
+		[_end_sacrifice, false],
+	]
+
+
+## The pile list; it stays while a choice is pending.
+func _close_pile() -> bool:
+	return gs.pending().is_empty() and gs.piles.close_if_open()
+
+
+func _end_sacrifice() -> bool:
+	if not gs.sacrifice.active:
+		return false
+	gs.sacrifice.stop()
+	gs.hover.clear()
+	return true
 
 
 ## Esc / right-click: close popups, cancel a cancellable prompt, otherwise unpin and clear the
@@ -406,38 +442,11 @@ static func skip_option(pd: Dictionary) -> int:
 ## declined (Skip, No, Pass) is answered with that, rather than cancelled. `keep_choice` (D4, a
 ## right-click on the field): popups still close and the selection clears, but my pending choice stays.
 func cancel(skip: bool = false, keep_choice: bool = false) -> bool:
-	var menu := gs.menu
-	var details := gs.details
-	# F22: closing a screen-level panel (inspector, dialog, menu, pile, settings) is a "back".
-	if gs.inspect.close_top():
-		return _went_back()
-	# D3 (owner, 7 Dec 2026): the big list of the choice's cards closes; the choice itself stays.
-	if gs.prompt.close_options():
-		return _went_back()
-	if details.close_method_picker():   # F04 Fusion-method picker
-		return _went_back()
-	if menu.close_dialog():
-		return _went_back()
-	# L13: Esc closes the in-game menu like a click off it (close motion and panel_close, not
-	# "back"). A menu already closing lets the key through (a second Esc reopens it).
-	if menu.close_menu():
-		return true
-	if gs.overlays.pile_popup.visible:
-		gs.overlays.pile_popup.visible = false
-		return _went_back()
-	if details.pile_zone != "" and gs.pending().is_empty():
-		details.close_pile()
-		return _went_back()
-	# Final review: Settings and the Lobby list close with their motion and panel_close, as the menu.
-	if menu.close_settings():
-		return true
-	if gs.spectate.is_open():
-		gs.spectate.close_list()
-		return true
-	if gs.sacrifice.active:
-		gs.sacrifice.stop()    # L5: Esc / right-click ends sacrifice mode (sacrifice_mode_off)
-		gs.hover.clear()
-		return true
+	for layer in _layers():
+		if (layer[0] as Callable).call():
+			if layer[1]:
+				Sfx.play("back")
+			return true
 	var did := false
 	var pd := gs.pending()
 	if keep_choice and _choice_pending():
@@ -458,9 +467,3 @@ func cancel(skip: bool = false, keep_choice: bool = false) -> bool:
 		did = true
 	gs.hover.clear()
 	return did
-
-
-## The back sound of a closed panel (F22); always true.
-func _went_back() -> bool:
-	Sfx.play("back")
-	return true

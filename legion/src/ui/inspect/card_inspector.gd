@@ -66,17 +66,17 @@ const FLY_K := 0.8
 
 ## True when `card` may be shown: a visible card view (not empty, not a hidden/face-down
 ## placeholder, and carrying an identity).
-static func is_inspectable(card: Dictionary) -> bool:
-	return not card.is_empty() and not card.get("hidden", false) and (card.has("uid") or card.has("id"))
+static func is_inspectable(the_card: Dictionary) -> bool:
+	return not the_card.is_empty() and not the_card.get("hidden", false) and (the_card.has("uid") or the_card.has("id"))
 
 
 ## Opens an inspector as a full-rect child of `parent` showing `card`. Returns it, or null when
 ## the card is not inspectable. `on_closed` is called once after it closes. `from` (a global rect,
 ## optional) is where the card was on screen: the big card flies out of it and back into it on close.
 ## `opts`: see `_opts` (collection and deck builder context).
-static func open(parent: Node, card: Dictionary, on_closed: Callable = Callable(), from: Rect2 = Rect2(),
+static func open(parent: Node, the_card: Dictionary, on_closed: Callable = Callable(), from: Rect2 = Rect2(),
 		opts: Dictionary = {}) -> CardInspector:
-	if parent == null or not is_inspectable(card):
+	if parent == null or not is_inspectable(the_card):
 		return null
 	var ins := CardInspector.new()
 	ins._on_closed = on_closed
@@ -84,7 +84,7 @@ static func open(parent: Node, card: Dictionary, on_closed: Callable = Callable(
 	ins._opts = opts
 	ins._build()
 	parent.add_child(ins)
-	ins.show_card(card)
+	ins.show_card(the_card)
 	ins._relayout()
 	ins._appear()
 	_stack.append(ins)
@@ -303,7 +303,7 @@ func _refresh_context() -> void:
 	var owned := bool(_opts.get("owned", false)) and not is_live(_card) and id >= 0
 	_pips.visible = owned
 	if owned:
-		if CardBrowser.is_transform_only(id):
+		if CardQuery.is_transform_only(id):
 			_pips.set_form()
 			_pips.suffix = ""
 		elif _opts.has("count"):
@@ -315,7 +315,6 @@ func _refresh_context() -> void:
 			var dn := String(_opts.get("deck_name", ""))
 			_pips.suffix = ("  ·  %d in %s" % [n, dn]) if n > 0 and dn != "" else (("  ·  %d in deck" % n) if n > 0 else "")
 		else:
-			# Owner, 8 Dec 2026: the card list's details do not name the decks holding the card (was usage_suffix).
 			if CardCollection.is_free(id):
 				_pips.set_free()
 			else:
@@ -328,25 +327,10 @@ func _refresh_context() -> void:
 	_modal.center_single = not chain
 	_modal.footer.visible = chain or _add != null
 	if _add != null:
-		var can: bool = id >= 0 and not CardBrowser.is_transform_only(id)
+		var can: bool = id >= 0 and not CardQuery.is_transform_only(id)
 		if _opts.has("can_add"):
 			can = can and bool((_opts["can_add"] as Callable).call(id))
 		_add.disabled = not can
-
-
-## " · 2 in Embers of Drakmoor" (one saved deck holds it), " · in 3 decks", or "" (none). Not shown since the owner's
-## 8 Dec 2026 feedback; kept for callers outside the card list.
-static func usage_suffix(id: int) -> String:
-	var hits: Array = []
-	for dk in DeckStore.list():
-		var n: int = (dk["cards"] as Array).count(id)
-		if n > 0:
-			hits.append([String(dk["name"]), n])
-	if hits.is_empty():
-		return ""
-	if hits.size() == 1:
-		return "  ·  %d in %s" % [hits[0][1], hits[0][0]]
-	return "  ·  in %d decks" % hits.size()
 
 
 ## Closes the inspector (idempotent), then runs the on_closed callback. It counts as closed at once
@@ -356,6 +340,7 @@ func close() -> void:
 	if _closing:
 		return
 	_closing = true
+	_modal.remove_from_group(EnterKey.SCOPE_GROUP)   # fading out: the keys are the page's again
 	_stack.erase(self)
 	closed.emit()
 	if _on_closed.is_valid():
@@ -425,7 +410,6 @@ func _build() -> void:
 		GiltDraw.shadow(_card_box, r, Color(0, 0, 0, 0.8), 32.0, 16.0, GiltCardFace.radius_for(CARD_SIZE.x)))
 	_card_widget = CardWidget.new()
 	_card_widget.auto_hover = false
-	_card_widget.show_tooltip = false
 	# The card takes hover (status icons name themselves) and a left click opens its art (C5).
 	_card_widget.mouse_filter = Control.MOUSE_FILTER_PASS
 	_card_widget.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -521,11 +505,7 @@ func _appear() -> void:
 	Sfx.play("panel_open")
 	if UIStyle.reduce_motion:
 		return
-	_modal.modulate.a = 0.0
-	_modal.panel.scale = Vector2(0.97, 0.97)
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(_modal, "modulate:a", 1.0, UIStyle.dur(0.16))
-	tw.tween_property(_modal.panel, "scale", Vector2.ONE, UIStyle.dur(0.2)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	GiltModal.play_open(_modal, _modal.panel)
 	if _from.size.x < 4.0:
 		return
 	# The card flies from its place once the panel is laid out (next frame; a one-shot signal rather
@@ -565,7 +545,6 @@ func _fly(a: Rect2, b: Rect2, landing: bool) -> CardWidget:
 	var g := CardWidget.new()
 	_ghost = g
 	g.auto_hover = false
-	g.show_tooltip = false
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var face := _card_widget.view.duplicate()
 	g.setup(face, "big")

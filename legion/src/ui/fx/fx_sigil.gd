@@ -1,12 +1,15 @@
 class_name FxSigil
 extends Control
-## Small procedural magic drawings for the card-movement effects (F03-16 / F03-17), drawn centred
+## Small procedural magic drawings for the card-movement effects, drawn centred
 ## on the node position as `t` runs 0 -> 1: a Fusion swirl, an Arcane light column, a Spirit
 ## hexagram sigil, card cracks, a collapsing void ring and a glowing mote. Presentation-only,
 ## click-through; FxPlayer creates, tweens and frees it.
 
 ## Which drawing: "fusion" | "arcane" | "spirit" | "crack" | "void" | "mote" | "rays" | "ash".
-var kind: String = "mote"
+var kind: String = "mote":
+	set(v):
+		kind = v
+		material = FxGfx.additive() if v == "rays" else null
 ## Main colour (alpha is driven by `t`).
 var col: Color = Color.WHITE
 ## Reach in pixels.
@@ -129,17 +132,13 @@ func _draw_mote() -> void:
 
 ## Turning light rays (victory): 14 wedges from the centre, fading in and out over `t`.
 func _draw_rays() -> void:
-	if material == null:
-		var mat := CanvasItemMaterial.new()
-		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		material = mat
 	var a := sin(clampf(t, 0.0, 1.0) * PI)
 	var n := 18
 	FxBlast.bloom(self, radius * 0.55, col.lightened(0.4), 0.55 * a)
 	for i in n:
-		var a0 := float(i) * TAU / float(n) + t * 0.3 + FxBlast.rnd(i, 1.0) * 0.25
-		var w := TAU / float(n) * (0.3 + 0.6 * FxBlast.rnd(i, 2.0))
-		var ln := radius * (0.7 + 0.5 * FxBlast.rnd(i, 3.0))
+		var a0 := float(i) * TAU / float(n) + t * 0.3 + FxMath.rnd(i, 1.0) * 0.25
+		var w := TAU / float(n) * (0.3 + 0.6 * FxMath.rnd(i, 2.0))
+		var ln := radius * (0.7 + 0.5 * FxMath.rnd(i, 3.0))
 		FxBlast.soft_ray(self, a0, w, ln, col.lightened(0.3), 0.55 * a)
 	draw_circle(Vector2.ZERO, radius * 0.1, Color(col.lightened(0.6), 0.3 * a), true, -1.0, true)
 

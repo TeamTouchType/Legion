@@ -1,6 +1,6 @@
 class_name FxSerpentArt
 extends Control
-## The spirit serpent of the Divine Serpents' strike (B5, owner feedback 2026-10-20), drawn about the
+## The spirit serpent of the Divine Serpents' strike, drawn about the
 ## node position (the coil centre) and driven by one progress value `t` (0 -> 1 over `life` seconds):
 ## it forms in a turning coil out of the merging Serpent cards, rears back away from its target, darts
 ## along a curve to `target` and bursts into spray on impact. A redraw at any `t` is stable (no per-frame
@@ -32,9 +32,7 @@ var glow_only: bool = false: set = _set_glow_only
 func _set_glow_only(v: bool) -> void:
 	glow_only = v
 	if v:
-		var mat := CanvasItemMaterial.new()
-		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		material = mat
+		material = FxGfx.additive()
 
 
 func _init() -> void:
@@ -45,15 +43,6 @@ func _init() -> void:
 func _set_t(v: float) -> void:
 	t = v
 	queue_redraw()
-
-
-func _span(s: float, a: float, b: float) -> float:
-	return clampf((s - a) / maxf(b - a, 0.0001), 0.0, 1.0)
-
-
-static func _smooth(x: float) -> float:
-	var c := clampf(x, 0.0, 1.0)
-	return c * c * (3.0 - 2.0 * c)
 
 
 ## Body point `u` (0 = head, 1 = tail) of the coiled pose turned by `spin`: a helix seen from the side,
@@ -98,10 +87,10 @@ func _strike(u: float, k: float) -> Vector2:
 func body_point(u: float, s: float) -> Vector2:
 	var spin := s * 3.2
 	var p := _coil(u, spin)
-	var w_rear := _smooth(_span(s, rear_at, strike_at))
+	var w_rear := FxMath.smooth(FxMath.span(s, rear_at, strike_at))
 	if w_rear > 0.0:
 		p = p.lerp(_rear(u), w_rear)
-	var k := pow(_span(s, strike_at, impact_at), 2.2)
+	var k := pow(FxMath.span(s, strike_at, impact_at), 2.2)
 	if k > 0.0:
 		p = p.lerp(_strike(u, k), minf(1.0, k * 1.6))
 	return p
@@ -109,8 +98,8 @@ func body_point(u: float, s: float) -> Vector2:
 
 func _draw() -> void:
 	var s := t * life
-	var grow := _smooth(_span(s, form_at, rear_at - 0.1))
-	var fade := 1.0 - _span(s, impact_at, impact_at + 0.35)
+	var grow := FxMath.smooth(FxMath.span(s, form_at, rear_at - 0.1))
+	var fade := 1.0 - FxMath.span(s, impact_at, impact_at + 0.35)
 	if grow <= 0.0:
 		return
 	var thick := radius * 0.19
@@ -158,15 +147,15 @@ func _draw() -> void:
 				draw_arc(pts[i], rad[i] * 0.8, d2.angle() + PI * 0.6, d2.angle() + PI * 1.4, 8, Color(rim.lightened(0.35), 0.6 * fade), 1.6, true)
 		_head(pts[SEGMENTS - 1], (pts[SEGMENTS - 1] - pts[SEGMENTS - 3]).normalized(), rad[SEGMENTS - 1] * 1.55, fade, s)
 	# Spray: the body bursts into droplets at the impact.
-	var sp := _span(s, impact_at, life)
+	var sp := FxMath.span(s, impact_at, life)
 	if sp > 0.0 and sp < 1.0:
 		for i in SPRAY:
-			var u := FxBlast.rnd(i, 61.0)
+			var u := FxMath.rnd(i, 61.0)
 			var o := body_point(u * 0.7, impact_at)
-			var ang := FxBlast.rnd(i, 62.0) * TAU
-			var v := Vector2(cos(ang), sin(ang)) * radius * (0.6 + 1.4 * FxBlast.rnd(i, 63.0))
+			var ang := FxMath.rnd(i, 62.0) * TAU
+			var v := Vector2(cos(ang), sin(ang)) * radius * (0.6 + 1.4 * FxMath.rnd(i, 63.0))
 			var p := o + v * (1.0 - pow(1.0 - sp, 2.0)) + Vector2(0, radius * 1.2 * sp * sp)
-			draw_circle(p, (2.0 + 3.0 * FxBlast.rnd(i, 64.0)) * (1.0 - sp * 0.6), Color(col.lightened(0.4), (1.0 - sp) * 0.9), true, -1.0, true)
+			draw_circle(p, (2.0 + 3.0 * FxMath.rnd(i, 64.0)) * (1.0 - sp * 0.6), Color(col.lightened(0.4), (1.0 - sp) * 0.9), true, -1.0, true)
 
 
 ## The additive spirit glow: a soft aura along the body, motes orbiting it, and a bright wake on the strike.
@@ -179,10 +168,10 @@ func _draw_glow(s: float, grow: float, fade: float, thick: float) -> void:
 			draw_circle(p, thick * 2.8, Color(col, 0.025 * fade), true, -1.0, false)
 			draw_circle(p, thick * 1.6, Color(col, 0.05 * fade), true, -1.0, false)
 		for i in 30:
-			var u := lerpf(1.0, head_u, FxBlast.rnd(i, 65.0))
-			var p := body_point(u, s) + Vector2(cos(s * 6.0 + float(i)), sin(s * 5.0 + float(i) * 1.7)) * thick * (1.6 + FxBlast.rnd(i, 66.0))
-			draw_circle(p, 1.5 + 2.0 * FxBlast.rnd(i, 67.0), Color(col.lightened(0.5), 0.8 * fade), true, -1.0, true)
-	var k := _span(s, strike_at, impact_at)
+			var u := lerpf(1.0, head_u, FxMath.rnd(i, 65.0))
+			var p := body_point(u, s) + Vector2(cos(s * 6.0 + float(i)), sin(s * 5.0 + float(i) * 1.7)) * thick * (1.6 + FxMath.rnd(i, 66.0))
+			draw_circle(p, 1.5 + 2.0 * FxMath.rnd(i, 67.0), Color(col.lightened(0.5), 0.8 * fade), true, -1.0, true)
+	var k := FxMath.span(s, strike_at, impact_at)
 	if k > 0.0 and fade > 0.0:
 		for i in 12:
 			var u := float(i) / 11.0 * 0.5
@@ -193,7 +182,7 @@ func _draw_glow(s: float, grow: float, fade: float, thick: float) -> void:
 ## The serpent head at `p` facing `dir`: a wedge skull with a crest, glowing eyes and an open jaw on the strike.
 func _head(p: Vector2, dir: Vector2, h: float, a: float, s: float) -> void:
 	var n := Vector2(-dir.y, dir.x)
-	var jaw := 0.35 * _span(s, strike_at, impact_at)
+	var jaw := 0.35 * FxMath.span(s, strike_at, impact_at)
 	var snout := p + dir * h * 1.5
 	var skull := PackedVector2Array([p - dir * h * 0.6 + n * h * 0.75, p + dir * h * 0.5 + n * h * 0.6, snout + n * h * jaw,
 		snout - n * h * jaw, p + dir * h * 0.5 - n * h * 0.6, p - dir * h * 0.6 - n * h * 0.75])

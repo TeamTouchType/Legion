@@ -9,10 +9,6 @@ const KAYA := 170
 const SECRET := 101          # Into the Void: in no structure deck
 
 
-func port() -> int:
-	return 24793
-
-
 func test_into_the_void_reveals_host_spent_to_client_only_while_choosing() -> void:
 	# Arrange
 	var m: MatchEngine = await _client_turn2()

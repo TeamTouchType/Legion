@@ -323,7 +323,7 @@ func test_c064_gatekeeper_counts_both_players_exhaust() -> void:
 # @cards 96
 func test_c096_roma_is_0_0_and_gains_eight_per_rune_used_while_on_the_field() -> void:
 	var m := TB.make()
-	var roma := m._create_instance(ROMA, 0)
+	var roma := TB.instance(m, ROMA, 0)
 	m.cards[roma]["zone"] = "limbo"
 	m.place_unit(roma, 0, 0, "atk")
 	m.cards[roma]["runes_used"] = 3
@@ -393,7 +393,7 @@ func test_c226_spell_nullification_only_negates() -> void:
 func test_c146_akiramari_on_summon_no_longer_searches() -> void:
 	var m := TB.make()
 	TB.card(m, 0, WINGS, "draw")
-	var aki := m._create_instance(AKIRAMARI, 0)
+	var aki := TB.instance(m, AKIRAMARI, 0)
 	m.cards[aki]["zone"] = "limbo"
 	m.place_unit(aki, 0, 0, "atk")
 	m.cards[aki]["fusion_mats"] = [{"atk": 8, "def": 8, "type": "Fire", "race": "Mage"}]

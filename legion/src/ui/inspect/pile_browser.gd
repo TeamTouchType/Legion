@@ -1,15 +1,12 @@
 class_name PileBrowser
 extends Control
-## The pile browser (F03-02), a Gilt modal since the UI redesign (owner 5 Dec 2026; design draw-pile.png):
-## a dim scrim and a framed modal panel (1040 x 860) with the "YOUR PILES" eyebrow, the pile's name as the
-## title and the round close button, a Gilt rule, a row of segment tabs (DRAW · 8, SPENT · 9, EXHAUST · 1,
-## EXTRA · 3) with the pile's per-kind legend at the right (a coloured diamond and a count for each kind),
-## then a grid of Gilt cards that flip to their rules on hover (a modal, not the field). It blocks every
-## click to what is underneath. Browsing is read-only: left-clicking a card does nothing; right-clicking one
-## opens the CardInspector over the browser, and closing that returns here with the same scroll position.
-## Every pile lists in the card list's index order (CardOrder; owner, 9 Dec 2026, batch 4), so the Draw pile's real
-## order stays hidden. No caption explains it (owner rule). The cards reveal one by one (CardReveal) on opening and
-## on every tab change.
+## The pile browser, a Gilt modal: a dim scrim and a framed panel (1040 x 860) with the "YOUR PILES" eyebrow, the pile's name
+## as the title and the round close button, a Gilt rule, a row of segment tabs (DRAW · 8, SPENT · 9, EXHAUST · 1, EXTRA · 3)
+## with the pile's per-kind legend at the right (a coloured diamond and a count for each kind), then a grid of Gilt cards that
+## flip to their rules on hover. It blocks every click to what is underneath. Browsing is read-only: left-clicking a card does
+## nothing; right-clicking one opens the CardInspector over the browser, and closing that returns here with the same scroll
+## position. Every pile lists in the card list's index order (CardOrder), so the Draw pile's real order stays hidden. The cards
+## reveal one by one (CardReveal) on opening and on every tab change.
 ##
 ## The caller decides WHAT may be listed (it only ever passes cards the viewer may see); this control
 ## never reads game state:
@@ -19,14 +16,13 @@ extends Control
 ## Emitted once when the browser closes.
 signal closed
 
-## The modal panel (draw-pile.png "Pile Modal").
+## The modal panel.
 const PANEL := Vector2(1040, 860)
 const PAD := Vector2(36, 28)
 const GAP := 28.0
 const ROW_GAP := 22.0
 const SCROLLBAR_W := 14.0
-## Card width range (px): the design's 206.3 is the largest. Owner G8 (7 Dec 2026): never narrower than the
-## Add a card reward's grid card (CardBrowser.READABLE_W), so the rules back stays readable; a big pile
+## Card width range (px): never narrower than the Add a card reward's grid card, so the rules back stays readable; a big pile
 ## scrolls instead of shrinking its cards.
 const CARD_MIN_W := CardBrowser.READABLE_W
 const CARD_MAX_W := 206.3
@@ -37,8 +33,8 @@ const ZONE_TABS := {"draw": "Draw", "spent": "Spent", "exhaust": "Exhaust", "ext
 ## Legend kinds in order: [label (singular), plural, categories].
 const KINDS := [["Unit", "Units", ["basic_unit", "unit"]], ["Spell", "Spells", ["spell"]], ["Trap", "Traps", ["trap"]],
 	["Power", "Powers", ["power"]], ["Fusion", "Fusions", ["fusion"]], ["Arcane", "Arcanes", ["arcane"]], ["Spirit", "Spirits", ["spirit"]]]
+
 var _title: String = ""
-var _hint: String = ""
 var _cards: Array = []
 var _piles: Dictionary = {}
 var _zone: String = ""
@@ -49,12 +45,11 @@ var _built: bool = false
 var _panel: GiltPanel
 var _eyebrow: Label
 var _title_label: Label
-var _hint_label: Label
 var _tabs: HBoxContainer
 var _tab_buttons: Dictionary = {}
 var _legend: HBoxContainer
 var _bar: HBoxContainer
-## The legend's own line under the tabs, used when the tabs and the legend do not fit on one line (batch 4).
+## The legend's own line under the tabs, used when the tabs and the legend do not fit on one line.
 var _legend_row: HBoxContainer
 var _scroll: ScrollContainer
 var _center: CenterContainer
@@ -62,48 +57,41 @@ var _grid: GridContainer
 var _empty: Label
 
 
-## Opens a browser as a full-rect child of `parent` listing `cards` (visible card views) under `title`.
-## `hint` is kept for callers (a tooltip on the title). `from` (global point, optional) is the pile on
-## the board: the cards deal out of it (#90).
-static func open(parent: Node, title: String, cards: Array, hint: String = "", on_closed: Callable = Callable(), from: Vector2 = Vector2.INF) -> PileBrowser:
+## Opens a browser as a full-rect child of `parent` listing `cards` (visible card views) under `title`. `from` (a global point,
+## optional) is the pile on the board: the cards deal out of it.
+static func open(parent: Node, title: String, pile_cards: Array, on_closed: Callable = Callable(), from: Vector2 = Vector2.INF) -> PileBrowser:
 	if parent == null:
 		return null
 	var b := PileBrowser.new()
 	b._title = title
-	b._hint = hint
-	b._on_closed = on_closed
-	b._build()
-	parent.add_child(b)
-	b.set_cards(cards)
-	b._relayout()
-	b._appear()
-	b.deal_in(from)
-	return b
+	return b._show(parent, pile_cards, on_closed, from)
 
 
 ## Opens the browser on my piles (`piles`: zone -> visible card views) at tab `zone`, with the tabs.
-static func open_piles(parent: Node, piles: Dictionary, zone: String, on_closed: Callable = Callable(), from: Vector2 = Vector2.INF) -> PileBrowser:
+static func open_piles(parent: Node, piles: Dictionary, pile_zone: String, on_closed: Callable = Callable(), from: Vector2 = Vector2.INF) -> PileBrowser:
 	if parent == null:
 		return null
 	var b := PileBrowser.new()
 	b._piles = piles
-	b._zone = zone
-	b._title = ZONE_TITLES.get(zone, zone.capitalize())
-	b._on_closed = on_closed
-	b._build()
-	parent.add_child(b)
-	b.set_cards(sorted(zone, piles.get(zone, [])))
-	b._relayout()
-	b._appear()
-	b.deal_in(from)
-	return b
+	b._zone = pile_zone
+	b._title = ZONE_TITLES.get(pile_zone, pile_zone.capitalize())
+	return b._show(parent, sorted(piles.get(pile_zone, [])), on_closed, from)
 
 
-## The listing order of pile `zone`: every pile (Draw, Spent, Exhaust, Extra) in the card list's index order
-## (CardOrder.views; owner, 9 Dec 2026, batch 4: "order them by index, same as we do for card list"). The Draw
-## pile's real order stays hidden. `zone` is kept for callers.
-static func sorted(_zone: String, cards: Array) -> Array:
-	return CardOrder.views(cards)
+func _show(parent: Node, pile_cards: Array, on_closed: Callable, from: Vector2) -> PileBrowser:
+	_on_closed = on_closed
+	_build()
+	parent.add_child(self)
+	set_cards(pile_cards)
+	_relayout()
+	_appear()
+	deal_in(from)
+	return self
+
+
+## The listing order of every pile: the card list's index order (CardOrder.views), so the Draw pile's real order stays hidden.
+static func sorted(pile_cards: Array) -> Array:
+	return CardOrder.views(pile_cards)
 
 
 ## The zone of the open tab ("" for a single list).
@@ -115,7 +103,7 @@ func zone() -> String:
 func set_piles(piles: Dictionary) -> void:
 	_piles = piles
 	_update_tabs()
-	set_cards(sorted(_zone, piles.get(_zone, [])))
+	set_cards(sorted(piles.get(_zone, [])))
 
 
 ## Shows tab `zone`.
@@ -125,16 +113,15 @@ func show_zone(zone_id: String) -> void:
 		return
 	_zone = zone_id
 	_title = ZONE_TITLES.get(zone_id, zone_id.capitalize())
-	# D12 (owner, 7 Dec 2026, third list): the tabs are toggle segments with no ButtonGroup, so a click left
-	# the old tab pressed as well; only the shown pile's tab reads as selected.
+	# The tabs are toggle segments with no ButtonGroup: only the shown pile's tab reads as selected.
 	_update_tabs()
 	_scroll.scroll_vertical = 0
-	set_cards(sorted(zone_id, _piles.get(zone_id, [])))
+	set_cards(sorted(_piles.get(zone_id, [])))
 	Sfx.play("select")
 	deal_in()
 
 
-## The opening deal (design review #90; owner, 9 Dec 2026, batch 4: the shared CardReveal): the cards appear one
+## The opening deal (CardReveal): the cards appear one
 ## after another, each gliding from `from` (the pile on the board, a global point; default: a short rise) to its
 ## place and growing, with one soft card_draw. Under reduce motion they show at once. Returns false when nothing
 ## is dealt.
@@ -144,44 +131,23 @@ func deal_in(from: Vector2 = Vector2.INF, sound: bool = true) -> bool:
 	return CardReveal.play(self, _grid.get_children(), from, sound)
 
 
-## Best grid for `n` cards of 2:3 shape in `avail` px: returns {"cols", "w", "scroll"}. Prefers the
-## largest cards (up to `wmax`) that all fit without scrolling; when they cannot fit at `wmin` or
-## larger, uses the most columns whose cards are still at least `wmin` wide and scrolls.
-static func best_layout(n: int, avail: Vector2, wmin: float, wmax: float, gap: float) -> Dictionary:
-	if n <= 0:
-		return {"cols": 1, "w": wmin, "scroll": false}
-	var last := {"cols": 1, "w": clampf(avail.x, 80.0, wmax), "scroll": true}
-	for cols in range(1, n + 1):
-		var w := minf((avail.x - gap * float(cols - 1)) / float(cols), wmax)
-		if w < wmin and cols > 1:
-			break
-		var rows := ceili(float(n) / float(cols))
-		var need := float(rows) * w * 1.5 + float(rows - 1) * gap
-		last = {"cols": cols, "w": maxf(w, 80.0), "scroll": need > avail.y + 0.5}
-		if need <= avail.y + 0.5:
-			return last
-	return last
-
-
 ## Replaces the listed cards (e.g. after a new view); keeps the scroll position.
-func set_cards(cards: Array) -> void:
-	var sig := hash([_zone, cards])
+func set_cards(pile_cards: Array) -> void:
+	var sig := hash([_zone, pile_cards])
 	if _built and sig == _sig:
 		return
-	# Batch 4 (owner, 9 Dec 2026): a new view that changes the pile while the cards are still dealing (a card
-	# drawn or spent) used to swap in a fully shown grid mid-deal; the new grid continues the reveal instead.
+	# A new view that changes the pile while the cards are still dealing (a card drawn or spent) continues the reveal.
 	var was_dealing := CardReveal.is_playing(self)
 	CardReveal.cancel(self)
 	_built = true
 	_sig = sig
-	_cards = cards
+	_cards = pile_cards
 	var keep := _scroll.scroll_vertical
 	for ch in _grid.get_children():
 		_grid.remove_child(ch)
 		ch.queue_free()
-	for c in cards:
+	for c in pile_cards:
 		var w := CardWidget.new()
-		w.show_tooltip = false
 		w.setup(c, "big")
 		w.flip_on_hover = true   # a modal: hovering turns the card to its rules
 		w.mouse_default_cursor_shape = Control.CURSOR_ARROW
@@ -189,19 +155,13 @@ func set_cards(cards: Array) -> void:
 		w.hover_sound = true
 		CardShadow.attach(w, 22.0, 10.0, Color(0, 0, 0, 0.7))
 		_grid.add_child(w)
-	_empty.visible = cards.is_empty()
+	_empty.visible = pile_cards.is_empty()
 	_update_title()
 	_update_legend()
 	_relayout()
 	_scroll.set_deferred("scroll_vertical", keep)
 	if was_dealing:
 		deal_in(Vector2.INF, false)
-
-
-## Updates the pile name shown in the title.
-func set_title(t: String) -> void:
-	_title = t
-	_update_title()
 
 
 ## The listed card views.
@@ -239,7 +199,6 @@ func close() -> void:
 
 func _update_title() -> void:
 	_title_label.text = _title if not _piles.is_empty() else "%s (%d)" % [_title, _cards.size()]
-	_title_label.tooltip_text = _hint
 
 
 func _update_tabs() -> void:
@@ -273,13 +232,12 @@ func _update_legend() -> void:
 	_place_legend()
 
 
-## Batch 4 (owner, 9 Dec 2026, polish): a pile of six or seven kinds made the tabs and the legend wider than the
-## panel, which then grew past its design width off-centre. The legend keeps its place right of the tabs when it
+## A pile of six or seven kinds needs more width for the tabs and the legend than the panel has. The legend keeps its place right of the tabs when it
 ## fits and drops to its own line under them (right-aligned) when it does not; the panel keeps its width.
 func _place_legend() -> void:
 	if _legend == null or _bar == null:
 		return
-	var s := size if size.x > 100.0 else Vector2(1600, 1000)
+	var s := size if size.x > 100.0 else StageLayout.STAGE
 	var inner := minf(PANEL.x, s.x - 48.0) - 2.0 * PAD.x
 	var need := _tabs.get_combined_minimum_size().x + 8.0 + _legend.get_combined_minimum_size().x
 	var below := need > inner + 0.5
@@ -304,11 +262,7 @@ func _appear() -> void:
 	if UIStyle.reduce_motion or not is_inside_tree():
 		return
 	Sfx.play("panel_open")
-	modulate.a = 0.0
-	_panel.scale = Vector2(0.97, 0.97)
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(self, "modulate:a", 1.0, UIStyle.dur(0.16))
-	tw.tween_property(_panel, "scale", Vector2.ONE, UIStyle.dur(0.2)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	GiltModal.play_open(self, _panel)
 
 
 func _build() -> void:
@@ -342,11 +296,7 @@ func _build() -> void:
 	_eyebrow = Gilt.eyebrow("YOUR PILES" if not _piles.is_empty() else "YOUR CARDS", 13, Gilt.GOLD, 4.0)
 	titles.add_child(_eyebrow)
 	_title_label = Gilt.heading("", 30, Gilt.IVORY, 3.0)
-	_title_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	titles.add_child(_title_label)
-	_hint_label = Gilt.body("", 15, Gilt.MUTED)
-	_hint_label.visible = false   # owner rule: no explanation caption
-	titles.add_child(_hint_label)
 	var x := GiltChips.round_button("x")
 	x.name = "Close"
 	x.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -414,7 +364,7 @@ func _build() -> void:
 func _relayout() -> void:
 	if _panel == null:
 		return
-	var s := size if size.x > 100.0 else Vector2(1600, 1000)
+	var s := size if size.x > 100.0 else StageLayout.STAGE
 	var psz := Vector2(minf(PANEL.x, s.x - 48.0), minf(PANEL.y, s.y - 40.0))
 	_place_legend()
 	_panel.size = psz
@@ -430,7 +380,7 @@ func _relayout() -> void:
 		GameUi.resize_card(ch as CardWidget, Vector2(w, roundf(w / GiltCardFace.ASPECT)))
 
 
-## Owner G8 (7 Dec 2026): the pile grid for `n` cards in `width` px: as many columns as fit cards at least
+## The pile grid for `n` cards in `width` px: as many columns as fit cards at least
 ## `wmin` wide (`gap` apart; never more columns than cards, at least one), the cards as wide as the columns
 ## allow up to `wmax`. The rows then scroll: cards never shrink under `wmin` to fit a big pile.
 ## Returns {"cols", "w"}.

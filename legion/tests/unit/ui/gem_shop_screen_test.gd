@@ -60,7 +60,7 @@ func test_the_shop_shows_the_packs_under_the_games_top_bar() -> void:
 	# The featured pack is the taller one, centred in the row
 	assert_float(s.cards[1].size.y).is_greater(s.cards[0].size.y)
 	var mid := s.cards[1].position.x + s.cards[1].size.x / 2.0
-	assert_float(mid).is_equal_approx(GemShopScreen.STAGE.x / 2.0, 0.5)
+	assert_float(mid).is_equal_approx(StageLayout.STAGE.x / 2.0, 0.5)
 	assert_str(s.cards[1].amount.text).is_equal("5,000")
 
 
@@ -187,7 +187,7 @@ func test_versus_bot_warns_that_choosing_the_bots_deck_earns_no_gems() -> void:
 	var opts := SessionOptions.new()
 	opts.set_choose_bot_deck(false)
 	var mm: MainMenu = auto_free(MainMenu.new(opts))
-	var p: Control = auto_free(mm._leaf_panel("bot"))
+	var p: Control = auto_free(UiProbe.leaf_panel(mm, "bot"))
 	(p.find_child("DeckMode", true, false) as DeckModePicker).buttons[0].pressed.emit()
 	var warn := p.find_child("NoGemsWarning", true, false) as Control
 	var check := p.find_child("ChooseBotDeck", true, false) as GiltCheck

@@ -151,7 +151,7 @@ func open(parent: Node) -> GiltModal:
 ## One icon of the picker: the round portrait (or the user icon while Steam is still loading the avatar);
 ## hovered, focused or chosen it wears a pale-gold ring outside its own (chosen: solid and a soft glow).
 class IconChoice:
-	extends BaseButton
+	extends GiltPress
 
 	var icon_id := ""
 	var avatar: GiltAvatar
@@ -159,24 +159,19 @@ class IconChoice:
 		set(v):
 			chosen = v
 			queue_redraw()
-	var _hot := false
 
 	func _init(id: String, px: float) -> void:
+		super()
+		focus_lights = true
 		icon_id = id
 		name = "Icon_" + id.replace(":", "_")
 		custom_minimum_size = Vector2(px, px)
 		focus_mode = Control.FOCUS_ALL
-		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		tooltip_text = ""
 		avatar = GiltAvatar.new(PlayerProfile.icon_texture(id), px - 8.0)
 		avatar.position = Vector2(4, 4)
 		avatar.visible = avatar.texture != null
 		add_child(avatar)
 		set_meta(Sfx.FAMILY_META, "primary")
-		mouse_entered.connect(func(): _hot = true; queue_redraw())
-		mouse_exited.connect(func(): _hot = has_focus(); queue_redraw())
-		focus_entered.connect(func(): _hot = true; queue_redraw())
-		focus_exited.connect(func(): _hot = is_hovered(); queue_redraw())
 
 	func _draw() -> void:
 		var c := size / 2.0
@@ -191,5 +186,5 @@ class IconChoice:
 				draw_texture_rect(ic, Rect2(c - Vector2(11, 11), Vector2(22, 22)), false, Gilt.GOLD)
 		if chosen:
 			draw_arc(c, r - 1.25, 0.0, TAU, 64, Gilt.GOLD_HI, 2.5, true)
-		elif _hot:
+		elif is_lit():
 			draw_arc(c, r - 1.0, 0.0, TAU, 64, Color(Gilt.GOLD_HI, 0.5), 1.0, true)

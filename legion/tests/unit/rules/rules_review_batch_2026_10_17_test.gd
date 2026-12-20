@@ -3,81 +3,24 @@ extends GdUnitTestSuite
 ## mixed custom decks (every card category, Extra Deck methods included), Arcane / Spirit
 ## cancel paths (F07), and hidden information from the opponent's seat.
 
-
-## Deterministic mixed deck: `n_main` Main Deck cards and `n_extra` Extra Deck cards drawn from
-## the whole database with a seeded generator.
-func _mixed_deck(seed_value: int, n_main: int, n_extra: int) -> Array:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	var main := []
-	var extra := []
-	for df in CardDB.all():
-		var id: int = int(df["id"])
-		if CardDB.is_extra_category(df["category"]):
-			extra.append(id)
-		else:
-			main.append(id)
-	var out := []
-	for i in n_main:
-		out.append(main[rng.randi_range(0, main.size() - 1)])
-	for i in n_extra:
-		out.append(extra[rng.randi_range(0, extra.size() - 1)])
-	return out
+const BotBudget := preload("res://tests/helpers/bot_budget.gd")
+const BotSeriesProbe := preload("res://tests/helpers/bot_series_probe.gd")
 
 
-## Plays a whole series between two bots. Returns {refused, steps, stage}.
-func _bot_series(seed_value: int, best_of: int) -> Dictionary:
-	var s := Series.new()
-	s.setup({"seed": seed_value, "best_of": best_of, "deck_mode": "starter"})
-	var bots := [BotBrain.new(0, seed_value * 3 + 1), BotBrain.new(1, seed_value * 3 + 2)]
-	var refused := []
-	for p in 2:
-		var e := s.submit(p, {"t": "custom_deck", "name": "probe", "cards": _mixed_deck(seed_value * 10 + p, 36, 12)})
-		if e != "":
-			refused.append("deck: " + e)
-	var steps := 0
-	var specials := {}
-	var turns := []
-	var last_game: MatchEngine = null
-	while s.stage != Series.STAGE_OVER and steps < 6000:
-		steps += 1
-		if s.game != null and s.game != last_game:
-			if last_game != null:
-				turns.append(last_game.turn)
-			last_game = s.game
-		var acted := false
-		for p in 2:
-			var cmd: Dictionary = bots[p].series_command(s) if s.stage != Series.STAGE_GAME else bots[p].decide(s.game)
-			if cmd.is_empty():
-				continue
-			if s.stage == Series.STAGE_GAME and String(cmd.get("t", "")) in ["arcane", "spirit", "ability", "cast", "activate_set"]:
-				specials[cmd["t"]] = int(specials.get(cmd["t"], 0)) + 1
-			var err := s.submit(p, cmd)
-			if err != "":
-				refused.append("seed %d %s -> %s" % [seed_value, cmd, err])
-				s.submit(p, {"t": "next_phase"} if s.stage == Series.STAGE_GAME and s.game.pending.is_empty() else {"t": "concede"})
-			acted = true
-			break
-		if not acted:
-			refused.append("seed %d stalled at stage %s pending %s" % [seed_value, s.stage, s.game.pending if s.game != null else {}])
-			break
-	if last_game != null:
-		turns.append(last_game.turn)
-	print("probe seed %d: steps %d turns %s commands %s" % [seed_value, steps, turns, specials])
-	return {"refused": refused, "steps": steps, "stage": s.stage}
+func after_test() -> void:
+	BotBudget.restore()
 
 
-## Five bot-vs-bot series of mixed custom decks finish with every bot command legal. The first uses the bots' deep
-## planning (as players meet them); the other four the one-move search (9 Dec 2026: all five deep took 6.5 minutes,
-## over half the suite, and legality is what this checks), which plays far more varied games per second.
+## Bot-vs-bot series of mixed custom decks finish with every bot command legal. Seed 3 uses the deep planner (with
+## BotBudget.small), seed 17 the one-move search; rules_bot_series_legal_test.gd plays three more seeds (a second file,
+## so the parallel runner can play them at the same time).
 func test_review_bots_finish_mixed_custom_deck_series_legally() -> void:
-	var was_deep := BotBrain.DEEP
-	for seed_value in [3, 17, 29, 41, 53]:
-		BotBrain.DEEP = seed_value == 3
-		var r := _bot_series(seed_value, 3)
+	BotBudget.small()
+	for seed_value in [3, 17]:
+		BotWeights.tune({"DEEP": seed_value == 3})
+		var r := BotSeriesProbe.bot_series(seed_value, 3)
 		assert_array(r["refused"]).override_failure_message(str(r["refused"])).is_empty()
 		assert_str(r["stage"]).override_failure_message("seed %d steps %d" % [seed_value, r["steps"]]).is_equal(Series.STAGE_OVER)
-	BotBrain.DEEP = was_deep
 
 
 func _answer(m: MatchEngine, v: int) -> String:

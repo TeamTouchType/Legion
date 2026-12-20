@@ -22,12 +22,11 @@ signal menu_pressed
 ## The modal's round close button was pressed (the series result; owner, 11 Dec 2026, group M).
 signal close_pressed
 
-const DESIGN := Vector2(1600, 1000)
+const DESIGN := StageLayout.STAGE
 const TOP_H := 72.0
 ## The settings cog's icon size (the main menu's cog).
 const COG_PX := 20.0
-## The menu button's icon (owner, 10 Dec 2026, batch b #38: a burger in place of the settings cog; it opens the
-## in-game menu) and its tooltip (batch b #17).
+## The menu button's icon (a burger; the campaign map's too) and its tooltip.
 const MENU_ICON := "menu"
 const MENU_TIP := "Menu"
 ## The gap between the top bar's icons (owner, 10 Dec 2026: the map, deck, appendix and cog evenly spaced; the
@@ -164,20 +163,20 @@ func clear() -> void:
 
 ## Fades the page in (opening a stage); instant under reduce motion.
 func appear() -> void:
-	if _tw != null and _tw.is_valid():
-		_tw.kill()
 	if UIStyle.reduce_motion or not is_inside_tree():
+		if _tw != null:
+			_tw.kill()
 		modulate.a = 1.0
 		return
 	modulate.a = 0.0
-	_tw = create_tween()
+	_tw = UIStyle.retween(self, _tw)
 	_tw.tween_property(self, "modulate:a", 1.0, UIStyle.dur(0.22)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 func _fit() -> void:
 	if size.x <= 0.0 or size.y <= 0.0:
 		return
-	var k := minf(1.0, minf(size.x / DESIGN.x, size.y / DESIGN.y))
+	var k := minf(1.0, StageLayout.fit(size))
 	frame.scale = Vector2(k, k)
 	frame.position = Vector2.ZERO
 	frame.size = (size / k).floor()

@@ -11,7 +11,7 @@ extends GdUnitTestSuite
 
 func before_test() -> void:
 	assert_str(DeckStore.PATH).is_equal(DeckStore.TEST_PATH)   # never the player's decks
-	assert_str(DeckStore.PREFS_PATH).is_equal(SessionOptions.TEST_PREFS_PATH)   # never the player's settings
+	assert_str(DeckStore.PREFS_PATH).is_equal(UserSettings.TEST_PATH)   # never the player's settings
 	var f := FileAccess.open(DeckStore.PATH, FileAccess.WRITE)
 	f.store_string("[]")
 	f = null
@@ -173,7 +173,7 @@ func test_b5_cost_chart_has_only_the_costs_the_deck_has() -> void:
 	ch.set_cards([one, one, three])
 	assert_array(ch.entries("cost")).is_equal([["1", 2], ["3", 1]])
 	assert_array(ch.bar_names()["costs"]).is_equal(["1", "3"])
-	assert_array(DeckFacts.cost_counts([three, one, one])).is_equal([[1, 2], [3, 1]])
+	assert_array(DeckFacts.composition([three, one, one])["cost"]).is_equal([[1, 2], [3, 1]])
 
 
 func test_b5_cost_chart_leaves_out_cards_without_an_ap_cost() -> void:
@@ -287,10 +287,10 @@ func test_b6_read_only_text_does_not_open_and_hover_lights_the_pencil() -> void:
 	assert_int(title.label.mouse_default_cursor_shape).is_equal(Control.CURSOR_POINTING_HAND)
 	title.label.mouse_entered.emit()
 	assert_float(title.text_hover()).is_equal(1.0)
-	assert_bool(title.edit_button()._hover).is_true()
+	assert_bool(title.edit_button().is_lit()).is_true()
 	title.label.mouse_exited.emit()
 	assert_float(title.text_hover()).is_equal(0.0)
-	assert_bool(title.edit_button()._hover).is_false()
+	assert_bool(title.edit_button().is_lit()).is_false()
 	UIStyle.reduce_motion = was
 
 
@@ -324,15 +324,15 @@ func test_b8_recently_created_puts_the_newest_first_and_edits_do_not_move_a_deck
 func test_b8_created_times_are_kept_and_never_repeat() -> void:
 	DeckStore.save_deck("A", [1])
 	DeckStore.save_deck("B", [1])
-	var a := DeckStore.created_of("A")
-	var b := DeckStore.created_of("B")
+	var a := _created_of("A")
+	var b := _created_of("B")
 	assert_int(a).is_greater(0)
 	assert_int(b).is_greater(a)
 	DeckStore.set_description("A", "x")
 	DeckStore.save_deck("A", [1, 2])
-	assert_int(DeckStore.created_of("A")).is_equal(a)
+	assert_int(_created_of("A")).is_equal(a)
 	assert_bool(DeckStore.rename_deck("A", "Z")).is_true()
-	assert_int(DeckStore.created_of("Z")).is_equal(a)
+	assert_int(_created_of("Z")).is_equal(a)
 	assert_bool(DeckStore.rename_deck("Z", "B")).is_false()   # taken
 	assert_bool(DeckStore.rename_deck("Nope", "Q")).is_false()
 
@@ -400,3 +400,7 @@ func test_b8_last_played_puts_played_decks_first_then_the_newest() -> void:
 	var stats := {"Played": {"last": 500}}
 	var out := DeckListScreen.sort_decks(decks, DeckStore.SORT_PLAYED, stats)
 	assert_array(out.map(func(d): return d["name"])).is_equal(["Played", "Newest", "Old"])
+
+
+func _created_of(deck_name: String) -> int:
+	return int(DeckStore.list().filter(func(d): return d["name"] == deck_name)[0]["created"])

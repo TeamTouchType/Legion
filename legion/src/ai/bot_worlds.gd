@@ -1,7 +1,6 @@
 class_name BotWorlds
 extends RefCounted
-## Possible worlds for the bot's look-ahead (owner, 8 Dec 2026: "it should only know the cards of your
-## opponent's it's already seen, and should be aware of ... what their traps could be").
+## Possible worlds for the bot's look-ahead, made only from the opponent's cards it has seen.
 ##
 ## BotBrain.belief() gives a copy of the match with every card the bot may not see marked `hidden`
 ## (an effectless stand-in). A world fills those stand-ins with plausible cards, the way a player
@@ -13,41 +12,23 @@ extends RefCounted
 ##   * then any other card of the pool, rarely.
 ## A face-down set card becomes a Spell or Trap (the Traps it has seen first), so the opponent's
 ## Traps fire in the look-ahead; Hand and Draw cards become main-deck cards; unseen Extra Deck cards
-## stay stand-ins unless the bot knows an Extra Deck card the opponent has not used yet. The bot's own
-## Draw is reshuffled in every world (it knows its contents, never their order).
+## stay stand-ins unless the bot knows an Extra Deck card the opponent has not used yet. Both Draws are
+## reshuffled in every world (it knows its own Draw's contents, never their order), but not for the Expert bot.
 ##
 ## Fair by construction: a world is built from the belief copy only, never from the real match, so a
-## hidden card's real identity cannot leak into it.
-
-## Chance a face-down card is one of the known Spells / Traps the opponent has not shown again.
-const KNOWN_SET_SHARE := 0.75
-## Share of each category in a Main Deck (owner's Structure decks, 8 Dec 2026: about 12 cards, three copies
-## of one basic unit, 4-5 Units, 1-2 each of Spells, Traps and Powers; a draft has the same shape). The
-## opponent's unknown cards are filled to make their deck look like this, after the cards it knows of.
-const DECK_SHARE := {"basic_unit": 0.25, "unit": 0.38, "spell": 0.12, "trap": 0.13, "power": 0.12}
-## Floor of a category's weight once its expected count is used up (decks vary).
-const SHARE_FLOOR := 0.15
-## Background weights: a card id the opponent has used (decks hold copies), a card sharing a Race or
-## Type with its seen cards, any other card, and its seen basic unit (decks hold several).
-const W_SEEN_ID := 6.0
-const W_SHARED_TRAIT := 1.5
-const W_OTHER := 0.25
-const W_BASIC_SEEN := 12.0
-## A Trap the opponent has shown, as a guess for a face-down card (Traps are what it must fear).
-const W_TRAP_SEEN := 10.0
-## Any other Trap / Spell for a face-down card.
-const W_TRAP := 1.0
-const W_SPELL := 0.6
-
+## hidden card's real identity cannot leak into it. Weights: BotWeights.
 
 ## A world from belief copy `b` (see the class notes) for seat `me`. `known`: the opponent's cards the
 ## bot knows of (card id -> copies). `rng` picks the guesses. `pools`: background(known), when the
-## caller already has it (it is the same for every world of a decision). `b` is not changed.
-static func sample(b: MatchEngine, me: int, known: Dictionary, rng: RandomNumberGenerator, pools: Dictionary = {}) -> MatchEngine:
+## caller already has it (it is the same for every world of a decision). `doubts`: what the bot has read from a face-down
+## card (BotReads): its uid -> {card id: factor on how likely that card is}. `b` is not changed.
+static func sample(b: MatchEngine, me: int, known: Dictionary, rng: RandomNumberGenerator, weights: BotWeights, pools: Dictionary = {}, doubts: Dictionary = {}) -> MatchEngine:
 	var w := b.clone_for_sim()
 	var q := 1 - me
 	w.rng.seed = rng.randi()
-	w.shuffle_array(w.players[me]["draw"])
+	if not weights.sees_all:
+		w.shuffle_array(w.players[me]["draw"])
+		w.shuffle_array(w.players[q]["draw"])
 	w.players[q]["trap_prompts"] = EffectEngine.TRAP_PROMPT_ELIGIBLE
 	var unknown_main := []
 	var unknown_set := []
@@ -78,17 +59,18 @@ static func sample(b: MatchEngine, me: int, known: Dictionary, rng: RandomNumber
 	_shuffle(k_main, rng)
 	_shuffle(k_extra, rng)
 	if pools.is_empty():
-		pools = background(known)
+		pools = background(known, weights)
 	# Face-down cards first (only Spells and Traps can be set).
 	for uid in unknown_set:
 		var pick := -1
-		if rng.randf() < KNOWN_SET_SHARE:
+		var doubt: Dictionary = doubts.get(uid, {})
+		if rng.randf() < weights.known_set_share:
 			for i in k_main.size():
-				if String(CardDB.get_def(k_main[i])["category"]) in ["spell", "trap"]:
+				if String(CardDB.get_def(k_main[i])["category"]) in ["spell", "trap"] and rng.randf() < float(doubt.get(k_main[i], 1.0)):
 					pick = k_main.pop_at(i)
 					break
 		if pick == -1:
-			pick = _weighted(pools["set"], rng)
+			pick = _weighted(pools["set"] if doubt.is_empty() else _doubted(pools["set"], doubt), rng)
 		_become(w, uid, pick)
 	# How many cards of each category the rest of their deck should still hold.
 	var total_main := 0
@@ -105,8 +87,8 @@ static func sample(b: MatchEngine, me: int, known: Dictionary, rng: RandomNumber
 		var c3 := String(CardDB.get_def(id)["category"])
 		have[c3] = int(have.get(c3, 0)) + 1
 	var need := {}
-	for cat in DECK_SHARE:
-		need[cat] = maxf(SHARE_FLOOR, float(DECK_SHARE[cat]) * float(total_main) - float(have.get(cat, 0)))
+	for cat in weights.deck_share:
+		need[cat] = maxf(weights.share_floor, float(weights.deck_share[cat]) * float(total_main) - float(have.get(cat, 0)))
 	var basic := _their_basic(w, q, known, pools, rng)
 	# A card it knows they own but cannot place is equally likely to be any of their unknown cards
 	# (Hand or Draw): the known copies go to random unknown places, the rest follow the deck shape.
@@ -117,7 +99,7 @@ static func sample(b: MatchEngine, me: int, known: Dictionary, rng: RandomNumber
 			pick2 = k_main.pop_back()
 		else:
 			var cat := _weighted_key(need, rng)
-			need[cat] = maxf(SHARE_FLOOR, float(need[cat]) - 1.0)
+			need[cat] = maxf(weights.share_floor, float(need[cat]) - 1.0)
 			pick2 = basic if cat == "basic_unit" else _weighted(pools.get(cat, []), rng)
 			if pick2 == -1:
 				pick2 = _weighted(pools["main"], rng)
@@ -130,7 +112,7 @@ static func sample(b: MatchEngine, me: int, known: Dictionary, rng: RandomNumber
 
 
 ## Background guesses for `known` (see the class notes): {"main": [[id, weight], ...], "set": [...]}.
-static func background(known: Dictionary) -> Dictionary:
+static func background(known: Dictionary, weights: BotWeights) -> Dictionary:
 	var races := {}
 	var types := {}
 	for id in known:
@@ -151,23 +133,23 @@ static func background(known: Dictionary) -> Dictionary:
 			continue
 		var seen := known.has(id)
 		var shared: bool = races.has(String(d.get("race", ""))) or types.has(String(d.get("type", "")))
-		var wv := W_OTHER
+		var wv := weights.guess_other
 		if cat == "basic_unit":
-			wv = W_BASIC_SEEN if seen else (W_SHARED_TRAIT if shared else W_OTHER)
+			wv = weights.guess_basic_seen if seen else (weights.guess_shared if shared else weights.guess_other)
 		elif seen:
-			wv = W_SEEN_ID
+			wv = weights.guess_seen
 		elif shared and cat == "unit":
-			wv = W_SHARED_TRAIT
-		elif not Series.is_offerable(id):
+			wv = weights.guess_shared
+		elif not CardOffers.is_offerable(id):
 			continue
 		main.append([id, wv])
 		if not by_cat.has(cat):
 			by_cat[cat] = []
 		by_cat[cat].append([id, wv])
 		if cat == "trap":
-			set.append([id, W_TRAP_SEEN if seen else W_TRAP])
+			set.append([id, weights.guess_trap_seen if seen else weights.guess_trap])
 		elif cat == "spell":
-			set.append([id, W_SEEN_ID if seen else W_SPELL])
+			set.append([id, weights.guess_seen if seen else weights.guess_spell])
 	var out := {"main": main, "set": set}
 	for cat in by_cat:
 		out[cat] = by_cat[cat]
@@ -204,8 +186,14 @@ static func _become(w: MatchEngine, uid: int, id: int) -> void:
 	if id <= 0:
 		return
 	var inst: Dictionary = w.cards[uid]
-	inst["id"] = id
 	inst.erase("hidden")
+	make_fresh(inst, id)
+
+
+## Makes card instance `inst` a fresh copy of card `id` where it lies: nothing of what it was is left (statuses,
+## changes, costs, upgrades), only its place. The one definition of what a stand-in must not give away.
+static func make_fresh(inst: Dictionary, id: int) -> void:
+	inst["id"] = id
 	inst["st"] = {}
 	inst["mods"] = []
 	inst["runes"] = 0
@@ -218,6 +206,10 @@ static func _become(w: MatchEngine, uid: int, id: int) -> void:
 	inst["upgrades"] = []
 	inst["upgrades_used"] = []
 	inst["art_o"] = null
+
+
+static func _doubted(pool: Array, doubt: Dictionary) -> Array:
+	return pool.map(func(e): return [e[0], float(e[1]) * float(doubt.get(int(e[0]), 1.0))])
 
 
 static func _weighted(pool: Array, rng: RandomNumberGenerator) -> int:

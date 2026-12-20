@@ -1,5 +1,5 @@
 class_name KeyCap
-extends BaseButton
+extends GiltPress
 ## One key slot of the settings' Cancel and Accept rows (owner, 18 Dec 2026, #9), drawn as a Gilt key cap: the key's name
 ## on a raised cap, or a plus on a flat outline while the slot is empty. Says everything without words:
 ##
@@ -32,7 +32,6 @@ static var listening: KeyCap = null
 
 var action: StringName
 var slot := 0
-var _hover := false
 var _flash := 0.0
 var _t := 0.0
 ## The pointer's last place over the cap (from its own events, so a click on the x is the click's place).
@@ -40,15 +39,12 @@ var _at := Vector2(-1, -1)
 
 
 func _init(p_action: StringName = KeyBinds.ACCEPT, p_slot: int = 0) -> void:
+	super()
 	action = p_action
 	slot = p_slot
 	name = "KeyCap%d" % p_slot
 	custom_minimum_size = CAP
-	focus_mode = Control.FOCUS_NONE
-	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	set_meta(Sfx.BUTTON_META, "none")   # listen, bind and remove have their own sounds
-	mouse_entered.connect(func(): _hover = true; queue_redraw())
-	mouse_exited.connect(func(): _hover = false; queue_redraw())
 	pressed.connect(_on_pressed)
 
 
@@ -95,7 +91,7 @@ func flash() -> void:
 
 ## True while the x badge shows.
 func removable() -> bool:
-	return _hover and not is_listening() and key() != KEY_NONE and KeyBinds.keys(action).size() > 1
+	return is_lit() and not is_listening() and key() != KEY_NONE and KeyBinds.keys(action).size() > 1
 
 
 ## The x badge's circle, at the cap's top right corner.
@@ -184,7 +180,7 @@ func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var k := key()
 	var on := is_listening()
-	var hot := on or _hover
+	var hot := on or is_lit()
 	var edge := Gilt.LINE.lerp(Color(Gilt.GOLD_HI, 0.9), 1.0 if hot else 0.0).lerp(Gilt.BAD, _flash)
 	if on:
 		GiltDraw.shadow(self, r, Color(Gilt.GOLD, 0.35).lerp(Color(Gilt.BAD, 0.45), _flash), 12.0)
@@ -212,7 +208,7 @@ func _draw() -> void:
 	if removable():
 		var b := badge_rect()
 		var lit := b.grow(2.0).has_point(_at)
-		GiltDraw.box(self, b, Color("0d0b0a"), Color(Gilt.GOLD_HI, 0.9) if lit else Gilt.LINE, BADGE / 2.0)
+		GiltDraw.box(self, b, Gilt.BG, Color(Gilt.GOLD_HI, 0.9) if lit else Gilt.LINE, BADGE / 2.0)
 		_icon("x", b.get_center(), Gilt.GOLD_L if lit else Gilt.PARCH, 10.0)
 
 

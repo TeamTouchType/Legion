@@ -66,7 +66,7 @@ static func parse(text: String) -> Array:
 	return out
 
 
-static func _ids(a) -> Array:
+static func _ids(a: Variant) -> Array:
 	if not (a is Array):
 		return []
 	var out := []
@@ -124,14 +124,3 @@ static func candidates(decks: Array, tier: int, kind: String) -> Array:
 						best = int(t)
 		return of_kind.filter(func(dk): return int(dk["tier"]) == best)
 	return []
-
-
-## Why deck `dk` cannot be played ("" when it can): every card must be in the card database.
-static func problem(dk: Dictionary) -> String:
-	CardDB.ensure_loaded()
-	for id in dk["main"] + dk["extra"]:
-		if CardDB.get_def(int(id)).is_empty():
-			return "%s: unknown card %d" % [dk["id"], int(id)]
-	if int(dk["main_card"]) > 0 and CardDB.get_def(int(dk["main_card"])).is_empty():
-		return "%s: unknown main card %d" % [dk["id"], int(dk["main_card"])]
-	return ""

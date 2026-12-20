@@ -7,18 +7,23 @@ extends GdUnitTestSuite
 ## Close; each round close button closes its plate, and a click off the plate and Esc still do. Design review round 2:
 ## no kicker on either head (N1), and Settings has the main menu's centred Defaults footer and form width (m10).
 
+## The waits of these flows (fades, presentations, timers) run this many times faster than in play; they all still run.
+const SPEED := 4.0
+
 const DIR := "user://test_saves_ingame_modals"
 ## Screen sizes the 1600 x 1000 design stretches to ("expand"): design, 16:9, 21:9, 32:9-ish ultrawide, 4:3.
 const SIZES := [Vector2(1600, 1000), Vector2(1777, 1000), Vector2(2370, 1000), Vector2(2388, 1000), Vector2(1600, 1200)]
 
 
 func before_test() -> void:
+	Engine.time_scale = SPEED
 	SeriesStore.DIR = DIR
 	DirAccess.make_dir_recursive_absolute(DIR)
 	UIStyle.reduce_motion = false
 
 
 func after_test() -> void:
+	Engine.time_scale = 1.0
 	UIStyle.reduce_motion = false
 	for fn in DirAccess.get_files_at(DIR):
 		DirAccess.remove_absolute("%s/%s" % [DIR, fn])

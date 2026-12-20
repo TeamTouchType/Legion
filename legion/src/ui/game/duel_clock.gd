@@ -50,6 +50,14 @@ static func for_view(view: Dictionary, now: Callable = Callable()) -> DuelClock:
 	return clocks[k]
 
 
+## Forgets the clocks of series `save_id`: its next game starts at zero although it has the key of an earlier one (a
+## tutorial lesson started again, or the next one).
+static func forget(save_id: String) -> void:
+	for k in clocks.keys():
+		if String(k).begins_with(save_id + "#"):
+			clocks.erase(k)
+
+
 ## Follows a new view of this game: a new turn number restarts the turn clock; a disconnect
 ## pause stops both; the winner freezes them.
 func observe(view: Dictionary) -> void:

@@ -192,15 +192,6 @@ func test_apply_reserves_room_for_the_underline() -> void:
 	assert_float(t.underline_room()).is_equal(0.0)
 
 
-func test_style_label_fallback_sets_outline_and_shadow() -> void:
-	var l: Label = auto_free(Label.new())
-	TitleText.style_label(l, T.SCREEN)
-	assert_int(l.get_theme_font_size("font_size")).is_equal(36)
-	assert_that(l.get_theme_color("font_shadow_color")).is_equal(Color(0, 0, 0, 0.8))
-	assert_int(l.get_theme_constant("shadow_offset_y")).is_equal(2)
-	assert_int(l.get_theme_constant("outline_size")).is_greater(0)
-
-
 func test_cap_height_is_measured_from_the_font() -> void:
 	var h := TitleText.cap_height(TitleText.tier_font(T.HERO), 100)
 	assert_float(h).is_between(60.0, 80.0)

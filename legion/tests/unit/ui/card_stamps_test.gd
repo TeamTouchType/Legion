@@ -1,7 +1,6 @@
 extends GdUnitTestSuite
-## Card upgrade stamps (owner, 24 Nov 2026; design/quick-specs/rewards-v2-upgrades.md): wax seals along
-## the left edge of the card art under the cost gem (owner, 24 Nov: to the side, smaller); each
-## names its upgrade and effect on hover; a used one is greyed; Innate is never offered to an Extra Deck
+## Card upgrade stamps (owner, 24 Nov 2026; design/quick-specs/rewards-v2-upgrades.md): wax seals down the
+## right edge of the card under its type ring; each names its upgrade and effect on hover; a used one is greyed; Innate is never offered to an Extra Deck
 ## card. The PNG art is used when present: round wax seals, no ribbons (owner, 11 Dec 2026).
 
 
@@ -11,7 +10,7 @@ func before_test() -> void:
 
 func _unit_id() -> int:
 	for d in CardDB.all():
-		if String(d["category"]) == "unit" and Series.is_offerable(int(d["id"])):
+		if String(d["category"]) == "unit" and CardOffers.is_offerable(int(d["id"])):
 			return int(d["id"])
 	return -1
 
@@ -46,32 +45,23 @@ func test_innate_is_never_for_an_extra_deck_card() -> void:
 	assert_bool(CardStamps.can_upgrade("unit", others)).is_true()
 
 
-func test_column_sits_on_the_left_edge_under_the_gem_clear_of_the_atk_badge() -> void:
-	# Owner (24 Nov): to the side, not over the middle of the art.
-	for g in [CardLayouts.TALL, CardLayouts.FIELD]:
-		for kind in ["ap", "arcane", "spirit"]:
-			for n in [1, 2, 3, 4]:
-				var r := CardStamps.R_TALL if float(g["w"]) > 100.0 else CardStamps.R_FIELD
-				var lay := CardStamps.column_layout(g, kind, n, r)
-				var rr: float = lay["r"]
-				var cs: Array = lay["centres"]
-				var gem_bottom := CardLayouts.gem_center(g, kind).y + float(g["gem_r"]) * CardFaceParts.gem_reach(kind)
-				assert_float((cs[0] as Vector2).y - rr).is_greater_equal(gem_bottom)
-				assert_float((cs[n - 1] as Vector2).y + rr).is_less_equal(CardStamps.column_bottom(g) + 0.01)
-				for c in cs:
-					assert_float((c as Vector2).x).is_equal_approx(rr + CardStamps.EDGE_IN, 0.001)
-					# Left of the art's centre: the middle of the artwork stays clear.
-					assert_float((c as Vector2).x + rr).is_less(float(g["w"]) * 0.35)
-
-
-func test_a_single_seal_is_about_two_thirds_of_the_first_size() -> void:
-	# Owner (24 Nov, second look): smaller than the first 32 px seal on a hand card.
-	var lay := CardStamps.column_layout(CardLayouts.TALL, "ap", 1, CardStamps.R_TALL)
-	assert_float(float(lay["r"]) * 2.0).is_between(19.0, 23.0)
-	# Several overlap but each still shows most of itself.
-	var four := CardStamps.column_layout(CardLayouts.TALL, "ap", 4, CardStamps.R_TALL)
-	var step: float = (four["centres"][1] as Vector2).y - (four["centres"][0] as Vector2).y
-	assert_float(step).is_greater_equal(float(four["r"]) * CardStamps.MIN_STEP_K - 0.01)
+func test_column_sits_on_the_right_edge_between_the_type_ring_and_the_def_badge() -> void:
+	# To the side, not over the middle of the art, clear of the card's badges however many there are.
+	for kind in ["hand", "board"]:
+		var k := GiltCardFace.COMPACT_K if kind == "board" else 1.0
+		for n in [1, 2, 3, 4, 8]:
+			var cw: CardWidget = auto_free(CardWidget.new().setup(_view(CardStamps.keys().slice(0, n)), kind))
+			add_child(cw)
+			await await_idle_frame()
+			var m := cw.size.x / GiltCardFace.W
+			var hits := cw.status_hits().filter(func(h): return h.has("stamp"))
+			assert_int(hits.size()).is_equal(n)
+			for h in hits:
+				# The hit rect is the seal grown by 5%.
+				var seal: Rect2 = (h["rect"] as Rect2).grow(-(h["rect"] as Rect2).size.x * 0.05 / 2.1)
+				assert_float(seal.position.y).is_greater_equal(GiltCardFace.ring_rect_m(k).end.y * m - 0.1)
+				assert_float(seal.end.y).is_less_equal(GiltCardFace.def_rect_m(k).position.y * m + 0.1)
+				assert_float(seal.position.x).is_greater(cw.size.x * 0.6)
 
 
 func test_each_stamp_on_a_card_names_its_upgrade_and_effect() -> void:

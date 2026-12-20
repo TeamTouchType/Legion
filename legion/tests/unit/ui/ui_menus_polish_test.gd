@@ -117,10 +117,9 @@ func test_settings_form_mute_is_a_speaker_toggle() -> void:
 
 # ---------------------------------------------------------------- menu items (main-menu.png)
 
-func test_menu_item_is_a_gilt_nav_item_with_a_data_sub_line() -> void:
+func test_menu_item_has_a_data_sub_line() -> void:
 	var mi: MenuItem = auto_free(MenuItem.new("Play", MainMenu.ITEM_PX, false, "Best of 3  ·  Custom decks"))
 	var bare: MenuItem = auto_free(MenuItem.new("Quit", MainMenu.ITEM_PX))
-	assert_bool(mi is GiltNavItem).is_true()
 	assert_str(mi.title).is_equal("PLAY")
 	assert_str(mi.label_text).is_equal("Play")
 	assert_int(mi.title_px).is_equal(MainMenu.ITEM_PX)   # MM4 (7 Dec 2026): 30 px, was 22
@@ -145,49 +144,30 @@ func test_muted_back_item_keeps_the_back_sound() -> void:
 
 # ---------------------------------------------------------------- main menu panels
 
-func test_leaf_tags_name_section_and_context() -> void:
-	# Batch 4 (owner, 9 Dec 2026, design review m7): one head pattern, the title alone (no kicker).
-	assert_array(MainMenu.leaf_tags("settings")).is_equal(["", ""])
-	assert_array(MainMenu.leaf_tags("credits")).is_equal(["", ""])
-	assert_array(MainMenu.leaf_tags("customisation")).is_equal(["", ""])
-	assert_array(MainMenu.leaf_tags("saves")).is_equal(["", ""])
-	# The page panels have no eyebrow (host-game.png): the page title above says where the player is.
-	assert_array(MainMenu.leaf_tags("host_online")).is_equal(["", ""])
-	assert_array(MainMenu.leaf_tags("bot")).is_equal(["", ""])
-	assert_str(String(MainMenu.leaf_tags("unknown")[0])).is_equal("Main menu")
+func test_no_menu_panel_has_a_kicker_over_its_title() -> void:
+	# One head pattern: the title alone says what the panel is.
+	for target in MenuLeaf.PANELS:
+		var leaf: MenuLeaf = auto_free(MenuLeaf.make(target))
+		assert_bool(leaf.eyebrow_label.visible).override_failure_message(target).is_false()
+		assert_str(leaf.title_label.text).override_failure_message(target).is_not_empty()
 
 
 func test_leaf_is_a_gilt_panel_at_its_design_rect_with_eyebrow_and_title() -> void:
-	var leaf: MenuLeaf = auto_free(MainMenu._leaf("host_online"))
+	var leaf: MenuLeaf = auto_free(MenuLeaf.make("host_online"))
 	assert_bool(leaf.eyebrow_label.visible).is_false()
 	assert_str(leaf.title_label.text).is_equal("Lobby")   # batch 4 (M8): titled by function, not the page
 	assert_vector(leaf.panel_pos).is_equal(Vector2(410, 192))
 	# HG1 (owner, 7 Dec 2026): no rule under the title; the panel is shorter by the rule and its gap.
 	assert_vector(leaf.panel_size).is_equal(Vector2(780, 647))
 	assert_bool(leaf.rule.visible).is_false()
-	var s: MenuLeaf = auto_free(MainMenu._leaf("settings"))
+	var s: MenuLeaf = auto_free(MenuLeaf.make("settings"))
 	assert_bool(s.eyebrow_label.visible).is_false()   # batch 4 (m7): no kicker
 	assert_bool(s.rule.visible).is_true()   # the cog's sections keep their rule
-	var sv: MenuLeaf = auto_free(MainMenu._leaf("saves"))
+	var sv: MenuLeaf = auto_free(MenuLeaf.make("saves"))
 	assert_bool(sv.eyebrow_label.visible).is_false()
 	# No scrim and no hold on the screen: the page chrome (crumb) stays live.
 	assert_bool(leaf.scrim).is_false()
 	assert_int(leaf.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
-
-
-# ---------------------------------------------------------------- page header (#73)
-
-func test_page_header_has_screen_title_and_standard_back() -> void:
-	var h: PageHeader = auto_free(PageHeader.new("Card Catalogue"))
-	assert_str(h.title.text).is_equal("CARD CATALOGUE")
-	assert_int(h.title.tier).is_equal(TitleText.Tier.SCREEN)
-	assert_int(h.title.font_size).is_equal(PageHeader.TITLE_SIZE)
-	assert_float(h.back.custom_minimum_size.y).is_equal(float(UIStyle.BUTTON_H["standard"]))
-	assert_str(Sfx.button_sound(h.back)).is_equal("back")
-	var fired := [false]
-	h.back_pressed.connect(func(): fired[0] = true)
-	h.back.pressed.emit()
-	assert_bool(fired[0]).is_true()
 
 
 # ---------------------------------------------------------------- grid gutters (#74)
@@ -199,94 +179,7 @@ func test_grid_gutters_are_equal_both_ways() -> void:
 	assert_int(2 * CardBrowser.CELL_PAD + CardBrowser.ROW_GAP).is_equal(20)
 
 
-func test_grid_columns_and_centring_inset() -> void:
-	var w := 1000.0
-	var cols := CardBrowser.grid_columns(w)
-	assert_int(cols).is_equal(int(floor(w / CardBrowser.CELL_W)))
-	var inset := CardBrowser.grid_inset(w)
-	assert_float(inset * 2.0 + cols * CardBrowser.CELL_W).is_between(w - 1.0, w)
-	assert_int(CardBrowser.grid_columns(10.0)).is_equal(1)
-
-
-# ---------------------------------------------------------------- preview facts (#77, #80)
-
-func test_usage_text_counts_copies_and_decks() -> void:
-	var decks := [{"name": "A", "cards": [5, 5, 7]}, {"name": "B", "cards": [5]}, {"name": "C", "cards": [9]}]
-	assert_str(PreviewFacts.usage_text(5, decks)).is_equal("×3 across 2 saved decks.")
-	assert_str(PreviewFacts.usage_text(9, decks)).is_equal("×1 across 1 saved deck.")
-	assert_str(PreviewFacts.usage_text(4, decks)).is_equal("Not in any of your saved decks yet.")
-	assert_str(PreviewFacts.usage_text(4, [])).is_equal("You have no saved decks yet.")
-
-
-func test_kind_text_names_category_and_cost() -> void:
-	assert_str(PreviewFacts.kind_text({"category": "basic_unit", "cost_kind": "ap", "cost": 1})).is_equal("Basic Unit  ·  1 AP")
-	assert_str(PreviewFacts.kind_text({"category": "fusion", "cost_kind": "fusion", "cost": null})).is_equal("Fusion Unit  ·  Fusion summon")
-	assert_str(PreviewFacts.kind_text({})).is_equal("")
-
-
-## H27 (21 Oct): one empty socket at 0 copies, then one filled gem per copy and no empty one.
-func test_copy_gems_one_empty_then_one_gem_per_copy() -> void:
-	var g: PreviewFacts.CopyGems = auto_free(PreviewFacts.CopyGems.new())
-	g.set_count(0)
-	assert_int(PreviewFacts.CopyGems.sockets_for(g.count)).is_equal(1)
-	assert_int(PreviewFacts.CopyGems.filled_for_count(g.count)).is_equal(0)
-	for n in [1, 2, 3, 7]:
-		g.set_count(n)
-		assert_int(PreviewFacts.CopyGems.sockets_for(g.count)).is_equal(n)
-		assert_int(PreviewFacts.CopyGems.filled_for_count(g.count)).is_equal(n)
-
-
-## H27: never a "+N" label; up to the deck cap (99 copies) the gems wrap and shrink inside the
-## row's fixed height and width (no overflow, so the details pane never scrolls).
-func test_copy_gems_fit_the_row_up_to_the_deck_cap() -> void:
-	var g: PreviewFacts.CopyGems = auto_free(PreviewFacts.CopyGems.new())
-	g.size = Vector2(240, PreviewFacts.CopyGems.ROW_H)
-	g.set_count(DeckStore.MAX_CARDS)
-	assert_int(g.get_child_count()).is_equal(0)
-	var l := PreviewFacts.CopyGems.layout(DeckStore.MAX_CARDS, 240.0)
-	assert_int(int(l["rows"])).is_less_equal(PreviewFacts.CopyGems.ROWS)
-	assert_float(PreviewFacts.CopyGems.block_h(int(l["rows"]), float(l["k"]))).is_less_equal(PreviewFacts.CopyGems.ROW_H)
-	var last := g.gem_centre(DeckStore.MAX_CARDS - 1, DeckStore.MAX_CARDS)
-	assert_float(last.x).is_less_equal(240.0)
-	assert_float(last.y).is_less_equal(PreviewFacts.CopyGems.ROW_H)
-	# A handful of copies keeps the full AP gem size on one row.
-	var few := PreviewFacts.CopyGems.layout(4, 240.0)
-	assert_float(float(few["k"])).is_equal(1.0)
-	assert_int(int(few["rows"])).is_equal(1)
-
-
-func test_rules_placeholder_only_without_rules() -> void:
-	CardDB.ensure_loaded()
-	var id := int(CardDB.all()[0]["id"])
-	var f: PreviewFacts = auto_free(PreviewFacts.new(true))
-	f.show_card(id, false, 1)
-	assert_bool(f._rules.visible).is_true()
-	assert_int(f.copies_shown()).is_equal(1)
-	f.show_card(id, true, 0)
-	assert_bool(f._rules.visible).is_false()
-
-
 # ---------------------------------------------------------------- empty states (#54, #79, #96)
-
-func test_empty_state_has_icon_title_body_and_action() -> void:
-	var called := [false]
-	var e: VBoxContainer = auto_free(EngravedIcon.empty_state("magnifier", "No cards match", "Try again.", "Clear filters", func(): called[0] = true))
-	assert_int(e.find_children("*", "EngravedIcon", true, false).size()).is_equal(1)
-	assert_str((e.find_child("Title", true, false) as Label).text).is_equal("No cards match")
-	var b: Button = e.find_child("Action", true, false)
-	assert_float(b.custom_minimum_size.y).is_equal(float(UIStyle.BUTTON_H["standard"]))
-	b.pressed.emit()
-	assert_bool(called[0]).is_true()
-	assert_bool((e as Node) is PanelContainer).is_false()   # no box: laid on the surface
-
-
-func test_engraved_icon_breathes_and_rests_under_reduce_motion() -> void:
-	var icon: EngravedIcon = auto_free(EngravedIcon.new("trophy", 64.0))
-	icon.clock = func() -> float: return 0.6   # a quarter of the 2.4 s loop: the peak
-	assert_float(icon.glow_level()).is_greater(1.0)
-	UIStyle.reduce_motion = true
-	assert_float(icon.glow_level()).is_equal(1.0)
-
 
 # ---------------------------------------------------------------- ambient motes (#6)
 

@@ -141,12 +141,12 @@ func set_available(id: String, on: bool) -> void:
 ## Called after the details render: `subject` is what the details show ("" for nothing). A new subject brings
 ## Card details forward (not a hovered card's, D14); a subject gone returns the panel to the chosen tab after
 ## RETURN_GRACE.
-func sync(subject: String) -> void:
-	if subject == _subject:
+func sync(subject_id: String) -> void:
+	if subject_id == _subject:
 		return
-	_subject = subject
+	_subject = subject_id
 	_return_gen += 1
-	if brings_forward(subject):
+	if brings_forward(subject_id):
 		if (tabs[DETAILS] as Control).visible:
 			show_tab(DETAILS)
 		return
@@ -217,9 +217,9 @@ func _can_animate() -> bool:
 
 # ---------------------------------------------------------------- the saved choice
 
-## Where the choice is saved: the UI settings file, or the test file in automated runs (GameLog's).
+## Where the choice is saved.
 static func settings_path() -> String:
-	return GameLog.settings_path()
+	return UserSettings.PATH
 
 
 ## The viewer's saved tab (DEFAULT, Card details, when never chosen).
@@ -227,22 +227,17 @@ static func load_chosen() -> String:
 	if _chosen_cache != "":
 		return _chosen_cache
 	var v: String = DEFAULT
-	var cf := ConfigFile.new()
-	if cf.load(settings_path()) == OK:
-		var s := String(cf.get_value(PREF_SECTION, PREF_KEY, DEFAULT))
-		if s in [LOG, DETAILS]:
-			v = s
+	var s := String(UserSettings.value(PREF_SECTION, PREF_KEY, DEFAULT))
+	if s in [LOG, DETAILS]:
+		v = s
 	_chosen_cache = v
 	return v
 
 
-## Saves the viewer's tab, keeping the file's other sections and keys.
+## Saves the viewer's tab.
 static func store_chosen(id: String) -> void:
 	_chosen_cache = id
-	var cf := ConfigFile.new()
-	cf.load(settings_path())
-	cf.set_value(PREF_SECTION, PREF_KEY, id)
-	cf.save(settings_path())
+	UserSettings.store(PREF_SECTION, {PREF_KEY: id})
 
 
 ## Test hook: forgets the cached choice (the next load rereads the file).
@@ -279,12 +274,12 @@ class TabStrip extends Control:
 	## Moves the diamond under tab `i` (eased, or at once).
 	func slide_to(i: int, animate: bool) -> void:
 		var to := float(i)
-		if _tw != null and _tw.is_valid():
-			_tw.kill()
 		if not animate or not is_inside_tree():
+			if _tw != null and _tw.is_valid():
+				_tw.kill()
 			k = to
 			return
-		_tw = create_tween()
+		_tw = UIStyle.retween(self, _tw)
 		_tw.tween_property(self, "k", to, UIStyle.dur(SLIDE_S)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 	## Centre x (local) under the visible tab number `i` (0 or 1).
@@ -327,7 +322,7 @@ class SideTab extends GiltTab:
 
 	func _draw() -> void:
 		var f := Gilt.heading_font(TRACK)
-		var col := Gilt.GOLD_L if active else Gilt.MUTED.lerp(Gilt.PARCH, 1.0 if _hover else 0.0)
+		var col := Gilt.GOLD_L if active else Gilt.MUTED.lerp(Gilt.PARCH, hover_k)
 		var asc := f.get_ascent(PX)
 		var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, PX).x
 		var x := (size.x - tw) / 2.0 - 4.0

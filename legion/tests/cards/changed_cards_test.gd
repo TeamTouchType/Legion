@@ -164,7 +164,7 @@ func test_c051_rushed_recklessly_gives_column_units_eight_def_this_turn() -> voi
 # ---------------------------------------------------------------- 96 Roma, Exile of The Order
 
 func _roma(m: MatchEngine, runes: int) -> int:
-	var uid := m._create_instance(96, 0)
+	var uid := TB.instance(m, 96, 0)
 	m.cards[uid]["zone"] = "limbo"
 	m.cards[uid]["runes_used"] = runes
 	m.place_unit(uid, 0, 0, "atk")

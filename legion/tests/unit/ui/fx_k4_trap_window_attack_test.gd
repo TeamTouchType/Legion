@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## K4 (owner feedback 2026-10-23): "When a unit declares an attack and is waiting for trap activation, it
 ## shouldn't play the attack animation until the trap has resolved."
 ##
@@ -12,13 +12,6 @@ const MIRROR_FORCE := 46        # Trap: destroys every opposing ATK-stance unit 
 const ATTACKER := 1
 const DEFENDER := 0
 const STRIKES := ["attack", "direct", "lethal"]
-
-
-func _screen() -> GameScreen:
-	var gs: GameScreen = auto_free(GameScreen.new())
-	gs.size = Vector2(1600, 1000)
-	add_child(gs)
-	return gs
 
 
 func _since(m: MatchEngine) -> int:
@@ -77,7 +70,7 @@ func _board(trap: int = DAMAGE_CONVERSION) -> Dictionary:
 
 func test_attack_waiting_on_a_trap_prompt_plays_no_strike_on_either_screen() -> void:
 	# Arrange
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var b := _board()
 	var m: MatchEngine = b["m"]
@@ -96,7 +89,7 @@ func test_attack_waiting_on_a_trap_prompt_plays_no_strike_on_either_screen() -> 
 
 func test_skipped_trap_plays_the_strike_once_after_the_prompt_closes() -> void:
 	# Arrange
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var b := _board()
 	var m: MatchEngine = b["m"]
@@ -115,7 +108,7 @@ func test_skipped_trap_plays_the_strike_once_after_the_prompt_closes() -> void:
 
 func test_trap_that_destroys_the_attacker_cancels_the_strike() -> void:
 	# Arrange: the attacker's side controls four cards, so Mirror Force can respond
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var m := TB.make()
 	TB.p1_battle(m)
@@ -148,7 +141,7 @@ func test_trap_that_destroys_the_attacker_cancels_the_strike() -> void:
 
 func test_skip_for_the_rest_of_the_turn_strikes_the_next_attack_at_once() -> void:
 	# Arrange: the first attack's window is passed for the turn
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var b := _board()
 	var m: MatchEngine = b["m"]
@@ -171,7 +164,7 @@ func test_skip_for_the_rest_of_the_turn_strikes_the_next_attack_at_once() -> voi
 
 func test_bot_defender_answer_plays_the_strike_after_its_choice() -> void:
 	# Arrange: the bot defends
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var b := _board()
 	var m: MatchEngine = b["m"]
@@ -194,7 +187,7 @@ func test_bot_defender_answer_plays_the_strike_after_its_choice() -> void:
 
 func test_direct_attack_waits_for_the_trap_prompt_too() -> void:
 	# Arrange: the defender has no unit and a Trap that answers an attack from its column, a direct one too
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var m := TB.make()
 	TB.p1_battle(m)
@@ -217,7 +210,7 @@ func test_direct_attack_waits_for_the_trap_prompt_too() -> void:
 
 func test_killing_blow_after_a_trap_prompt_plays_once_after_it() -> void:
 	# Arrange: a direct attack for more than the defender's HP, into a Trap window
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var m := TB.make()
 	TB.p1_battle(m)
@@ -246,7 +239,7 @@ func test_killing_blow_after_a_trap_prompt_plays_once_after_it() -> void:
 
 func test_zero_damage_direct_attack_still_strikes_when_it_resolves() -> void:
 	# Arrange: a 0 ATK attacker deals no damage, so the battle writes no log line of its own
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var m := TB.make()
 	TB.p1_battle(m)

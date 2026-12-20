@@ -198,8 +198,8 @@ func test_draft_wait_shows_opponents_drafted_cards_expected_as_gems() -> void:
 
 func test_opponent_draft_pips_without_progress_expected_none() -> void:
 	# Arrange / Act / Assert
-	assert_object(DeckSelectView.opponent_draft_pips({})).is_null()
-	assert_object(DeckSelectView.opponent_draft_pips({"draft": {"opponent": {"step": 0, "total": 0}}})).is_null()
+	assert_object(DraftView.opponent_draft_pips({})).is_null()
+	assert_object(DraftView.opponent_draft_pips({"draft": {"opponent": {"step": 0, "total": 0}}})).is_null()
 
 
 # ---------------------------------------------------------------- D5

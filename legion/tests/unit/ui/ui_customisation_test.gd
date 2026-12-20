@@ -101,8 +101,8 @@ func test_automated_runs_use_the_test_file() -> void:
 	# Act
 	var p := Customisation.settings_path()
 	# Assert: GdUnit is an automated run, so the player's settings file is never touched.
-	assert_str(p).is_equal(Customisation.TEST_PATH)
-	assert_str(p).is_not_equal(Customisation.SETTINGS_PATH)
+	assert_str(p).is_equal(UserSettings.TEST_PATH)
+	assert_str(p).is_not_equal(UserSettings.PLAYER_PATH)
 
 
 func test_board_table_is_the_chosen_art_under_its_veil() -> void:
@@ -147,9 +147,9 @@ func test_m10_opening_the_cog_menu_selects_no_section() -> void:
 	mm.toggle_cog_menu()
 	await get_tree().process_frame
 	assert_bool(mm.cog_menu_open()).is_true()
-	assert_str(mm._menu_leaf).is_equal("")
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("")
 	assert_object(mm.find_child("SettingsForm", true, false)).is_null()
-	assert_int(mm._menu_center.get_child_count()).is_equal(0)
+	assert_int(UiProbe.menu_center(mm).get_child_count()).is_equal(0)
 	var labels := mm.cog_menu.rows.map(func(r): return r.label)
 	assert_array(labels).contains_exactly(["Settings", "Quit to desktop"])   # #37 (10 Dec 2026 b): Quit at the top level too; #4 (11 Dec 2026): "Quit to desktop"; group N: no Credits, no Main menu on the front page
 
@@ -159,9 +159,9 @@ func test_picking_a_section_shows_it() -> void:
 	var mm := _menu()
 	var pm := mm.open_profile_menu()
 	pm.row_for("customisation").pressed.emit()
-	assert_str(mm._menu_leaf).is_equal("customisation")
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("customisation")
 	assert_object(mm.find_child("CustomisationPanel", true, false)).is_not_null()
-	assert_int(mm._menu_center.get_child_count()).is_equal(1)
+	assert_int(UiProbe.menu_center(mm).get_child_count()).is_equal(1)
 
 
 func test_m10_closing_a_section_returns_to_the_main_menu() -> void:
@@ -171,9 +171,9 @@ func test_m10_closing_a_section_returns_to_the_main_menu() -> void:
 	# Act: the section's Close (and Esc) close the section only.
 	mm.step_back()
 	# Assert
-	assert_str(mm._menu_leaf).is_equal("")
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("")
 	assert_str(mm.page).is_equal("")
-	assert_int(mm._menu_center.get_child_count()).is_equal(0)
+	assert_int(UiProbe.menu_center(mm).get_child_count()).is_equal(0)
 	assert_bool(mm._showcase.visible).is_true()
 
 
@@ -184,7 +184,7 @@ func test_m10_back_from_a_section_returns_to_the_main_menu() -> void:
 	# Act
 	mm.back_out()
 	# Assert
-	assert_str(mm._menu_leaf).is_equal("")
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("")
 	assert_str(mm.page).is_equal("")
 
 
@@ -225,10 +225,10 @@ func test_options_sections_share_one_width() -> void:
 	var widths := []
 	# Act
 	for leaf in ["settings", "customisation", "credits"]:
-		var p: MenuLeaf = auto_free(mm._leaf_panel(leaf))
+		var p: MenuLeaf = auto_free(UiProbe.leaf_panel(mm, leaf))
 		widths.append(p.panel_size.x)
 	# Assert
-	assert_array(widths).is_equal([MainMenu.OPTIONS_PANEL_W, MainMenu.OPTIONS_PANEL_W, MainMenu.OPTIONS_PANEL_W])
+	assert_array(widths).is_equal([920.0, 920.0, 920.0])
 
 
 # ---------------------------------------------------------------- the Customisation panel
@@ -290,7 +290,7 @@ func test_host_game_panel_has_no_steam_login_line() -> void:
 	# Arrange: owner, 18 Nov: the menu foot already says who is logged in.
 	var mm := _menu()
 	# Act
-	var p: Control = auto_free(mm._leaf_panel("host_online"))
+	var p: Control = auto_free(UiProbe.leaf_panel(mm, "host_online"))
 	# Assert
 	var texts := p.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)
 	assert_array(texts).not_contains([SteamBridge.describe()])

@@ -37,7 +37,6 @@ func test_two_applications_of_one_effect_merge_into_one_line_with_the_sum() -> v
 	var v := MatchView.card_view(m, k, 0)
 	assert_array(CardDetailsPanel.change_parts(v)).contains_exactly(["Krakeshin ×2 +12/+0"])
 	var p: CardDetailsPanel = auto_free(CardDetailsPanel.new())
-	p.gilt = true
 	p.show_card(v)
 	assert_int(p.count_text("Krakeshin ×2 +12/+0")).is_equal(1)
 	assert_int(p.count_text("Krakeshin +6/+0")).is_equal(0)
@@ -137,7 +136,6 @@ func test_hovering_a_line_shows_the_effect_text_with_its_keywords_marked() -> vo
 	var k := TB.unit(m, 0, KRAKESHIN, 0)
 	_krakeshin_moves(m, k, 2)
 	var p: CardDetailsPanel = _in_tree(CardDetailsPanel.new())
-	p.gilt = true
 	p.show_card(MatchView.card_view(m, k, 0))
 	var rows := p.find_children("Source", "PanelContainer", true, false)
 	assert_int(rows.size()).is_equal(1)
@@ -169,7 +167,6 @@ func test_a_cost_line_shows_its_sources_effect_on_hover_in_the_modal() -> void:
 ## A source with no card behind it ("effect") has no tooltip.
 func test_a_line_with_no_source_card_shows_no_tooltip() -> void:
 	var p: CardDetailsPanel = _in_tree(CardDetailsPanel.new())
-	p.gilt = true
 	p.show_card({"uid": 1, "name": "Test", "category": "unit", "cost_kind": "ap", "cost": 3, "printed_cost": 3, "zone": "unit",
 		"statuses": {}, "runes": 0, "text": "", "text_parts": [], "support": "full", "race": "Mage", "type": "Fire",
 		"printed_atk": 10, "printed_def": 10, "atk": 14, "def": 10, "stat_parts": ["Base 10/10", "effect +4/+0"]})

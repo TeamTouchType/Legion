@@ -53,27 +53,20 @@ class Row extends BaseButton:
 		focus_exited.connect(func(): _anim(0.0))
 
 	func _anim(to: float) -> void:
-		if _tw != null and _tw.is_valid():
-			_tw.kill()
-		_tw = create_tween()
-		_tw.tween_method(func(k): _hover = k; queue_redraw(), _hover, to, UIStyle.dur(0.14))
+		_tw = UIStyle.ease_to(self, _tw, func(k: float): _hover = k; queue_redraw(), _hover, to, UIStyle.dur(0.14))
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		if recommended:
 			GiltDraw.shadow(self, r, Color(0.831, 0.686, 0.416, 0.22), 12.0, 0.0, 3.0)
 			GiltDraw.box(self, r, Color("1c150d"), Color.TRANSPARENT, 3.0)
-			var c0 := Color(0.831, 0.686, 0.416, 0.16)
-			var c1 := Color(0.831, 0.686, 0.416, 0.04)
-			draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, 0), r.end, Vector2(0, r.end.y)]),
-				PackedColorArray([c0, c1, c1, c0]))
+			GiltDraw.wash(self, r, Color(0.831, 0.686, 0.416, 0.16), Color(0.831, 0.686, 0.416, 0.04))
 			GiltDraw.box(self, r, Color.TRANSPARENT, Color(Gilt.GOLD_HI, 0.9), 3.0)
 		else:
 			GiltDraw.box(self, r, Gilt.INK_SOFT, Color.TRANSPARENT, 3.0)
 			if _hover > 0.0:
 				var c0 := Color(0.831, 0.686, 0.416, 0.1 * _hover)
-				draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, 0), r.end, Vector2(0, r.end.y)]),
-					PackedColorArray([c0, Color(c0, 0.0), Color(c0, 0.0), c0]))
+				GiltDraw.wash(self, r, c0, Color(c0, 0.0))
 			GiltDraw.box(self, r, Color.TRANSPARENT, Gilt.LINE_SOFT.lerp(Color(Gilt.GOLD_HI, 0.8), _hover), 3.0)
 		# Medallion with the lesson number.
 		var c := Vector2(16.0 + MEDAL / 2.0, size.y / 2.0)
@@ -97,7 +90,7 @@ class Row extends BaseButton:
 		# State: finished = the check badge; recommended = a play mark.
 		var sc := Vector2(size.x - 30.0, size.y / 2.0)
 		if done:
-			CustomisationPanel.draw_check_badge(self, sc, 24.0)
+			GiltDraw.check_badge(self, sc, 24.0)
 		elif recommended:
 			var ic := Gilt.icon("play")
 			if ic != null:

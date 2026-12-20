@@ -1,28 +1,16 @@
 class_name DeckListScreen
-extends Control
-## The Decks page (Gilt redesign, owner 5 Dec 2026, deck-list.png; owner answer 6: Decks = this page,
-## clicking a deck opens the deck builder; owner feedback 6 Dec 2026, D2 / D11 / D12; 7 Dec 2026, DL2-DL6).
-## The top bar with the collection tabs; a deck search, then the "MY DECKS · N" / "STRUCTURE · 12" segments,
-## and Sort (B8, 7 Dec 2026: Last played, Recently created, Name, Cards; the choice is remembered across screens
-## and restarts, DeckStore.sort_mode()); a grid of square deck tiles (DeckListTile), four to a row (the showcase
-## card's art, the name, a line of the description, Main and Extra counts, the record from the player's
-## statistics when there is one, a warning for a deck that cannot be played) led by the dashed New Deck tile; on the right the Selected Deck panel (the name and description,
-## each with its edit button, three fanned cards that splay on hover, Main / Extra / Record, the composition
-## charts (DeckCompositionCharts), Edit Deck, Copy, Delete).
+extends ScreenPage
+## The Decks page. The top bar with the collection tabs; a deck search, then the "MY DECKS · N" / "STRUCTURE · 12"
+## segments, and Sort (Last played, Recently created, Name, Cards; the choice is remembered, DeckStore.sort_mode()); a
+## grid of square deck tiles (DeckListTile), four to a row, led by the dashed New Deck tile; on the right the Selected
+## Deck panel (the name and description, each with its edit button, three fanned cards that splay on hover, Main / Extra
+## / Record, the composition charts, Edit Deck, Copy, Delete).
 ##
-## Click a tile to select it; click it again, double-click it, press Enter or Edit Deck to open it in the
-## deck builder. A structure deck is read only: Copy opens a copy in the builder. Every deck operation of
-## the old builder lives here or in the builder: new, open, rename, copy, delete.
+## Click a tile to select it; click it again, double-click it, press Enter or Edit Deck to open it in the deck builder. A
+## structure deck is read only: Copy opens a copy in the builder. A saved deck holding cards not owned often enough is
+## incomplete: its tile and the panel say so with the number missing (MissingStrip, header only; the builder sells them).
 ## Emits `closed` (Back), `collection_requested` (COLLECTION tab) and `open_requested` (the builder).
-## Owner, 10 Dec 2026 (evening; card collection): a saved deck holding cards not owned often enough is incomplete: its
-## tile wears the INCOMPLETE badge and "N missing", and the panel reads INCOMPLETE with the copies missing
-## (MissingStrip, header only) over its usual composition charts. Owner, 14 Dec 2026 (#15): "on the deck list if a deck
-## is incomplete we shouldn't show the list of missing cards in the right panel, and we shouldn't have the button to buy
-## missing there, just keep the incomplete text with the amount missing, they can buy missing from within the deck
-## screen" (the deck builder's strip keeps Buy missing).
 
-## Back crumb.
-signal closed
 ## The COLLECTION tab.
 signal collection_requested
 ## Open the deck builder: `kind` "saved" (edit saved deck `deck_name`), "copy" (an unsaved copy of
@@ -30,18 +18,18 @@ signal collection_requested
 signal open_requested(deck_name: String, cards: Array, kind: String)
 
 const PANEL_W := 372
-## Deck tiles (D11: four to a row; DL5, owner 7 Dec 2026: square, height = width) and the gap between them.
+## Deck tiles (square) and the gap between them.
 const TILE := Vector2(262, 262)
 const TILE_GAP := 20
-## Room over the first row of tiles inside the list's clip (the card lists' HOVER_ROOM + CELL_PAD): #40.
+## Room over the first row of tiles inside the list's clip: they rest where the card lists' cards do, so switching tabs
+## moves nothing, and a top-row tile's selection glow is not cut.
 const TILE_TOP := CardBrowser.HOVER_ROOM + CardBrowser.CELL_PAD
 ## Tiles per grid row (the arrow keys move a row up or down by this).
 const COLS := 4
-## The sort menu's labels in order (B8; keys and labels in DeckStore.SORTS).
+## The sort menu's labels in order (keys and labels in DeckStore.SORTS).
 const SORTS := ["Last played", "Recently created", "Name", "Cards"]
 
-## B4 (owner, 7 Dec 2026): the deck the next Decks page opens on (the builder's Save deck returns here with
-## the saved deck selected and pulsing). Taken by the next page that opens.
+## The deck the next Decks page opens on, selected and pulsing. Taken by the next page that opens.
 static var _focus_next := ""
 
 
@@ -49,7 +37,7 @@ static var _focus_next := ""
 static func focus_on_open(n: String) -> void:
 	_focus_next = n
 
-var header: GiltTopBar
+
 ## "mine" or "structure".
 var tab := "mine"
 var seg_mine: GiltButton
@@ -66,8 +54,9 @@ var _stats: Dictionary = {}
 var _tiles: Array = []
 var _new_tile: Control
 var _empty: Control
+## How many decks the player has saved, as of the last refresh.
+var _saved_n := 0
 var _overlay: ConfirmDialog
-var _leaving := false
 
 
 func _ready() -> void:
@@ -76,27 +65,15 @@ func _ready() -> void:
 	_starters = Series.load_starters()
 	_stats = DeckFacts.by_deck()
 	header = CollectionUi.frame(self, CollectionUi.TAB_DECKS)
-	header.back_pressed.connect(_on_back)
+	header.back_pressed.connect(back)
 	header.tab_selected.connect(func(i: int):
 		if i == CollectionUi.TAB_COLLECTION:
 			_go(func(): collection_requested.emit()))
-	var body := MarginContainer.new()
-	body.name = "Body"
-	body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	body.add_theme_constant_override("margin_left", int(CollectionUi.LEFT))
-	body.add_theme_constant_override("margin_right", int(CollectionUi.LEFT))
-	body.add_theme_constant_override("margin_top", int(CollectionUi.TOP))
-	body.add_theme_constant_override("margin_bottom", int(1000.0 - CollectionUi.PANEL_BOTTOM))
-	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(body)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.add_child(row)
+	var row := CollectionUi.body_row(self, 16)
 	var left := VBoxContainer.new()
 	left.name = "Left"
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# #40 (owner, 10 Dec 2026 b): the tile list's clip edge FILTER_GAP under the row, as on the card lists.
+	# The tile list's clip edge FILTER_GAP under the row, as on the card lists.
 	left.add_theme_constant_override("separation", CardBrowser.FILTER_GAP)
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(left)
@@ -111,8 +88,6 @@ func _ready() -> void:
 	area.scroll.theme = CollectionUi.scroll_theme()
 	stack.add_child(area)
 	var pad := MarginContainer.new()
-	# The tiles rest where the card lists' cards do (HOVER_ROOM + CELL_PAD under the clip edge): switching tabs
-	# moves nothing; the room also holds a top-row tile's selection glow.
 	pad.add_theme_constant_override("margin_top", TILE_TOP)
 	pad.add_theme_constant_override("margin_bottom", 12)
 	area.set_content(pad)
@@ -142,7 +117,7 @@ func _ready() -> void:
 		var n := _focus_next
 		_focus_next = ""
 		focus_deck(n)
-	# Batch 4 (owner, 9 Dec 2026): warm the card art for the Cards tab once this page's fade in is over.
+	# Warm the card art for the Cards tab once this page's fade in is over.
 	get_tree().create_timer(CollectionUi.ART_WARM_DELAY).timeout.connect(func(): CollectionUi.warm_card_art())
 
 
@@ -152,7 +127,6 @@ func _build_filters(left: VBoxContainer) -> void:
 	f.add_theme_constant_override("separation", 12)
 	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left.add_child(f)
-	# DL6 (owner, 7 Dec 2026): the search leads the row, then the My decks / Structure segments.
 	search = GiltSearch.new("Search decks…", 220.0)
 	search.name = "Search"
 	search.text_changed.connect(func(_t): refresh())
@@ -170,7 +144,7 @@ func _build_filters(left: VBoxContainer) -> void:
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	f.add_child(sp)
-	# #44 (owner, 10 Dec 2026 b): the card lists' Sort box (its glyph, face and chevron; no "Sort" caption).
+	# The card lists' Sort box (its glyph, face and chevron; no "Sort" caption).
 	sort_select = CardBrowser.sort_box(SORTS)
 	sort_select.select(maxi(0, DeckStore.sort_keys().find(DeckStore.sort_mode())))
 	sort_select.item_selected.connect(func(i: int):
@@ -206,7 +180,10 @@ func structure_decks() -> Array:
 
 ## The decks the current tab, search and sort show, in order.
 func shown_decks() -> Array:
-	var list: Array = my_decks() if tab == "mine" else structure_decks()
+	return _shown_of(my_decks() if tab == "mine" else structure_decks())
+
+
+func _shown_of(list: Array) -> Array:
 	var q := search.text.strip_edges().to_lower() if search != null else ""
 	if q != "":
 		list = list.filter(func(d): return String(d["name"]).to_lower().contains(q) or String(d["theme"]).to_lower().contains(q))
@@ -264,11 +241,6 @@ static func sort_decks(decks: Array, mode: String, stats: Dictionary) -> Array:
 	return list
 
 
-## Unix time of the last recorded game with deck `n` (0 = none).
-func last_played(n: String) -> int:
-	return int(_stats.get(n, {}).get("last", 0))
-
-
 ## The statistics of deck `n` ({} when it has no recorded game).
 func deck_stats(n: String) -> Dictionary:
 	return _stats.get(n, {})
@@ -288,13 +260,15 @@ func set_tab(t: String) -> void:
 ## Sets the deck search text.
 func set_query(q: String) -> void:
 	search.text = q
-	search._refont()
+	search.refont()
 	refresh()
 
 
 ## Rebuilds the tiles for the tab / search / sort and keeps the selection when it is still shown.
 func refresh() -> void:
-	seg_mine.text = "My decks · %d" % DeckStore.list().size()
+	var mine := my_decks()
+	_saved_n = mine.size()
+	seg_mine.text = "My decks · %d" % _saved_n
 	seg_structure.text = "Structure · %d" % _starters.size()
 	for t in _tiles:
 		t.queue_free()
@@ -302,12 +276,11 @@ func refresh() -> void:
 	if _new_tile != null:
 		_new_tile.queue_free()
 		_new_tile = null
-	# D2: New Deck leads the grid.
 	if tab == "mine":
 		_new_tile = NewDeckTile.new()
 		_new_tile.pressed.connect(func(): _open("", [], "new"))
 		grid.add_child(_new_tile)
-	var decks := shown_decks()
+	var decks := _shown_of(mine if tab == "mine" else structure_decks())
 	for d in decks:
 		var t := DeckListTile.new(d, deck_stats(String(d["name"])))
 		var dd: Dictionary = d
@@ -331,7 +304,7 @@ func select_deck(d: Dictionary) -> void:
 	selected = d
 	for t in _tiles:
 		(t as DeckListTile).set_selected(not d.is_empty() and (t as DeckListTile).deck_name() == String(d["name"]))
-	panel.show_deck(d, deck_stats(String(d.get("name", ""))), tab == "mine" and DeckStore.list().is_empty())
+	panel.show_deck(d, deck_stats(String(d.get("name", ""))), tab == "mine" and _saved_n == 0)
 
 
 ## The tile of deck `n` (null when not shown).
@@ -342,7 +315,7 @@ func tile(n: String) -> DeckListTile:
 	return null
 
 
-## B4: shows saved deck `n` (My decks, the search cleared when it hides it), selects it, scrolls it into view
+## Shows saved deck `n` (My decks, the search cleared when it hides it), selects it, scrolls it into view
 ## and pulses its tile. False when there is no such deck.
 func focus_deck(n: String) -> bool:
 	if not DeckStore.list().any(func(d): return String(d["name"]) == n):
@@ -463,7 +436,6 @@ func set_description(n: String, text: String) -> bool:
 		return false
 	if not selected.is_empty() and not bool(selected["structure"]) and String(selected["name"]) == n:
 		selected["description"] = DeckStore.description_of(n)
-	# B2: the deck's tile shows the new description at once.
 	var t := tile(n) if tab == "mine" else null
 	if t != null:
 		t.set_description(DeckStore.description_of(n))
@@ -499,38 +471,20 @@ func _go(fn: Callable) -> void:
 	fn.call()
 
 
-func _on_back() -> void:
-	if _leaving:
-		return
-	Sfx.play("back")
-	_go(func(): closed.emit())
-
-
-func _modal_open() -> bool:
-	return _overlay != null and is_instance_valid(_overlay) and not _overlay.is_queued_for_deletion()
-
-
-func _input(event: InputEvent) -> void:
-	var ke := event as InputEventKey
-	if ke == null or not ke.pressed or ke.echo or not is_visible_in_tree():
-		return
-	if KeyBinds.is_cancel(ke):
-		get_viewport().set_input_as_handled()
-		if _modal_open():
-			_overlay.close()
-			return
-		if panel.renaming():
-			panel.cancel_rename()
-			return
-		if panel.description_focused():
-			panel.release_description()
-			return
-		_on_back()
+## Esc drops an open rename or description edit before it leaves the page.
+func step_back() -> bool:
+	if panel.renaming():
+		panel.cancel_rename()
+		return true
+	if panel.description_focused():
+		panel.release_description()
+		return true
+	return false
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var ke := event as InputEventKey
-	if ke == null or not ke.pressed or _modal_open():
+	if ke == null or not ke.pressed or popup_open():
 		return
 	var focus := get_viewport().gui_get_focus_owner()
 	if focus is LineEdit or focus is TextEdit:
@@ -563,15 +517,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 # ------------------------------------------------------------------ tiles
 
-## The dashed New Deck tile (deck-list.png), the first of the grid (D2): a 48 px ring with a plus and NEW DECK.
-class NewDeckTile extends BaseButton:
-	var _hover := false
-
+## The dashed New Deck tile, the first of the grid: a 48 px ring with a plus and NEW DECK.
+class NewDeckTile extends GiltPress:
 	func _init() -> void:
+		super()
 		name = "NewDeck"
 		custom_minimum_size = TILE
-		focus_mode = Control.FOCUS_NONE
-		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var v := VBoxContainer.new()
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		v.add_theme_constant_override("separation", 16)
@@ -584,17 +535,11 @@ class NewDeckTile extends BaseButton:
 		var t := Gilt.heading("NEW DECK", 15, Gilt.PARCH, 3.0, false)
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(t)
-		mouse_entered.connect(func(): _hover = true; queue_redraw())
-		mouse_exited.connect(func(): _hover = false; queue_redraw())
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
-		GiltDraw.box(self, r, Color(0.043, 0.035, 0.031, 0.4 if not _hover else 0.55), Color.TRANSPARENT, 4.0)
-		var col := Color(0.788, 0.631, 0.369, 0.4 if not _hover else 0.75)
-		var rr := r.grow(-0.5)
-		for e in [[rr.position, Vector2(rr.end.x, rr.position.y)], [Vector2(rr.end.x, rr.position.y), rr.end],
-				[rr.end, Vector2(rr.position.x, rr.end.y)], [Vector2(rr.position.x, rr.end.y), rr.position]]:
-			draw_dashed_line(e[0], e[1], col, 1.0, 4.0, true)
+		GiltDraw.box(self, r, Color(0.043, 0.035, 0.031, 0.55 if is_lit() else 0.4), Color.TRANSPARENT, 4.0)
+		GiltDraw.dashed_box(self, r.grow(-0.5), Color(0.788, 0.631, 0.369, 0.75 if is_lit() else 0.4))
 
 
 # ------------------------------------------------------------------ the panel
@@ -820,13 +765,13 @@ class DeckPanel extends GiltPanel:
 	## SPLAY_TIME (at once under Reduce motion).
 	func set_splayed(on: bool) -> void:
 		var to := 1.0 if on else 0.0
-		if _splay_tw != null and _splay_tw.is_valid():
-			_splay_tw.kill()
 		if UIStyle.reduce_motion or not is_inside_tree():
+			if _splay_tw != null:
+				_splay_tw.kill()
 			_set_splay(to)
 			return
-		_splay_tw = create_tween()
-		_splay_tw.tween_method(_set_splay, _splay, to, SPLAY_TIME * absf(to - _splay)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_splay_tw = UIStyle.ease_to(self, _splay_tw, _set_splay, _splay, to, SPLAY_TIME * absf(to - _splay), Tween.TRANS_CUBIC,
+			Tween.EASE_OUT)
 
 	## How far the fan is spread: 0 at rest, 1 splayed.
 	func splay_amount() -> float:
@@ -850,12 +795,6 @@ class DeckPanel extends GiltPanel:
 			(w as Control).pivot_offset = Vector2.ZERO
 			(w as Control).position = Vector2(cx, 0) + (a[0] as Vector2).lerp(b[0] as Vector2, _splay)
 			(w as Control).rotation = deg_to_rad(lerpf(float(a[1]), float(b[1]), _splay))
-
-	## Opens the name in its editor (the pencil).
-	func begin_rename() -> void:
-		if deck.is_empty() or bool(deck["structure"]):
-			return
-		_title.begin_edit()
 
 	## True while the name's editor is open.
 	func renaming() -> bool:

@@ -167,7 +167,7 @@ func test_f03_10_configured_draft_counts_are_used_and_shown() -> void:
 	assert_int(int(dv["total"])).is_equal(5)
 	assert_str(String(dv["composition"])).is_equal("2 Unit, 1 Spell, 2 Extra Deck")
 	assert_str(String(s.view_for(1)["draft"]["category_label"])).is_equal("Unit")
-	s.draft[1] = s._new_draft()
+	s.drafting.start(s, 1)
 	_draft_all(s)
 	var cats := {}
 	for id in s.decks[0]:
@@ -190,11 +190,11 @@ func test_f03_10_partial_quota_override_keeps_other_draft_settings() -> void:
 
 
 func test_f03_10_invalid_draft_counts_are_explained() -> void:
-	assert_str(Series.validate_draft_quota({"basic": 0, "unit": 0, "spell": 0, "trap": 0, "power": 0, "extra": 0})).contains("at least one")
-	assert_str(Series.validate_draft_quota({"unit": -1})).contains("between")
-	assert_str(Series.validate_draft_quota({"unit": 1.5})).contains("whole")
-	assert_str(Series.validate_draft_quota({"fusion": 2})).contains("Unknown")
-	assert_str(Series.validate_draft_quota(Series.default_draft_quota())).is_empty()
+	assert_str(SeriesDraft.validate_quota({"basic": 0, "unit": 0, "spell": 0, "trap": 0, "power": 0, "extra": 0})).contains("at least one")
+	assert_str(SeriesDraft.validate_quota({"unit": -1})).contains("between")
+	assert_str(SeriesDraft.validate_quota({"unit": 1.5})).contains("whole")
+	assert_str(SeriesDraft.validate_quota({"fusion": 2})).contains("Unknown")
+	assert_str(SeriesDraft.validate_quota(Series.load_mode_config()["draft"]["quota"])).is_empty()
 	var s := Series.new()
 	s.setup({"seed": 9, "deck_mode": "draft", "draft_quota": {"unit": 0}})
 	assert_bool(" ".join(s.series_log).contains("Draft composition not used")).is_true()
@@ -204,7 +204,7 @@ func test_f03_11_draft_and_rewards_use_one_extra_deck_group() -> void:
 	assert_bool("fusion" in Series.REWARD_TYPES or "arcane" in Series.REWARD_TYPES or "spirit" in Series.REWARD_TYPES).is_false()
 	assert_bool("extra" in Series.REWARD_TYPES).is_true()
 	var cats := {}
-	for id in Series.reward_pool("extra"):
+	for id in CardOffers.pool("extra"):
 		cats[CardDB.get_def(id)["category"]] = true
 	assert_array(cats.keys()).contains_exactly_in_any_order(["fusion", "arcane", "spirit"])
 	var s := _series()

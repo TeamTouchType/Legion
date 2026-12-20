@@ -50,10 +50,10 @@ func _widgets(n: Node, out: Array) -> void:
 
 
 func test_pane_view_turns_my_face_down_card_face_up_but_not_a_hidden_one() -> void:
-	assert_bool(bool(GamePromptBanner.pane_view(_trap_view())["face_up"])).is_true()
+	assert_bool(bool(PromptRules.pane_view(_trap_view())["face_up"])).is_true()
 	var hidden := {"hidden": true, "zone": "backrow", "slot": 1, "ctl": 1 - a}
-	assert_dict(GamePromptBanner.pane_view(hidden)).is_equal(hidden)
-	assert_dict(GamePromptBanner.pane_view({})).is_empty()
+	assert_dict(PromptRules.pane_view(hidden)).is_equal(hidden)
+	assert_dict(PromptRules.pane_view({})).is_empty()
 
 
 ## Owner, 5 Dec 2026: no card-details tooltip; the face-up card itself carries its rules (shown in the side
@@ -64,7 +64,7 @@ func test_my_face_down_trap_response_card_shows_face_up_with_its_rules() -> void
 		"mentions": [{"role": "response", "card": _trap_view()}]}
 	await _render(pd)
 	var ws := []
-	_widgets(gs.prompt.trap_tiles, ws)   # #1 (16 Dec 2026): my responding card is its choice tile's card
+	_widgets(gs.prompt.strip.trap_tiles, ws)   # #1 (16 Dec 2026): my responding card is its choice tile's card
 	assert_int(ws.size()).is_equal(1)
 	var w: CardWidget = ws[0]
 	assert_bool(bool(w.view["face_up"])).is_true()
@@ -79,7 +79,7 @@ func test_an_opponents_hidden_card_in_the_pane_stays_hidden() -> void:
 		"mentions": [{"role": "destroyed", "card": {"hidden": true, "zone": "backrow", "slot": 1, "ctl": 1 - a}}]}
 	await _render(pd)
 	var ws := []
-	_widgets(gs.prompt.mention_row, ws)
+	_widgets(gs.prompt.strip.mention_row, ws)
 	assert_int(ws.size()).is_equal(1)
 	assert_bool((ws[0] as CardWidget).view.get("hidden", false)).is_true()
 	assert_bool((ws[0] as CardWidget).view.has("face_up")).is_false()

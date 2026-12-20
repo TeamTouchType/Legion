@@ -6,9 +6,19 @@ extends GdUnitTestSuite
 ## the unit it would expose) above the attack's actual result, so it kept the threat instead of
 ## attacking a Defense guard in front of a strong back-row unit.
 
+const BotBudget := preload("res://tests/helpers/bot_budget.gd")
+
 const BOT := 1
 const HUMAN := 0
 const SEEDS := [1, 2, 3, 4, 5, 6]
+
+
+func before_test() -> void:
+	BotBudget.brisk()
+
+
+func after_test() -> void:
+	BotBudget.restore()
 
 
 ## Plays the bot's turn; the human passes every response. Returns the commands the bot sent.

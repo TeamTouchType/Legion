@@ -74,7 +74,7 @@ func test_no_notice_when_no_tier_changed() -> void:
 	# Assert
 	assert_object(layer).is_null()
 	assert_object(MasteryNotice.active()).is_null()
-	assert_bool(MasteryWatch.has_pending()).is_false()
+	assert_array(MasteryWatch.take()).is_empty()
 
 
 func test_a_first_look_without_a_baseline_announces_nothing() -> void:
@@ -135,7 +135,7 @@ func test_the_post_game_screen_shows_the_notices() -> void:
 	assert_object(layer).is_not_null()
 	assert_int(layer.z_index).is_greater(UiLayers.POST_GAME)
 	assert_int(layer.queue.size() + layer.shown.size()).is_equal(1)
-	assert_bool(MasteryWatch.has_pending()).is_false()
+	assert_array(MasteryWatch.take()).is_empty()
 	pg.free()
 
 
@@ -146,4 +146,4 @@ func test_nothing_is_announced_while_auto_show_is_off() -> void:
 	_reach(UNIT, 2)
 	# Act / Assert: nothing shown and nothing taken
 	assert_object(MasteryNotice.show_pending(self)).is_null()
-	assert_bool(MasteryWatch.has_pending()).is_true()
+	assert_array(MasteryWatch.take()).is_not_empty()

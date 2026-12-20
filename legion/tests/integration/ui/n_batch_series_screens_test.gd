@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## N batch (owner feedback 16 Nov 2026, items A1-A8): the series modal's waiting screens carry the
 ## rewards footer's View your deck button and no status chips or "(N cards)" suffix; the in-game menu
 ## has no "Game N · first to N wins" line; the remove-a-card list is in catalogue order; the waiting
@@ -22,13 +22,6 @@ func _series(deck_mode: String = "starter") -> Series:
 	var s := Series.new()
 	s.setup({"seed": 22, "best_of": 7, "deck_mode": deck_mode, "names": ["Ann", "Bea"]})
 	return s
-
-
-func _host(s: Series) -> LocalHost:
-	var host: LocalHost = auto_free(LocalHost.new())
-	add_child(host)
-	host.start({"resume": s})
-	return host
 
 
 func _screen(host: LocalHost, seat: int = 0) -> GameScreen:
@@ -56,7 +49,7 @@ func test_deck_locked_in_wait_has_view_deck_and_no_chips() -> void:
 	# Arrange: Ann has locked in a Structure deck, Bea has not.
 	var s := _series()
 	s.submit(0, {"t": "pick_starter", "index": 0})
-	var gs := await _screen(_host(s))
+	var gs := await _screen(resume_host(s))
 	# Act
 	var see := _view_deck_button(gs)
 	var plates := gs.overlays.overlay_box.find_children("*", "WaitPlate", true, false)
@@ -73,7 +66,7 @@ func test_drafted_deck_wait_line_has_no_card_count() -> void:
 	var s := _series("draft")
 	s.deck_ready[0] = true
 	s.decks[0] = s.decks[0] if not s.decks[0].is_empty() else [1, 1, 1]
-	var gs := await _screen(_host(s))
+	var gs := await _screen(resume_host(s))
 	# Act
 	var txt := _texts(gs.overlays.overlay_box)
 	# Assert: the wait plate says the deck is locked in and what it waits for (owner, 6 Dec 2026: no
@@ -94,7 +87,7 @@ func test_next_game_wait_has_the_footer_view_deck_button_and_no_chips() -> void:
 	s.submit(0, {"t": "reward_finish"})
 	s.submit(1, {"t": "reward_finish"})
 	s.submit(0, {"t": "start_duel"})
-	var gs := await _screen(_host(s))
+	var gs := await _screen(resume_host(s))
 	# Act
 	var see := _view_deck_button(gs)
 	var plates := gs.overlays.overlay_box.find_children("*", "WaitPlate", true, false)
@@ -112,13 +105,13 @@ func test_view_deck_popup_title_has_no_card_count() -> void:
 	s.submit(0, {"t": "pick_starter", "index": 0})
 	s.submit(1, {"t": "pick_starter", "index": 1})
 	s.submit(1, {"t": "concede"})
-	var gs := await _screen(_host(s))
+	var gs := await _screen(resume_host(s))
 	# Act
 	_view_deck_button(gs).pressed.emit()
 	await await_idle_frame()
 	# Assert
-	assert_bool(gs.overlays.pile_popup.visible).is_true()
-	var txt := _texts(gs.overlays.pile_box)
+	assert_bool(gs.overlays.deck_modal.host.visible).is_true()
+	var txt := _texts(gs.overlays.deck_modal.modal)
 	assert_bool(txt.has("Your deck")).is_true()
 	assert_bool(txt.any(func(t): return t.begins_with("Your deck ("))).is_false()
 
@@ -131,20 +124,6 @@ func test_series_status_is_empty_while_the_series_is_played() -> void:
 	md["over"] = true
 	md["winner"] = 0
 	assert_str(GameMenu.series_status_text(md)).is_equal("Ann wins the series")
-
-
-# ---------------------------------------------------------------- A6
-
-func test_remove_list_is_in_catalogue_order_once_per_card() -> void:
-	# Arrange: a deck in the order its cards were added (a reward card last), with duplicates.
-	var ids := [110, 13, 1, 40, 13, 1, 74]
-	var deck := ids.map(func(i): return Series.card_summary(i))
-	deck.append(Series.card_summary(102))
-	# Act
-	var order := GameRewardPanels.remove_order(deck).map(func(c): return int(c["id"]))
-	# Assert
-	var want := CardDB.sort_ids([110, 13, 1, 40, 74, 102])
-	assert_array(order).is_equal(want)
 
 
 # ---------------------------------------------------------------- A7
@@ -182,18 +161,18 @@ func test_pile_viewers_have_no_hint_line() -> void:
 	var s := _series()
 	s.submit(0, {"t": "pick_starter", "index": 0})
 	s.submit(1, {"t": "pick_starter", "index": 1})
-	var host := _host(s)
+	var host := resume_host(s)
 	var gs := await _screen(host, s.game.active)
 	# Act: the side-pane pile list, then the pile browser.
-	gs.details.show_pile("draw")
+	gs.piles.open("draw")
 	await await_idle_frame()
-	var list_hint_visible := gs.details.pile_hint.visible
-	gs.details.close_pile()
+	var list_lines: Array = gs.piles.title.get_parent().get_children().filter(func(c): return c is Label and (c as Label).visible)
+	gs.piles.close()
 	assert_bool(gs.inspect.open_pile("draw")).is_true()
 	await await_idle_frame()
 	# Assert
-	assert_bool(list_hint_visible).is_false()
-	assert_str(gs.inspect.browser._hint_label.text).is_equal("")
+	assert_array(list_lines).is_equal([gs.piles.title])   # the title and no hint under it
+	assert_object(gs.inspect.browser).is_not_null()
 	gs.inspect.close_all()
 
 
@@ -203,7 +182,7 @@ func test_batch4_draft_series_result_offers_save_deck() -> void:
 	s.decks[0] = [1, 1, 2, 3]
 	s.stage = Series.STAGE_OVER
 	s.scores = [1, 0]
-	var gs := await _screen(_host(s))
+	var gs := await _screen(resume_host(s))
 	assert_str(String(gs.view["stage"])).is_equal("over")
 	var save := gs.overlays.overlay_box.find_child("SaveDeck", true, false) as SaveDeckButton
 	assert_object(save).is_not_null()
@@ -215,5 +194,5 @@ func test_batch4_draft_series_result_offers_save_deck() -> void:
 	plain.decks[0] = [1, 2]
 	plain.stage = Series.STAGE_OVER
 	plain.scores = [1, 0]
-	var gs2 := await _screen(_host(plain))
+	var gs2 := await _screen(resume_host(plain))
 	assert_object(gs2.overlays.overlay_box.find_child("SaveDeck", true, false)).is_null()

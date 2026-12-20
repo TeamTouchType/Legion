@@ -1,9 +1,7 @@
 class_name HistoryScreen
-extends Control
-## The game history page (owner, 10 Dec 2026 b, #13: "a game history screen ... found within the player modal when you
-## click top left of the menu, ... a new history option above statistics"; designs run-history-campaign.png and
-## run-history-duel.png as the general layout, the game's own pieces wherever it has them). Opened from the profile
-## chooser's History (ProfileMenu); Back, Esc and the crumb return to the main menu (`closed`).
+extends ScreenPage
+## The game history page (run-history-campaign.png, run-history-duel.png). Opened from the profile chooser's History; Back,
+## Esc and the crumb return to the main menu (`closed`).
 ##
 ##   the top bar   "< MAIN MENU", GAME HISTORY between its diamonds, the gem count and the cog (GiltTopBar, as every
 ##                 menu page)
@@ -16,9 +14,6 @@ extends Control
 ## with none, "No campaigns yet" / "No duel series yet"); the lifetime box is hidden until there is a record.
 ## Keys and pad: Up / Down pick the record above or below, Left / Right the filter, Enter opens the full deck.
 ## Display only: the records come from RunHistory; Save deck adds a custom deck (DeckStore, as the run end's).
-
-## Emitted once when the page is left (Back, Esc).
-signal closed
 
 const TABS := ["All", "Campaign", "Duel series"]
 ## Layout on the 1600 x 1000 stage (the designs'): the left column and the detail panel.
@@ -37,7 +32,6 @@ const EMPTY_TEXT := {"all": "No games yet", RunHistory.KIND_CAMPAIGN: "No campai
 ## The list's rows slide in this far, one after another (motion "stagger" apart).
 const ROW_SLIDE := 14.0
 
-var header: GiltTopBar
 var tabs: Array[GiltTab] = []
 var list_box: VBoxContainer
 var list_scroll: SmoothScroll
@@ -58,11 +52,6 @@ var records: Array = []
 var _fixed := false
 ## Decks saved from this page while it is open: record id -> deck name (its Save deck stays "Saved").
 var _saved := {}
-var _leaving := false
-var _modal: GiltModal
-## RunHistory.revision last shown: a cloud merge (HistorySync) while the page is open refreshes it in place.
-var _seen_rev := -1
-var _count_tw: Tween
 
 
 ## The page over records `list` (empty: the stored history).
@@ -75,19 +64,14 @@ func _init(list: Array = []) -> void:
 func _ready() -> void:
 	CardDB.ensure_loaded()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(GiltBackdrop.new("menu_page"))
-	header = GiltTopBar.new("Main menu", "Game history", true)
-	header.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	header.offset_bottom = GiltTopBar.H
-	header.back_pressed.connect(_on_back)
-	add_child(header)
+	add_backdrop("menu_page")
+	add_top_bar("Main menu", "Game history")
 	_build_tabs()
 	list_scroll = SmoothScroll.new()
 	list_scroll.name = "List"
-	list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	list_scroll.position = Vector2(LEFT, LIST_TOP)
 	add_child(list_scroll)
-	DeckSelectView.gilt_scrollbar(list_scroll)
+	UIStyle.apply_thin_scrollbar(list_scroll)
 	list_box = VBoxContainer.new()
 	list_box.name = "Rows"
 	list_box.add_theme_constant_override("separation", ROW_GAP)
@@ -104,22 +88,19 @@ func _ready() -> void:
 	_layout()
 	_fill(true)
 	_count_up()
-	_seen_rev = RunHistory.revision
+	if not _fixed:
+		RunHistory.store.changed.connect(_on_history_changed, CONNECT_DEFERRED)
 	Telemetry.refresh_history()
 
 
-## Follows the stored history while the page is open (records merged in from the cloud copy appear in place, the
-## selected record kept). Pages over records passed in (tests, dev drivers) never change.
-func _process(_delta: float) -> void:
-	if _fixed or RunHistory.revision == _seen_rev:
-		return
-	_seen_rev = RunHistory.revision
+## Follows the stored history while the page is open: records merged in from the cloud copy appear in place, the selected
+## record kept. Pages over records passed in (tests, dev drivers) never change.
+func _on_history_changed() -> void:
 	var fresh := RunHistory.runs()
 	if fresh.map(func(r): return r["id"]) == records.map(func(r): return r["id"]):
 		return
 	records = fresh
-	if _count_tw != null and _count_tw.is_valid():
-		_count_tw.kill()
+	kill_tweens()   # the opening count writes to the figures
 	var figs := lifetime_figures(RunHistory.lifetime(records))
 	for i in mini(figs.size(), lifetime_values.size()):
 		lifetime_values[i].text = String(figs[i][0])
@@ -209,8 +190,15 @@ func select(i: int, instant: bool = false) -> void:
 	for k in rows.size():
 		rows[k].selected = k == i
 	if is_inside_tree():
-		list_scroll.ensure_control_visible.call_deferred(rows[i])
+		_reveal_selected.call_deferred()
 	_show(rows[i].record, instant)
+
+
+## Scrolls the selected row into view (deferred: a row has no place before it is laid out, and by then the list may have been
+## filled again).
+func _reveal_selected() -> void:
+	if selected >= 0 and selected < rows.size():
+		list_scroll.ensure_control_visible(rows[selected])
 
 
 func _show(r, instant: bool) -> void:
@@ -265,16 +253,11 @@ func _stagger_rows() -> void:
 
 ## Opens the selected record's whole deck in the deck modal (the campaign's View deck: DeckView).
 func show_full_deck() -> GiltModal:
-	if detail == null or (detail.record["deck"] as Array).is_empty() or _modal_open():
+	if detail == null or (detail.record["deck"] as Array).is_empty() or popup_open():
 		return null
 	var r := detail.record
-	_modal = DeckView.open_modal(self, DeckView.run_cards(r["deck"], r["upgrades"]), "Final deck",
+	return DeckView.open_modal(self, DeckView.run_cards(r["deck"], r["upgrades"]), "Final deck",
 		"Deck · %d" % (r["deck"] as Array).size(), CampaignMapScreen.DECK_MODAL)
-	return _modal
-
-
-func _modal_open() -> bool:
-	return (_modal != null and is_instance_valid(_modal) and not _modal.is_queued_for_deletion()) or CardInspector.open_count() > 0
 
 
 func _lifetime() -> Control:
@@ -318,8 +301,7 @@ static func lifetime_figures(lt: Dictionary) -> Array:
 func _count_up() -> void:
 	if UIStyle.reduce_motion or records.is_empty() or not is_inside_tree():
 		return
-	var tw := create_tween().set_parallel(true)
-	_count_tw = tw
+	var tw := own_tween().set_parallel(true)
 	for val in lifetime_values:
 		var final := val.text
 		if not StatsDialog.counts_up(final.replace(",", "")):
@@ -351,25 +333,8 @@ func _empty() -> Control:
 	return c
 
 
-func _on_back() -> void:
-	if _leaving:
-		return
-	_leaving = true
-	Sfx.play("back")
-	closed.emit()
-
-
-func _input(event: InputEvent) -> void:
-	if not (event is InputEventKey) or not KeyBinds.is_cancel(event) or not is_visible_in_tree():
-		return
-	if _modal_open():
-		return   # the modal closes itself on this key
-	get_viewport().set_input_as_handled()
-	_on_back()
-
-
 func _unhandled_input(event: InputEvent) -> void:
-	if _leaving or _modal_open() or not is_visible_in_tree():
+	if is_leaving() or popup_open() or not is_visible_in_tree():
 		return
 	if event.is_action_pressed("ui_down") or event.is_action_pressed("ui_up"):
 		if not rows.is_empty():

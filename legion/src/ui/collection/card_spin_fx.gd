@@ -6,99 +6,16 @@ extends RefCounted
 ## (ResultFx: glow, halo, rays, rings, sparkles, the burst at the flip), the NEW and ALT ART ribbons (Ribbon) and the
 ## gem price under a button (price_tag). Presentation only: nothing here reads or writes the collection.
 ##
-## Drama escalates by finish tier (TIERS): Common calm (a warm glow), Foil cool (a silver halo, fine rays, cold
+## Drama escalates by finish tier (FinishLook.TIERS): Common calm (a warm glow), Foil cool (a silver halo, fine rays, cold
 ## glints), Gilded warm (golden rays turning, a burst ring and sparks), Holographic the full show (a swirling rainbow
 ## halo, light rays, rainbow sparks, a screen flash). Under Reduce motion everything is drawn still at its end state.
 
-## Finish -> drama tier (0 calm .. 3 full show).
-const TIERS := {"common": 0, "foil": 1, "gilded": 2, "holo": 3}
-## The design's holographic rainbow (title gradient, rims, sparks).
-const RAINBOW := [Color("ff5a7a"), Color("ffb25a"), Color("f8f07a"), Color("6af0a0"), Color("5ad0ff"), Color("8a7aff"),
-	Color("ff6ae0")]
-## A card back's frame line by finish (holo is a turning rainbow).
-const EDGE := {"common": Color("9a7a44"), "foil": Color("dde6f0"), "gilded": Color("f3c95a"), "holo": Color("c9a0ff")}
-## A card back's outer glow by finish (alpha = strength; common has none).
-const GLOW := {"common": Color(0, 0, 0, 0), "foil": Color(0.86, 0.91, 1.0, 0.38), "gilded": Color(0.96, 0.78, 0.35, 0.5),
-	"holo": Color(0.85, 0.6, 1.0, 0.5)}
-## The finish names the strip's pills and the legend show.
-const LABELS := {"common": "Common", "foil": "Foil", "gilded": "Gilded", "holo": "Holographic"}
-## Title fills by finish: [top, middle, bottom] (Common ivory, Foil silver, Gilded gold; Holographic is the rainbow).
-const TITLE_GRAD := {
-	"common": [Color("fbf6ea"), Color("e4d6ba"), Color("a89a82")],
-	"foil": [Color("ffffff"), Color("d6e2ee"), Color("8f9cb0")],
-	"gilded": [Color("fff4cf"), Color("f3d28a"), Color("b07a3a")],
-	"holo": [Color("ffffff"), Color("f0e8ff"), Color("c9b8e8")],
-}
-## The title's soft glow by finish (CSS drop-shadow 0 0 17px).
-const TITLE_GLOW := {"common": Color(0.83, 0.69, 0.42, 0.25), "foil": Color(0.75, 0.85, 1.0, 0.45),
-	"gilded": Color(1.0, 0.78, 0.35, 0.55), "holo": Color(0.79, 0.65, 0.96, 0.6)}
 ## The card back art every strip card wears (the design's dark back with the gold star compass).
 const BACK_ID := "runes"
 ## The base card size the slot's measures are given for (the strip's card).
 const BASE_W := 150.0
 const SHEEN_SHADER := "res://assets/shaders/canvas_ui_spin_sheen.gdshader"
 const TITLE_SHADER := "res://assets/shaders/canvas_ui_spin_title.gdshader"
-
-static var _rainbow: GradientTexture1D = null
-static var _radials: Dictionary = {}
-
-
-## The rainbow as a repeating 1D texture (cached), for the shaders.
-static func rainbow_tex() -> GradientTexture1D:
-	if _rainbow == null:
-		var g := Gradient.new()
-		var cols := PackedColorArray(RAINBOW)
-		cols.append(RAINBOW[0])
-		var offs := PackedFloat32Array()
-		for i in cols.size():
-			offs.append(float(i) / float(cols.size() - 1))
-		g.colors = cols
-		g.offsets = offs
-		_rainbow = GradientTexture1D.new()
-		_rainbow.gradient = g
-		_rainbow.width = 256
-	return _rainbow
-
-
-## The rainbow's colour at `h` (0..1, wraps).
-static func rainbow_at(h: float) -> Color:
-	h = fposmod(h, 1.0) * float(RAINBOW.size())
-	var i := int(floor(h)) % RAINBOW.size()
-	return (RAINBOW[i] as Color).lerp(RAINBOW[(i + 1) % RAINBOW.size()], h - floor(h))
-
-
-## A soft radial glow texture of colour `c` (cached by colour): full at the centre, gone at the edge.
-static func radial(c: Color) -> GradientTexture2D:
-	var key := c.to_html()
-	if not _radials.has(key):
-		_radials[key] = PostGameScreen.Grade.radial_texture([c, Color(c, c.a * 0.35), Color(c, 0.0)], [0.0, 0.45, 1.0])
-	return _radials[key]
-
-
-## The tier of `finish` (0..3).
-static func tier_of(finish: String) -> int:
-	return int(TIERS.get(finish, 0))
-
-
-## The frame line colour of a back of `finish` at clock `t` (holo turns through the rainbow).
-static func edge_color(finish: String, t: float) -> Color:
-	if finish == "holo":
-		return rainbow_at(t * 0.25).lerp(Color.WHITE, 0.25)
-	return EDGE.get(finish, EDGE["common"])
-
-
-## A four-point star sparkle of colour `col` centred at `c`, `px` across, at `alpha`, with a soft glow.
-static func sparkle(ci: CanvasItem, c: Vector2, px: float, alpha: float, col: Color = Color(1.0, 0.945, 0.784)) -> void:
-	if px < 1.0 or alpha <= 0.0:
-		return
-	var h := px / 2.0
-	var w := px * 0.1
-	ci.draw_circle(c, h * 0.55, Color(col, 0.16 * alpha), true, -1.0, true)
-	ci.draw_circle(c, h * 0.3, Color(col, 0.22 * alpha), true, -1.0, true)
-	var pts := PackedVector2Array([c + Vector2(0, -h), c + Vector2(w, -w), c + Vector2(h, 0), c + Vector2(w, w),
-		c + Vector2(0, h), c + Vector2(-w, w), c + Vector2(-h, 0), c + Vector2(-w, -w)])
-	ci.draw_colored_polygon(pts, Color(col.lerp(Color.WHITE, 0.55), alpha))
-
 
 ## A gem price shown under a button (owner, 11 Dec 2026, #3: "the spin again button should have the gem value below it
 ## not in it"): the top bar's red gem and the number in Cinzel, centred, no box. sync_price_tag paints it.
@@ -149,7 +66,7 @@ class Slot extends Control:
 	## Extra light on the frame 0..1 (the landed card's flare).
 	var flare := 0.0
 	var clock := 0.0
-	var seed := 0.0
+	var spin_seed := 0.0
 	var sheen: Control
 	var pill: Control
 	var _mat: ShaderMaterial
@@ -162,7 +79,7 @@ class Slot extends Control:
 		sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_mat = ShaderMaterial.new()
 		_mat.shader = load(CardSpinFx.SHEEN_SHADER)
-		_mat.set_shader_parameter("rainbow", CardSpinFx.rainbow_tex())
+		_mat.set_shader_parameter("rainbow", FinishLook.rainbow_tex())
 		sheen.material = _mat
 		sheen.draw.connect(func(): sheen.draw_rect(Rect2(Vector2.ZERO, sheen.size), Color.WHITE))
 		add_child(sheen)
@@ -183,7 +100,7 @@ class Slot extends Control:
 		if f == finish and _mat.get_shader_parameter("finish") != null:
 			return
 		finish = f
-		_mat.set_shader_parameter("finish", CardSpinFx.tier_of(f))
+		_mat.set_shader_parameter("finish", FinishLook.tier(f))
 		queue_redraw()
 		pill.queue_redraw()
 
@@ -191,7 +108,7 @@ class Slot extends Control:
 	func set_clock(t: float) -> void:
 		clock = t
 		_mat.set_shader_parameter("phase", t)
-		_mat.set_shader_parameter("seed", seed)
+		_mat.set_shader_parameter("seed", spin_seed)
 		if finish != "common":
 			queue_redraw()
 			pill.queue_redraw()
@@ -203,9 +120,6 @@ class Slot extends Control:
 		sheen.modulate.a = 1.0 - 0.6 * blur_k
 		pill.modulate.a = 1.0 - 0.75 * blur_k
 
-	func set_strength(s: float) -> void:
-		_mat.set_shader_parameter("strength", s)
-
 	func inner() -> Rect2:
 		return Rect2(Vector2.ZERO, size).grow(-5.0 * k())
 
@@ -216,14 +130,14 @@ class Slot extends Control:
 		_mat.set_shader_parameter("rect_size", r.size)
 		pill.position = Vector2.ZERO
 		pill.size = size
-		_mat.set_shader_parameter("finish", CardSpinFx.tier_of(finish))
+		_mat.set_shader_parameter("finish", FinishLook.tier(finish))
 
 	func _draw() -> void:
 		var kk := k()
 		var r := Rect2(Vector2.ZERO, size)
 		var rad := 6.0 * kk
-		var glow: Color = CardSpinFx.GLOW.get(finish, Color(0, 0, 0, 0))
-		var edge := CardSpinFx.edge_color(finish, clock)
+		var glow: Color = FinishLook.GLOW.get(finish, Color(0, 0, 0, 0))
+		var edge := FinishLook.edge(finish, clock)
 		if finish == "holo":
 			glow = Color(edge, 0.5)
 		GiltDraw.shadow(self, r, Color(0, 0, 0, 0.55), 10.0 * kk, 4.0 * kk, rad)
@@ -256,7 +170,7 @@ class Slot extends Control:
 		if not show_pill:
 			return
 		var kk := k()
-		var label := String(CardSpinFx.LABELS.get(finish, "Common")).to_upper()
+		var label := String(FinishLook.NAMES.get(finish, "Common")).to_upper()
 		var f := Gilt.label_font(1.5)
 		var px := maxi(6, roundi(10.0 * kk))
 		var tw := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
@@ -264,36 +178,14 @@ class Slot extends Control:
 		var gap := 5.0 * kk
 		var pw := maxf(96.0 * kk, dot + gap + tw + 26.0 * kk)
 		var pr := Rect2((size.x - pw) / 2.0, size.y - 34.0 * kk, pw, 22.0 * kk)
-		var edge := CardSpinFx.edge_color(finish, clock)
+		var edge := FinishLook.edge(finish, clock)
 		GiltDraw.box(pill, pr, Color("0d0b0ae6"), Color(edge, 0.9 if finish != "common" else 0.55), 11.0 * kk)
 		var x0 := pr.position.x + (pr.size.x - (dot + gap + tw)) / 2.0
 		var cy := pr.get_center().y
-		CardSpinFx.swatch(pill, Vector2(x0 + dot / 2.0, cy), dot, finish, clock)
+		FinishLook.draw_dot(pill, Vector2(x0 + dot / 2.0, cy), dot, finish, clock)
 		var base := cy + (f.get_ascent(px) - f.get_descent(px)) / 2.0
 		pill.draw_string(f, Vector2(x0 + dot + gap, base), label, HORIZONTAL_ALIGNMENT_LEFT, -1, px,
 			Color(Gilt.IVORY, 0.95))
-
-
-## A finish swatch (the legend's and the pills' dot): a rounded square `px` across centred at `c`.
-static func swatch(ci: CanvasItem, c: Vector2, px: float, finish: String, t: float = 0.0) -> void:
-	var r := Rect2(c - Vector2(px, px) / 2.0, Vector2(px, px))
-	match finish:
-		"foil":
-			GiltDraw.box(ci, r, Color("cfdbe8"), Color(1, 1, 1, 0.4), px * 0.3)
-			ci.draw_line(r.position + Vector2(px * 0.25, px * 0.85), r.position + Vector2(px * 0.75, px * 0.15), Color(1, 1, 1, 0.8),
-				maxf(1.0, px * 0.18), true)
-		"gilded":
-			GiltDraw.box(ci, r, Color("e8b45a"), Color(1, 0.95, 0.8, 0.5), px * 0.3)
-			ci.draw_line(r.position + Vector2(px * 0.25, px * 0.85), r.position + Vector2(px * 0.75, px * 0.15), Color(1, 0.97, 0.85, 0.85),
-				maxf(1.0, px * 0.18), true)
-		"holo":
-			var n := 6
-			for i in n:
-				var a := Rect2(r.position + Vector2(r.size.x * float(i) / n, 0.0), Vector2(r.size.x / n + 0.5, r.size.y))
-				ci.draw_rect(a, rainbow_at(float(i) / n + t * 0.1))
-			GiltDraw.box(ci, r, Color.TRANSPARENT, Color(1, 1, 1, 0.5), px * 0.3)
-		_:
-			GiltDraw.box(ci, r, Color("6e6353"), Color(1, 1, 1, 0.3), px * 0.3)
 
 
 # --------------------------------------------------------------------------------------------------------- pointer
@@ -342,7 +234,7 @@ class Pointer extends Control:
 			var x := (r.position.x if side < 0.0 else r.end.x) + side * (4.0 + 16.0 * float(m[1]))
 			var y := r.end.y + 12.0 - (r.size.y + 36.0) * ph
 			var a := wind * sin(ph * PI)
-			CardSpinFx.sparkle(self, Vector2(x, y), float(m[3]) * (0.9 + 0.8 * wind), a, Color("f6dc9a"))
+			GiltDraw.sparkle(self, Vector2(x, y), float(m[3]) * (0.9 + 0.8 * wind), a, Color("f6dc9a"))
 
 	## A gold triangle pointing at the strip (`dir` 1 = down, from above; -1 = up, from below), tip at `tip`.
 	func _tri(tip: Vector2, dir: float, glow: float) -> void:
@@ -395,7 +287,7 @@ class TitleLetters extends Control:
 		fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_mat = ShaderMaterial.new()
 		_mat.shader = load(CardSpinFx.TITLE_SHADER)
-		_mat.set_shader_parameter("rainbow", CardSpinFx.rainbow_tex())
+		_mat.set_shader_parameter("rainbow", FinishLook.rainbow_tex())
 		fill.material = _mat
 		fill.draw.connect(_draw_fill)
 		add_child(fill)
@@ -405,8 +297,8 @@ class TitleLetters extends Control:
 		text = p_text
 		finish = p_finish
 		holo = 1.0 if p_finish == "holo" else 0.0
-		glow_col = CardSpinFx.TITLE_GLOW.get(p_finish, CardSpinFx.TITLE_GLOW["common"])
-		var g: Array = CardSpinFx.TITLE_GRAD.get(p_finish, CardSpinFx.TITLE_GRAD["common"])
+		glow_col = FinishLook.TITLE_GLOW.get(p_finish, FinishLook.TITLE_GLOW["common"])
+		var g: Array = FinishLook.TITLE_GRAD.get(p_finish, FinishLook.TITLE_GRAD["common"])
 		_mat.set_shader_parameter("c0", g[0])
 		_mat.set_shader_parameter("c1", g[1])
 		_mat.set_shader_parameter("c2", g[2])
@@ -431,22 +323,13 @@ class TitleLetters extends Control:
 		_mat.set_shader_parameter("top", asc * 0.12)
 		_mat.set_shader_parameter("height", asc * 0.95)
 		_mat.set_shader_parameter("width", maxf(1.0, _w))
+		set_process(true)
 		queue_redraw()
 		fill.queue_redraw()
-
-	## The width of the line's ink (the tracking after the last letter excluded).
-	func line_width() -> float:
-		return _w
-
-	func line_height() -> float:
-		return _font.get_height(px)
 
 	func play() -> void:
 		t = 0.0 if not still else 100.0
 		set_process(true)
-
-	func settled() -> bool:
-		return t >= STAGGER * text.length() + LETTER_S
 
 	func _ready() -> void:
 		set_process(true)
@@ -462,6 +345,9 @@ class TitleLetters extends Control:
 			_mat.set_shader_parameter("sweep", -1.0)
 		queue_redraw()
 		fill.queue_redraw()
+		# The letters have landed and the finish has no glint or rainbow to move: this is the last drawing.
+		if still or (finish == "common" and t > STAGGER * text.length() + LETTER_S):
+			set_process(false)
 
 	## Letter `i`'s state now: [alpha, y offset, scale].
 	func _letter(i: int) -> Array:
@@ -544,7 +430,7 @@ class Ribbon extends Control:
 		var r := Rect2(Vector2.ZERO, size)
 		var rad := minf(size.y / 2.0, 14.0)
 		GiltDraw.shadow(self, r, Color(0, 0, 0, 0.6), 8.0, 3.0, rad)
-		var e := CardSpinFx.rainbow_at(clock * 0.2) if rainbow else edge
+		var e := FinishLook.rainbow_at(clock * 0.2) if rainbow else edge
 		GiltDraw.shadow(self, r, Color(e, 0.35), 10.0, 0.0, rad)
 		GiltDraw.box(self, r, fill, Color.TRANSPARENT, rad)
 		# A lighter top half (the design's glossy tab).
@@ -565,7 +451,7 @@ class Ribbon extends Control:
 ## the glow, the halo hugging the card, the rays, the burst ring and flash, the burst of sparks, and sparkles.
 ## `tier` 0..3 escalates it; `alt` adds the alt art beat's second burst at `alt_at`.
 class ResultFx extends Control:
-	const STAGE := Vector2(1600, 1000)
+	const STAGE := StageLayout.STAGE
 	## Sparkles around the card: [x, y, size] on the 1600 x 1000 stage (design Sparkle).
 	const SPARKS := [[560, 260, 22], [700, 200, 14], [1048, 300, 24], [480, 440, 12], [1120, 450, 14], [570, 620, 18],
 		[1030, 600, 16], [920, 690, 10], [650, 690, 10], [1000, 210, 12], [460, 320, 10], [1150, 560, 10], [760, 180, 10],
@@ -662,15 +548,15 @@ class ResultFx extends Control:
 				1:
 					col = Color(0.85, 0.93, 1.0) if i % 2 == 0 else Color(1, 1, 1)
 				3:
-					col = CardSpinFx.rainbow_at(float(i) / 7.0 + (0.0 if still else t * 0.05))
-			CardSpinFx.sparkle(self, Vector2(float(sp[0]), float(sp[1])), float(sp[2]) * (0.75 + 0.4 * tw) * sk, sk * (0.45 + 0.55 * tw), col)
+					col = FinishLook.rainbow_at(float(i) / 7.0 + (0.0 if still else t * 0.05))
+			GiltDraw.sparkle(self, Vector2(float(sp[0]), float(sp[1])), float(sp[2]) * (0.75 + 0.4 * tw) * sk, sk * (0.45 + 0.55 * tw), col)
 		if flash > 0.0:
 			draw_rect(Rect2(Vector2(-400, -400), STAGE + Vector2(800, 800)), Color(1, 0.98, 0.95, flash * 0.5))
 
 	func _glow(c: Vector2, sz: Vector2, col: Color) -> void:
 		if col.a <= 0.0:
 			return
-		draw_texture_rect(CardSpinFx.radial(Color(col, 1.0)), Rect2(c - sz / 2.0, sz), false, Color(1, 1, 1, col.a))
+		draw_texture_rect(GiltDraw.glow(Color(col, 1.0)), Rect2(c - sz / 2.0, sz), false, Color(1, 1, 1, col.a))
 
 	## The holographic halo: four coloured glows orbiting the card slowly (a swirling rainbow), over a violet base.
 	func _holo_halo(c: Vector2, appear: float) -> void:
@@ -716,7 +602,7 @@ class ResultFx extends Control:
 		var e := _out(k)
 		var r := 140.0 + 420.0 * e
 		var a := (1.0 - k) * 0.8
-		var col := Color(0.86, 0.92, 1.0) if p_tier == 1 else (Color("f3dda4") if p_tier == 2 else CardSpinFx.rainbow_at(t * 0.3))
+		var col := Color(0.86, 0.92, 1.0) if p_tier == 1 else (Color("f3dda4") if p_tier == 2 else FinishLook.rainbow_at(t * 0.3))
 		for i in 4:
 			draw_arc(c, r, 0.0, TAU, 128, Color(col, 0.08 * a), 3.0 + 6.0 * i, true)
 		draw_arc(c, r, 0.0, TAU, 128, Color(col, a), 2.0, true)
@@ -730,7 +616,7 @@ class ResultFx extends Control:
 			var p: Array = _parts[i]
 			var dist := float(p[1]) * _out(minf(1.0, tt / 0.9))
 			var pos := c + Vector2(cos(float(p[0])), sin(float(p[0])) * 0.8) * dist + Vector2(0, 60.0 * k * k)
-			var col := Color("f6d68a") if p_tier == 2 else CardSpinFx.rainbow_at(float(p[3]))
+			var col := Color("f6d68a") if p_tier == 2 else FinishLook.rainbow_at(float(p[3]))
 			var a := 1.0 - k
 			var s := float(p[2]) * (1.0 - 0.4 * k)
-			CardSpinFx.sparkle(self, pos, s * 1.8, a, col)
+			GiltDraw.sparkle(self, pos, s * 1.8, a, col)

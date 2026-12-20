@@ -8,10 +8,6 @@ const SPAWN := 155
 const LARVA := 156
 
 
-func port() -> int:
-	return 24798
-
-
 func test_client_transforms_its_spawn_and_both_seats_see_the_larva() -> void:
 	# Arrange: the client's Spawn on the Field; its next turn starts with the prompt.
 	var m: MatchEngine = await _client_turn2()

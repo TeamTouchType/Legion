@@ -10,10 +10,6 @@ const CHIDORI_MONK := 27       # 2026-12-09: Hydra (20 ATK; On Summon: 1 Infiltr
 const ALEXANDERS_ARROW := 103
 
 
-func port() -> int:
-	return 24791
-
-
 func test_plan_b_over_network_resolves_depth_first_heals_last_and_client_view_matches() -> void:
 	# Arrange
 	var m: MatchEngine = await _client_turn2()

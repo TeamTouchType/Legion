@@ -44,6 +44,7 @@ class LoggedEngine extends MatchEngine:
 		return r
 
 
+var forecast := BotForecast.new(BotWeights.new())
 var opts := {"games": 6, "seed": 1, "a": "new", "b": "new", "draft": 0.25, "quiet": false}
 var tally := {}
 var wins := 0
@@ -65,7 +66,7 @@ func _run() -> void:
 	CardDB.ensure_loaded()
 	if opts.get("nocap", false):
 		# No time cap on a plan (both brains): decisions independent of the machine's load, so runs are repeatable.
-		BotPlanner.TIME_CAP_MS = 0
+		BotWeights.tune({"TIME_CAP_MS": 0})
 		V2Planner.TIME_CAP_MS = 0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(opts["seed"])
@@ -195,7 +196,7 @@ func _units(m: MatchEngine) -> Dictionary:
 	var out := {}
 	for p in 2:
 		for u in m.field_units(p):
-			out[u] = {"ctl": p, "st": m.cards[u]["st"].duplicate(), "name": m.name_of(u), "worth": snappedf(BotForecast.worth(m, u), 0.1)}
+			out[u] = {"ctl": p, "st": m.cards[u]["st"].duplicate(), "name": m.name_of(u), "worth": snappedf(forecast.worth(m, u), 0.1)}
 	return out
 
 
@@ -211,7 +212,7 @@ func _check_attack(m: MatchEngine, pd: Dictionary, cmd: Dictionary, game: int) -
 
 ## A moving from the Battle Phase to the Recovery Phase: units it left in Attack stance without attacking.
 func _check_end_turn(m: MatchEngine, game: int) -> void:
-	var s := BotForecast.snapshot(m)
+	var s := forecast.snapshot(m)
 	for r in s["units"]:
 		if int(r["p"]) != 0 or String(r["stance"]) != "atk" or r["attacked"]:
 			continue
@@ -249,10 +250,10 @@ func _loss(s: Dictionary, t: Dictionary, st: String) -> float:
 	for a in s["units"]:
 		if int(a["p"]) == int(t["p"]) or not a["alive"] or a["locked"] or int(a["para"]) > 1:
 			continue
-		if not (t in BotForecast._targets(s, a)):
+		if not (t in BotForecast.targets(s, a)):
 			continue
 		var r := BotForecast.outcome(s, a, t)
-		var l := (float(t["worth"]) if r["t_dies"] else 0.0) + BotForecast.HPW * float(r["dmg_def"])
+		var l := (float(t["worth"]) if r["t_dies"] else 0.0) + forecast.w.hpw * float(r["dmg_def"])
 		worst = maxf(worst, l)
 	t["stance"] = keep
 	return worst

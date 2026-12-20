@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## Owner feedback of 6 Dec 2026 on the between-game Rewards screens (design/ui-feedback-2026-12-06.md, owner's
 ## answer "Rewards too"): "Choose your spoils" has no Claim button, a click on an offered card claims it into
 ## the deck (P8), no kind line under the cards (P7) and bigger cards closer together (P11); Change basic units
@@ -29,25 +29,13 @@ func _series_at_rewards() -> Series:
 	return s
 
 
-func _host(s: Series) -> LocalHost:
-	var host: LocalHost = auto_free(LocalHost.new())
-	add_child(host)
-	host.start({"resume": s})
-	return host
-
-
 func _screen(host: LocalHost, sz: Vector2 = Vector2(1600, 1000)) -> GameScreen:
 	var gs: GameScreen = auto_free(GameScreen.new())
 	gs.size = sz
 	add_child(gs)
 	await gs.attach(host.seats[0])
-	await _settle()
+	await settle()
 	return gs
-
-
-func _settle() -> void:
-	for i in 4:
-		await await_idle_frame()
 
 
 func _box(gs: GameScreen) -> Control:
@@ -61,13 +49,13 @@ func _offer_cards(gs: GameScreen) -> Array:
 ## Opens the Unit draft offer for seat 0 (spends its pick at the authority, as Draft Unit does).
 func _open_offer(host: LocalHost) -> void:
 	host.handle(0, {"t": "reward_type", "category": "unit"})
-	await _settle()
+	await settle()
 
 
 func test_spoils_page_has_no_claim_button_and_no_kind_lines() -> void:
 	# Arrange
 	var s := _series_at_rewards()
-	var host := _host(s)
+	var host := resume_host(s)
 	var gs := await _screen(host)
 	# Act
 	await _open_offer(host)
@@ -84,7 +72,7 @@ func test_spoils_page_has_no_claim_button_and_no_kind_lines() -> void:
 func test_click_on_an_offered_card_adds_it_to_the_deck() -> void:
 	# Arrange
 	var s := _series_at_rewards()
-	var host := _host(s)
+	var host := resume_host(s)
 	var gs := await _screen(host)
 	await _open_offer(host)
 	var w: CardWidget = _offer_cards(gs)[1]
@@ -92,7 +80,7 @@ func test_click_on_an_offered_card_adds_it_to_the_deck() -> void:
 	var before: int = s.decks[0].count(id)
 	# Act: one click (reduce motion: the take is sent at once).
 	w.pressed.emit(w)
-	await _settle()
+	await settle()
 	# Assert
 	assert_int(s.decks[0].count(id)).is_equal(before + 1)
 	assert_bool(bool(s.rewards[0]["pending"])).is_false()
@@ -100,7 +88,7 @@ func test_click_on_an_offered_card_adds_it_to_the_deck() -> void:
 
 func test_double_click_on_an_offered_card_takes_one_copy() -> void:
 	var s := _series_at_rewards()
-	var host := _host(s)
+	var host := resume_host(s)
 	var gs := await _screen(host)
 	await _open_offer(host)
 	var w: CardWidget = _offer_cards(gs)[0]
@@ -108,7 +96,7 @@ func test_double_click_on_an_offered_card_takes_one_copy() -> void:
 	var before: int = s.decks[0].size()
 	w.pressed.emit(w)
 	w.pressed.emit(w)
-	await _settle()
+	await settle()
 	assert_int(s.decks[0].size()).is_equal(before + 1)
 	assert_int(s.decks[0].count(id)).is_greater(0)
 
@@ -118,7 +106,7 @@ func test_spoils_cards_fill_the_centre_with_the_tight_gap() -> void:
 	# its own): the three cards side by side across the centre column, the tight gap between them.
 	# Arrange
 	var s := _series_at_rewards()
-	var host := _host(s)
+	var host := resume_host(s)
 	var gs := await _screen(host)
 	# Act
 	await _open_offer(host)
@@ -140,16 +128,16 @@ func test_spoils_cards_fill_the_centre_with_the_tight_gap() -> void:
 func test_change_basics_has_no_current_now_or_after_text_and_still_changes() -> void:
 	# Arrange
 	var s := _series_at_rewards()
-	var host := _host(s)
+	var host := resume_host(s)
 	var gs := await _screen(host)
 	gs.overlays.rewards.choose_mode("basic")
-	await _settle()
+	await settle()
 	var picker := _box(gs).find_child("BasicUnitPicker", true, false) as BasicUnitPicker
 	assert_object(picker).is_not_null()
 	var to_type := "Fire" if picker.current_type != "Fire" else "Water"
 	# Act
 	picker.choose(to_type, picker.race)
-	await _settle()
+	await settle()
 	# Assert: no caption names the current / now / after unit.
 	for l in picker.find_children("*", "Label", true, false):
 		var t := (l as Label).text.to_lower()
@@ -158,7 +146,7 @@ func test_change_basics_has_no_current_now_or_after_text_and_still_changes() -> 
 	var ok := _box(gs).find_child("RewardConfirm", true, false) as BaseButton
 	assert_bool(ok.disabled).is_false()
 	ok.pressed.emit()
-	await _settle()
+	await settle()
 	var basics: Array = s.decks[0].filter(func(id): return String(CardDB.get_def(int(id)).get("category", "")) == "basic_unit")
 	assert_bool(basics.is_empty()).is_false()
 	for id in basics:

@@ -6,6 +6,8 @@ extends GdUnitTestSuite
 ## two bots) keep the strongest Structure deck at once.
 
 
+var _decks := BotDeckScore.new(BotWeights.new())
+
 func _series(mode: String, deck_mode: String = "starter", pick: bool = false) -> Series:
 	var s := Series.new()
 	s.setup({"seed": 19, "best_of": 3, "deck_mode": deck_mode, "mode": mode, "names": ["Player", "Bot"], "bot_deck_pick": pick})
@@ -32,14 +34,14 @@ func test_the_bot_waits_for_the_players_deck_then_matches_its_strength() -> void
 	assert_str(String(cmd.get("t", ""))).is_equal("pick_starter")
 	var i := int(cmd["index"])
 	assert_int(i).is_not_equal(3)
-	var want := BotDeckScore.score(mine)
-	var got := BotDeckScore.score(s.starters[i]["main"] + s.starters[i]["extra"])
+	var want := _decks.score(mine)
+	var got := _decks.score(s.starters[i]["main"] + s.starters[i]["extra"])
 	var best_gap := INF
 	for k in s.starters.size():
 		if k == 3:
 			continue
-		best_gap = minf(best_gap, absf(BotDeckScore.score(s.starters[k]["main"] + s.starters[k]["extra"]) - want))
-	assert_float(absf(got - want)).is_less_equal(maxf(best_gap, absf(want) * BotDrafter.MATCH_TOLERANCE) + 0.001)
+		best_gap = minf(best_gap, absf(_decks.score(s.starters[k]["main"] + s.starters[k]["extra"]) - want))
+	assert_float(absf(got - want)).is_less_equal(maxf(best_gap, absf(want) * _decks.w.match_tolerance) + 0.001)
 	# And the series starts once the bot locks it in
 	assert_str(s.submit(1, cmd)).is_empty()
 	assert_str(s.stage).is_equal(Series.STAGE_GAME)
@@ -50,7 +52,7 @@ func test_a_weak_deck_meets_a_weaker_bot_deck_than_a_strong_one() -> void:
 	var s := _series("bot")
 	var scores: Array = []
 	for k in s.starters.size():
-		scores.append(BotDeckScore.score(s.starters[k]["main"] + s.starters[k]["extra"]))
+		scores.append(_decks.score(s.starters[k]["main"] + s.starters[k]["extra"]))
 	var lo := scores.find(scores.min())
 	var hi := scores.find(scores.max())
 	var bot := _drafter()

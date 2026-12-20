@@ -133,3 +133,14 @@ basic Race+Type change, coin flip, discard animation). Checklist:
 
 ## 2026-12-04 Card Art Studio
 - New local tool `tools/card-art-studio/` (run.sh, port 8765): per-card art review, 2:3 crop preview, Claude (claude-opus-5-5) writes prompts, OpenAI paints 3 options at 1000x1500, Use replaces legion/assets/art/cards/<id>.webp with a backup in data/backups. Tested against mock APIs only; uncommitted.
+
+## 2026-12-19 LAN hosting + refactor (0.8.27, uncommitted)
+- Done. Report, questions for the owner and restore points: `production/refactor-2026-12-19/REPORT.md`. Builds of 0.8.27 in `build/`.
+- Waiting for the owner: try the build, the questions in the report, commit and publish.
+
+## 2026-12-19/20 Bot v4: four levels, Expert sees every card (uncommitted)
+- Design and every result: `design/bot-v4.md`. Code in `legion/src/ai/bot_{playout,race,reads,lessons}.gd` + `bot_brain.gd`;
+  levels in `legion/data/bot_config.json`; tests `tests/unit/ai/bot_v4_test.gd`, `tests/unit/ui/bot_levels_2026_12_19_test.gd`.
+- Against v3: Hard 51.5% (400), Normal 41%, Easy 26%; v4's drafted deck 83.7% of series. Expert vs Hard 55.2% of 600 new
+  games after the Trap-planning fix (20 Dec). Restore points refs/checkpoints/36..38 (+ later ones).
+- Waiting for the owner: try the build, commit and publish (0.8.27 not yet published either).

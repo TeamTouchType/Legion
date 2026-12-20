@@ -52,6 +52,7 @@ func _init() -> void:
 func _build(back_text: String) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	builder = DeckBuilder.new()
+	builder.back_to_decks = false
 	add_child(builder)
 	builder.new_deck()
 	var bar := builder.header

@@ -4,7 +4,7 @@ extends GdUnitTestSuite
 ## unit, and the picks are summed per category.
 ## Story: design/owner-feedback-2026-10-22.md J30.
 
-const View := preload("res://src/ui/game/deck_select_view.gd")
+const View := preload("res://src/ui/game/draft_view.gd")
 
 
 func _dr(complete: bool) -> Dictionary:
@@ -18,7 +18,7 @@ func test_p9_left_panel_has_no_basic_unit_row() -> void:
 	# Owner, 6 Dec 2026 (P9): no basic unit row among the categories. O24 (7 Dec 2026) put the basic unit's Change at
 	# the panel's foot once the draft was done; owner, 8 Dec 2026: it is in the centre (confirm_pane) instead.
 	for complete in [false, true]:
-		var v: DeckSelectView = View.new(null)
+		var v: DraftView = View.new(null)
 		var ft: Control = auto_free(v.category_tabs(_dr(complete)))
 		add_child(ft)
 		assert_object(ft.find_child("BasicChip", true, false)).is_null()
@@ -28,8 +28,8 @@ func test_p9_left_panel_has_no_basic_unit_row() -> void:
 
 func test_j30_complete_draft_opens_no_category_and_confirms_from_the_pane() -> void:
 	# Owner, 9 Dec 2026: the basic unit picker is inline in the pane (no Change step) until Confirm deck.
-	var v: DeckSelectView = View.new(null)
-	var ft: DeckSelectView.CategoryList = auto_free(v.category_tabs(_dr(true)))
+	var v: DraftView = View.new(null)
+	var ft: DraftView.CategoryList = auto_free(v.category_tabs(_dr(true)))
 	add_child(ft)
 	assert_str(ft.selected).is_empty()
 	var pane: Control = auto_free(v.confirm_pane(_dr(true)))
@@ -37,9 +37,3 @@ func test_j30_complete_draft_opens_no_category_and_confirms_from_the_pane() -> v
 	assert_object(pane.find_child("ConfirmSelections", true, false)).is_not_null()
 	assert_object(pane.find_child("BasicUnitPicker", true, false)).is_not_null()
 	assert_object(pane.find_child("ChangeBasicComplete", true, false)).is_null()
-
-
-func test_j30_drafted_counts_group_the_extra_deck_kinds() -> void:
-	var picked := [{"category": "unit"}, {"category": "unit"}, {"category": "fusion"}, {"category": "arcane"},
-		{"category": "spirit"}, {"category": "spell"}]
-	assert_dict(View.drafted_counts(picked)).is_equal({"unit": 2, "extra": 3, "spell": 1})

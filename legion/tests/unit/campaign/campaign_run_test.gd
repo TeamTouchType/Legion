@@ -31,10 +31,16 @@ func test_map_has_twelve_floors_and_a_boss_with_two_to_four_rooms_each() -> void
 		assert_str(String(m["rooms"][int(m["boss"])]["kind"])).is_equal("boss")
 
 
+## True when every room leads on (the boss excepted) and every room past the first floor can be reached.
+func _connected(m: Dictionary) -> bool:
+	return (m["rooms"] as Array).all(func(r): return (int(r["id"]) == int(m["boss"]) or not (r["links"] as Array).is_empty()) \
+		and (int(r["tier"]) == 0 or not CampaignMap.parents(m, int(r["id"])).is_empty()))
+
+
 func test_map_has_no_dead_ends_and_no_room_over_three_links() -> void:
 	for sd in SEEDS:
 		var m := CampaignMap.generate(sd, _cfg(), Series.load_starters())
-		assert_bool(CampaignMap.connected(m)).override_failure_message("seed %d" % sd).is_true()
+		assert_bool(_connected(m)).override_failure_message("seed %d" % sd).is_true()
 		for r in m["rooms"]:
 			assert_int((r["links"] as Array).size()).override_failure_message("seed %d room %d" % [sd, r["id"]]).is_less_equal(3)
 			assert_int(CampaignMap.parents(m, int(r["id"])).size()).override_failure_message("seed %d room %d in" % [sd, r["id"]]).is_less_equal(3)
@@ -165,8 +171,9 @@ func test_a_campaign_rooms_draft_a_card_offers_the_series_categories() -> void:
 	var id: int = run.reachable()[0]
 	run.enter(id)
 	var s := _series(run.series_config("combat", id))
-	assert_array(s.reward_types()).is_equal(Series.REWARD_TYPES)
-	assert_array(s.reward_types()).not_contains(["all"])
+	assert_str(s.stage).is_equal(Series.STAGE_GAME)
+	s.submit(1, {"t": "concede"})
+	assert_array(s.view_for(0)["rewards"]["types"]).is_equal(Series.REWARD_TYPES)
 
 
 func test_a_won_fight_pays_its_gold_offers_a_card_of_the_beaten_deck_and_keeps_the_hp_lost() -> void:
@@ -319,10 +326,10 @@ func test_each_rest_reward_is_taken_once_per_visit() -> void:
 	var s: Series = _rest(10, 1000)[1]
 	# Act / assert: each one once; the second is refused and spends nothing.
 	assert_str(s.submit(0, {"t": "reward_heal"})).is_empty()
-	assert_str(s.submit(0, {"t": "reward_heal"})).is_equal(Series.ALREADY_TAKEN)
+	assert_str(s.submit(0, {"t": "reward_heal"})).is_equal(SeriesRewards.ALREADY_TAKEN)
 	assert_str(s.submit(0, {"t": "reward_duplicate", "deck_index": 0})).is_empty()
 	var left := int(s.rewards[0]["left"])
-	assert_str(s.submit(0, {"t": "reward_duplicate", "deck_index": 1})).is_equal(Series.ALREADY_TAKEN)
+	assert_str(s.submit(0, {"t": "reward_duplicate", "deck_index": 1})).is_equal(SeriesRewards.ALREADY_TAKEN)
 	assert_int(int(s.rewards[0]["left"])).is_equal(left)
 	assert_int(s.campaign_hp).is_equal(30)
 	assert_array(s.rewards[0]["used"]).is_equal(["heal", "duplicate"])
@@ -343,16 +350,16 @@ func test_a_rest_upgrade_counts_as_taken_once_its_gold_is_spent() -> void:
 	assert_array(s.rewards[0]["used"]).is_equal(["upgrade"])
 	s.submit(0, {"t": "reward_upgrade_pick", "index": 0})
 	# Assert: no second upgrade.
-	assert_str(s.submit(0, {"t": "reward_upgrade", "deck_index": ui})).is_equal(Series.ALREADY_TAKEN)
+	assert_str(s.submit(0, {"t": "reward_upgrade", "deck_index": ui})).is_equal(SeriesRewards.ALREADY_TAKEN)
 
 
 func test_a_rest_reward_the_gold_cannot_pay_is_refused() -> void:
 	# Arrange: 80 gold (Heal or Duplicate, not Upgrade).
 	var s: Series = _rest(30, 80)[1]
 	# Act / assert: Upgrade refused; after Duplicate (20 left) Heal is too.
-	assert_str(s.submit(0, {"t": "reward_upgrade", "deck_index": 0})).is_equal(Series.NOT_ENOUGH_POINTS)
+	assert_str(s.submit(0, {"t": "reward_upgrade", "deck_index": 0})).is_equal(SeriesRewards.NOT_ENOUGH_GOLD)
 	assert_str(s.submit(0, {"t": "reward_duplicate", "deck_index": 0})).is_empty()
-	assert_str(s.submit(0, {"t": "reward_heal"})).is_equal(Series.NOT_ENOUGH_POINTS)
+	assert_str(s.submit(0, {"t": "reward_heal"})).is_equal(SeriesRewards.NOT_ENOUGH_GOLD)
 	assert_int(int(s.rewards[0]["left"])).is_equal(80 - _rest_cost("duplicate"))
 	assert_array(s.rewards[0]["used"]).is_equal(["duplicate"])
 

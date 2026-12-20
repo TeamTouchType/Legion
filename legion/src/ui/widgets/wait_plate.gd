@@ -100,7 +100,10 @@ class StatusDot extends Control:
 		custom_minimum_size = Vector2(16, 16)
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		set_process(not d)
+
+	## At ready, not in _init: Godot turns _process on as a node becomes ready.
+	func _ready() -> void:
+		set_process(not done)
 
 	func _process(delta: float) -> void:
 		if not UIStyle.reduce_motion:

@@ -11,7 +11,6 @@ extends RefCounted
 ## without "art" still falls back to the procedural vector sigil (_draw_sigil).
 ## Textures load once and are shared (one draw call per painted back).
 ##
-##     CardBack.draw(painter, 6.0)                 # the chosen back
 ##     CardBack.draw_art(ci, rect, s, "wyrm")      # a given back (the picker)
 
 const BODY := Color("1d1630")
@@ -82,19 +81,6 @@ static func texture(id: String = "") -> Texture2D:
 	if not _textures.has(path):
 		_textures[path] = load(path) as Texture2D
 	return _textures[path]
-
-
-## Framed card back filling the painter's portrait rect; `radius` is the corner radius in base
-## units, `id` the back ("" = the chosen one).
-static func draw(pt: CardPainter, radius: float, id: String = "") -> void:
-	var s := pt.s
-	var st := style(id)
-	var sb := pt.sbox(st["body"], st["border"], maxi(2, roundi(2.8 * s)), roundi(radius * s))
-	sb.shadow_color = Color(0, 0, 0, 0.5)
-	sb.shadow_size = roundi(6.0 * s)
-	sb.shadow_offset = pt.shadow_off(3.0 * s)
-	pt.ci.draw_style_box(sb, Rect2(Vector2.ZERO, pt.ps))
-	draw_art(pt.ci, Rect2(Vector2.ZERO, pt.ps), s, id)
 
 
 ## Back art inside `card` at scale `s` (no body or border): the painted centre or the violet

@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## L8 (owner feedback 2026-11-05): every status event plays its own look, sound and name (FxStatus);
 ## several on one card are staggered, never piled up; a Cleanse / Curse ward plays its own flash.
 ## Batches come from the real rules engine (MatchView.log_for), as the screen sees them.
@@ -18,13 +18,6 @@ func _batch(m: MatchEngine, viewer: int, since: int) -> Array:
 
 func _since(m: MatchEngine) -> int:
 	return int(m.log_entries[-1]["seq"])
-
-
-func _screen() -> GameScreen:
-	var gs: GameScreen = auto_free(GameScreen.new())
-	gs.size = Vector2(1600, 1000)
-	add_child(gs)
-	return gs
 
 
 func _tags(plan: Array, prefix: String) -> Array:
@@ -54,7 +47,7 @@ func test_three_statuses_on_one_card_are_staggered_with_their_sounds() -> void:
 	var batch := {}
 	for s in ["poison", "burn", "curse"]:
 		m.apply_status(u, s, 1, batch)
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	# Act
 	gs.fx.play(_batch(m, 0, since), {})
@@ -81,7 +74,7 @@ func test_statuses_on_different_cards_are_not_held_back() -> void:
 	var since := _since(m)
 	m.apply_status(a, "poison", 1)
 	m.apply_status(b, "poison", 1)
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	gs.fx.play(_batch(m, 0, since), {})
 	var looks := _tags(gs.fx.last_plan, "status:")
@@ -98,7 +91,7 @@ func test_a_ward_stopping_a_status_plays_the_blocked_flash_and_cue() -> void:
 	m.apply_status(u, "poison", 2)
 	var ev := _batch(m, 0, since)
 	assert_bool(ev.any(func(e): return e["k"] == "status_blocked" and e["by"] == "cleanse")).is_true()
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	gs.fx.play(ev, {})
 	assert_int(_tags(gs.fx.last_plan, "status_blocked").size()).is_equal(1)
@@ -135,7 +128,7 @@ func test_reduce_motion_plays_no_travel_or_particles() -> void:
 	var since := _since(m)
 	m.apply_status(u, "poison", 1)
 	m.apply_status(u, "burn", 1)
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	gs.fx.play(_batch(m, 0, since), {})
 	var looks := _tags(gs.fx.last_plan, "status:")

@@ -205,8 +205,8 @@ func test_final_board_can_be_read() -> void:
 	gs.inspect.close_all()
 	gs.selection.open_pile("draw")
 	gs.render_all()
-	assert_str(gs.details.pile_zone).is_equal("draw")
-	gs.details.close_pile()
+	assert_str(gs.piles.zone).is_equal("draw")
+	gs.piles.close()
 	# Both tabs of the right pane.
 	var tabs := gs.sidebar.tabs
 	assert_bool((tabs.tabs[SideTabs.LOG] as Control).visible).is_true()
@@ -268,4 +268,4 @@ func test_main_menu_row_after_the_series_leaves_without_a_question() -> void:
 	gs.leave_to_menu.connect(func(): left[0] = true)
 	gs.menu.item("return").pressed.emit()
 	assert_bool(left[0]).is_true()
-	assert_object(gs.menu.dialog()).is_null()
+	assert_object(gs.leave.dialog()).is_null()

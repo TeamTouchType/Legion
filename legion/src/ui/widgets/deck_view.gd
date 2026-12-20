@@ -4,11 +4,55 @@ extends RefCounted
 ## series / draft deck (GameSeriesOverlay.show_deck_list) and the campaign map's (CampaignMapScreen.show_deck).
 ## One card per copy, in the card list's index order (plainer copies first), under the "Main deck" / "Extra deck"
 ## section headers with their counts; as many columns as the list's width takes at the readable card width, each
-## card widened so the rows fill the list (GameSeriesOverlay.deck_modal_card: no dead band at the right). Hovering
+## card widened so the rows fill the list (modal_card: no dead band at the right). Hovering
 ## flips a card to its rules, right-click inspects it, and the cards reveal one by one as the modal opens
 ## (CardReveal).
 ##
 ##     DeckView.open_modal(parent, DeckView.run_cards(ids, upgrades), "Your deck", "Deck · 20", Vector2(980, 720))
+
+## The least a card of a deck list measures (the readable card width).
+const CARD := Vector2(CardBrowser.READABLE_W, CardBrowser.READABLE_W / GiltCardFace.ASPECT)
+## Width of a deck modal's list taken by the frame: GiltModal's panel padding (36 each side), the list's pad (8 each
+## side) and the room kept for its scroll bar (UIStyle.apply_thin_scrollbar, 6 px, and air).
+const MODAL_CHROME := 36.0 * 2.0 + 8.0 * 2.0 + 12.0
+## Gap between the Main deck and Extra deck groups (px).
+const SECTION_GAP := 18
+## The gaps between cards (px), and the gap over and height of the copies line under a card.
+const FLOW_H_GAP := 14
+const FLOW_V_GAP := 12
+const COPIES_H := 10
+const COPIES_GAP := 4
+
+
+## The card of a list `list_w` px wide: as many in a row as fit at the readable width (CARD, FLOW_H_GAP apart), each then
+## widened so the row fills the list (no ragged gap at the right).
+static func modal_card(list_w: float) -> Vector2:
+	var per := maxi(1, int(floorf((list_w + FLOW_H_GAP) / (CARD.x + FLOW_H_GAP))))
+	var w := maxf(CARD.x, floorf((list_w - FLOW_H_GAP * (per - 1)) / per))
+	return Vector2(w, floorf(w / GiltCardFace.ASPECT))
+
+
+## Deck `cards` (series card summaries) as one entry per copy, {id, card, upgrades, count 1}, in the sheet's index order,
+## a card's plainer copies first (copies with the same upgrades side by side).
+static func copy_entries(cards: Array) -> Array:
+	var out: Array = []
+	for g in RewardRules.deck_groups(cards):
+		for i in int(g["count"]):
+			out.append({"id": int(g["id"]), "card": g["card"], "upgrades": g["upgrades"], "count": 1})
+	var rank := CardDB.catalogue_rank()
+	out.sort_custom(func(a, b):
+		if a["id"] == b["id"]:
+			return (a["upgrades"] as Array).size() < (b["upgrades"] as Array).size()
+		return int(rank.get(int(a["id"]), 1 << 30)) < int(rank.get(int(b["id"]), 1 << 30)))
+	return out
+
+
+## The view of card summary `c` as CardWidget draws it, wearing upgrades `ups`.
+static func card_view(c: Dictionary, ups: Array = []) -> Dictionary:
+	var v := MatchView.summary_view(c)
+	if not ups.is_empty():
+		v["upgrades"] = ups.duplicate()
+	return v
 
 
 ## A run's deck (card ids, each copy's upgrade keys in a parallel array) as series card summaries with deck_index
@@ -40,7 +84,7 @@ static func open_modal(parent: Node, cards: Array, title: String, eyebrow: Strin
 	# composition (cost, types, races, categories) inline above the cards (not a popup: owner, later the same day).
 	var charts := charts_panel(cards.map(func(c): return int(c.get("id", -1))))
 	m.body.add_child(charts)
-	var btn := DeckBuilder.ChartButton.new()
+	var btn := ChartButton.new()
 	btn.name = "StatsButton"
 	btn.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	btn.custom_minimum_size = m.close_button.get_combined_minimum_size()   # the same round button as the close
@@ -51,8 +95,8 @@ static func open_modal(parent: Node, cards: Array, title: String, eyebrow: Strin
 	m.head.move_child(btn, m.close_button.get_index())
 	# Owner, 11 Dec 2026: the chart button sat too close to the close button.
 	m.head.add_theme_constant_override("separation", HEAD_BUTTON_GAP)
-	m.body.add_child(sections(GameSeriesOverlay.copy_entries(cards), card_size(panel_size.x),
-		func(g): return GameRewardPanels.card_view(g["card"], g["upgrades"]), is_extra, inspect, true, false))
+	m.body.add_child(sections(copy_entries(cards), card_size(panel_size.x),
+		func(g): return DeckView.card_view(g["card"], g["upgrades"]), is_extra, inspect, true, false))
 	m.open(parent)
 	CardReveal.play(m, m.find_children("*", "CardWidget", true, false))
 	return m
@@ -66,9 +110,9 @@ static func charts_panel(ids: Array) -> VBoxContainer:
 	return DeckCompositionCharts.inline_block(charts)
 
 
-## The card size of a deck modal `panel_w` px wide (its list: the panel less GameSeriesOverlay.DECK_MODAL_CHROME).
+## The card size of a deck modal `panel_w` px wide (its list: the panel less MODAL_CHROME).
 static func card_size(panel_w: float) -> Vector2:
-	return GameSeriesOverlay.deck_modal_card(panel_w - GameSeriesOverlay.DECK_MODAL_CHROME)
+	return modal_card(panel_w - MODAL_CHROME)
 
 
 ## Gap (px) between the head's chart button and the close button (owner, 11 Dec 2026: they sat too close).
@@ -90,7 +134,7 @@ static func sections(groups: Array, card_sz: Vector2, view_of: Callable, is_extr
 	var col := VBoxContainer.new()
 	col.name = "DeckSections"
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", GameSeriesOverlay.SECTION_GAP)
+	col.add_theme_constant_override("separation", SECTION_GAP)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for key in ["main", "extra"]:
 		var part := groups.filter(func(g): return bool(is_extra.call(g)) == (key == "extra"))
@@ -124,7 +168,7 @@ static func sections(groups: Array, card_sz: Vector2, view_of: Callable, is_extr
 		pad.add_theme_constant_override(side, 8)
 	pad.add_child(col)
 	sc.add_child(pad)
-	DeckSelectView.gilt_scrollbar(sc)
+	UIStyle.apply_thin_scrollbar(sc)
 	return sc
 
 
@@ -134,8 +178,8 @@ static func flow(groups: Array, card_sz: Vector2, view_of: Callable, on_right: C
 	var f := HFlowContainer.new()
 	f.name = "Cards"
 	f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	f.add_theme_constant_override("h_separation", GameSeriesOverlay.FLOW_H_GAP)
-	f.add_theme_constant_override("v_separation", GameSeriesOverlay.FLOW_V_GAP)
+	f.add_theme_constant_override("h_separation", FLOW_H_GAP)
+	f.add_theme_constant_override("v_separation", FLOW_V_GAP)
 	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fill_flow(f, groups, card_sz, view_of, on_right, copies_line)
 	return f
@@ -147,7 +191,7 @@ static func fill_flow(f: HFlowContainer, groups: Array, card_sz: Vector2, view_o
 		copies_line: bool = true) -> void:
 	for g in groups:
 		var cell := VBoxContainer.new()
-		cell.add_theme_constant_override("separation", GameSeriesOverlay.COPIES_GAP)
+		cell.add_theme_constant_override("separation", COPIES_GAP)
 		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		f.add_child(cell)
 		var w := CardWidget.new().setup(view_of.call(g), "hand")
@@ -162,7 +206,7 @@ static func fill_flow(f: HFlowContainer, groups: Array, card_sz: Vector2, view_o
 		var n := int(g.get("count", 1))
 		var pips := GiltPips.new(n, n, 8.0, 5.0) if n > 1 else null
 		var foot := CenterContainer.new()
-		foot.custom_minimum_size = Vector2(card_sz.x, GameSeriesOverlay.COPIES_H)
+		foot.custom_minimum_size = Vector2(card_sz.x, COPIES_H)
 		foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if pips != null:
 			pips.name = "Copies"

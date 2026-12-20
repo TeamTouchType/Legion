@@ -483,7 +483,7 @@ func test_f03_09_basic_unit_names_drop_the_type_suffix_and_keep_identity() -> vo
 		if d["category"] == "basic_unit":
 			assert_bool(String(d["name"]).contains("(")).is_false()
 	# Type changes still map to the right variant by Type, not by name.
-	assert_int(Series.basic_variant(TB.WATER, "Fire")).is_equal(TB.FIRE)
+	assert_int(Series.basic_for("Fire", String(water["race"]))).is_equal(TB.FIRE)
 
 
 func test_f03_09_non_basic_names_are_unchanged() -> void:

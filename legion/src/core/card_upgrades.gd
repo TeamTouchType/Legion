@@ -1,16 +1,13 @@
 class_name CardUpgrades
 extends RefCounted
-## Card upgrades (owner, 24 Nov 2026; design/quick-specs/rewards-v2-upgrades.md; the 13 of the owner's CSV of 11 Dec
-## 2026, design/data/upgrades-2026-12-11.csv): the definitions in data/card_upgrades.json, read once. A deck copy holds
-## an Array of upgrade keys (Series.deck_upgrades); a game instance carries them as `upgrades` with `upgrades_used`
-## (each fires once per game: GameCore.upgrade_ready / upgrade_fire). Every surface (rules, bot, views, UI tooltips)
-## reads the definitions through this class.
+## Card upgrades (design/quick-specs/rewards-v2-upgrades.md): the definitions in data/card_upgrades.json, read once. A
+## deck copy holds an Array of upgrade keys (Series.deck_upgrades); a game instance carries them as `upgrades` with
+## `upgrades_used` (each fires once per game: GameCore.upgrade_ready / upgrade_fire). Every surface (rules, bot, views,
+## UI tooltips) reads the definitions through this class.
 
 const PATH := "res://data/card_upgrades.json"
-## The upgrades that fire when the card is played (SpecialOps.fire_play_upgrades), in data order.
-const PLAY_KEYS := ["economy", "vitality", "empower", "tag_team", "supplies", "gold_stash"]
-const INNATE := "innate"
-## The other upgrades' keys (each has its own hook in the engine).
+## The upgrades the engine names, each with its own hook.
+const INNATE := "innate"                  # MatchEngine._apply_innate
 const ELEMENTAL := "elemental"            # FusionOps._req_ok / _op_fusion_tribute
 const CURSED_IDOL := "cursed_idol"        # EffectEngine.emit ("tribute_or_sacrifice", a Tribute)
 const DEAD_MANS_SWITCH := "dead_mans_switch"   # EffectEngine.destroy (by an attack)
@@ -21,12 +18,18 @@ const REPLAY := "replay"                  # SpecialOps._op_replay
 
 static var _defs: Array = []
 static var _by_key: Dictionary = {}
+static var _play_keys: Array = []
 static var _offer_count: int = 3
 
 
+## Reads the data once. The tables are built aside and put in place whole, `_defs` last: the bot thinks on several
+## threads, and one that finds `_defs` filled must find the others filled too.
 static func _ensure() -> void:
 	if not _defs.is_empty():
 		return
+	var defs := []
+	var by_key := {}
+	var play_keys_read := []
 	var raw = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 	if not (raw is Dictionary):
 		push_error("card_upgrades.json is missing or malformed")
@@ -40,8 +43,13 @@ static func _ensure() -> void:
 			"needs_effect": bool(u.get("needs_effect", false)), "trigger": String(u.get("trigger", "")),
 			"icon": String(u.get("icon", "")), "colour": String(u.get("colour", "")),
 			"colours": (u.get("colours", []) as Array).map(func(c): return String(c))}
-		_defs.append(e)
-		_by_key[e["key"]] = e
+		defs.append(e)
+		by_key[e["key"]] = e
+		if e["trigger"] == "play":
+			play_keys_read.append(e["key"])
+	_by_key = by_key
+	_play_keys = play_keys_read
+	_defs = defs
 
 
 ## Every upgrade key in data order.
@@ -50,9 +58,11 @@ static func keys() -> Array:
 	return _defs.map(func(e): return e["key"])
 
 
-static func has_key(key: String) -> bool:
+## The upgrades that fire when the card is played (the data's `trigger` "play"; SpecialOps.fire_play_upgrades), in data
+## order. Read-only.
+static func play_keys() -> Array:
 	_ensure()
-	return _by_key.has(key)
+	return _play_keys
 
 
 ## {key, name, text} of upgrade `key` (the reward offer's and the stamp tooltip's fields), or {}.
@@ -81,10 +91,10 @@ static func offer_count() -> int:
 	return _offer_count
 
 
-## True when upgrade `key` may sit on card `card_id` (owner's CSV, 11 Dec 2026): Innate never on an Extra Deck card,
-## Economy never on a Trap (`not_on`), the "this Unit" upgrades (Elemental, Cursed Idol, Dead Mans Switch) on Units only,
-## Replay only on a card with an effect that can be activated. Campaign-only upgrades are a matter of where they are
-## offered (available), not of what a copy may keep.
+## True when upgrade `key` may sit on card `card_id`: Innate never on an Extra Deck card, Economy never on a Trap
+## (`not_on`), the "this Unit" upgrades (Elemental, Cursed Idol, Dead Mans Switch) on Units only, Replay only on a
+## card with an effect that can be activated. Campaign-only upgrades are a matter of where they are offered
+## (available), not of what a copy may keep.
 static func allowed_on(card_id: int, key: String) -> bool:
 	_ensure()
 	if not _by_key.has(key):
@@ -127,14 +137,14 @@ static func available(card_id: int, have: Array, campaign: bool = false) -> Arra
 
 
 ## `ups` cleaned for a copy of `card_id`: known keys it may hold, each once, in data order.
-static func normalise(card_id: int, ups) -> Array:
+static func normalise(card_id: int, ups: Variant) -> Array:
 	if not (ups is Array):
 		return []
 	var have: Array = ups.map(func(k): return String(k))
 	return keys().filter(func(k): return k in have and allowed_on(card_id, k))
 
 
-## The wax colours of upgrade `key` (the CSV's colour as hex; several for a mixed seal), [] when unknown.
+## The wax colours of upgrade `key` as hex (several for a mixed seal), [] when unknown.
 static func colours(key: String) -> Array:
 	_ensure()
 	return (_by_key[key]["colours"] as Array).duplicate() if _by_key.has(key) else []

@@ -10,13 +10,8 @@ extends RefCounted
 
 ## Entries shown when (re)attaching; the full history is one click away.
 const LOG_BACKFILL := 100
-## #46: the log well's leather grain and padding (px).
-const LOG_GRAIN := 0.25
-const LOG_PAD := 14
 ## #47: the winner line: GOLD_HI bold after a small crown.
 const WIN_COLOR := "#f0cf7a"
-const CROWN_PX := 15
-
 ## The host screen this component works on.
 var gs: GameScreen
 ## The log's root in its tab page (the well).
@@ -47,7 +42,6 @@ func build(page: Control) -> Control:
 	lbg.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(lbg)
 	panel = lbg
-	well = lbg
 	label = RichTextLabel.new()
 	var tsb := StyleBoxEmpty.new()
 	tsb.content_margin_right = 6
@@ -93,17 +87,6 @@ const ICON_PX := 12
 
 ## The ink fade over the top of the log text (visible while the log is scrolled down).
 var top_fade: Control
-## The log's body (the well holding the entries).
-var well: Control
-
-
-## Where the sidebar's layout choices (SideTabs' chosen tab) are saved: the UI settings file, or a test file in
-## automated runs.
-const TEST_SETTINGS_PATH := "user://test_ui_layout.cfg"
-
-
-static func settings_path() -> String:
-	return TEST_SETTINGS_PATH if DeckStore.PATH == DeckStore.TEST_PATH else UIStyle.SETTINGS_PATH
 
 
 class TopFade extends Control:
@@ -319,28 +302,6 @@ func _settle_fresh() -> void:
 		return
 	label.set_process_internal(false)
 	label.queue_redraw()
-
-
-static var _crown: Texture2D
-
-
-## #47: a small gilded crown for the log's winner line (an SVG rasterised once at 2x for crisp edges).
-static func crown_texture() -> Texture2D:
-	if _crown != null:
-		return _crown
-	var svg := "<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'>" \
-		+ "<defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#fff1c4'/>" \
-		+ "<stop offset='0.5' stop-color='#f0cf7a'/><stop offset='1' stop-color='#a97c34'/></linearGradient></defs>" \
-		+ "<path d='M4 24 L3 9 L10.5 15.5 L16 5 L21.5 15.5 L29 9 L28 24 Z' fill='url(#g)' stroke='#2a1a08' stroke-width='1.6' stroke-linejoin='round'/>" \
-		+ "<rect x='4' y='24.5' width='24' height='4' rx='1' fill='url(#g)' stroke='#2a1a08' stroke-width='1.4'/>" \
-		+ "<circle cx='16' cy='17' r='2.2' fill='#e8605a' stroke='#2a1a08' stroke-width='0.8'/></svg>"
-	var img := Image.new()
-	if img.load_svg_from_string(svg, 1.0) != OK:
-		img = Image.create(32, 32, false, Image.FORMAT_RGBA8)
-		img.fill(Color(UIStyle.GOLD_HI, 1.0))
-	img.generate_mipmaps()
-	_crown = ImageTexture.create_from_image(img)
-	return _crown
 
 
 ## Wraps every card name in a log line in its card-kind colour (Trap red, Spell green, ...).

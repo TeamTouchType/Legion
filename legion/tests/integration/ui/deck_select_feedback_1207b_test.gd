@@ -95,8 +95,8 @@ func test_b33_view_full_list_opens_the_deck_modal() -> void:
 	var t: DeckTile = _tiles(gs)[0]
 	t.list_button.pressed.emit()
 	await await_idle_frame()
-	assert_object(gs.overlays.pile_box).is_not_null()
-	assert_bool(gs.overlays.pile_popup.visible).is_true()
+	assert_object(gs.overlays.deck_modal.modal).is_not_null()
+	assert_bool(gs.overlays.deck_modal.host.visible).is_true()
 
 
 func test_b33_structure_tab_shows_the_structure_decks_as_tiles_with_their_theme() -> void:

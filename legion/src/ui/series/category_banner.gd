@@ -1,13 +1,11 @@
 class_name CategoryBanner
 extends Control
-## A card category of "Draft a card" (reward-screen.png): a tall pointed pennant (140 x 400, the cloth cut
-## to a point over its last 50 px) of dark leather washed from the top in the category's colour, a thin
-## gold edge and inner trim, the category's round icon chip and its name in Cinzel over a short rule in its
-## colour (owner, 8 Dec 2026: no fan of card backs, no "3 offers" count). Hover (or keyboard focus) eases in a soft
-## glow in the category's colour where the drop shadow was (B31, owner 7 Dec 2026, second list; GiltBanner's
-## shadow-to-tint glow), and eases it out again. The chosen banner has a pale gold edge, a stronger wash, the
-## glow at full strength and a diamond at its foot. Click picks it; a double click (or Enter) drafts it at once.
-## A banner that cannot be drafted (`enabled` false) takes no hover.
+## A card category of "Draft a card": a tall pointed pennant (140 x 400, the cloth cut to a point over its last 50 px) of dark
+## leather washed from the top in the category's colour, a thin gold edge and inner trim, the category's round icon chip and
+## its name in Cinzel over a short rule in its colour. Hover (or keyboard focus) eases in a soft glow in the category's
+## colour where the drop shadow was, and eases it out again. The chosen banner has a pale gold edge, a stronger wash, the
+## glow at full strength and a diamond at its foot. Click picks it; a double click (or Enter) drafts it at once. A banner that
+## cannot be drafted (`enabled` false) takes no hover.
 
 signal picked
 signal activated
@@ -18,13 +16,13 @@ const POINT := 50.0
 ## Category wash colours (the design's per-banner gradient stop) and icon colours.
 const TINT := {"unit": Color("c9a25a"), "spell": Color("4fa36a"), "trap": Color("d0483c"), "power": Color("3f63d8"),
 	"extra": Color("7a8cf0"), "all": Color("c9a15e")}
-## "all": the campaign's Draft a card, from the whole pool (owner, 9 Dec 2026, batch 4).
+## "all": the campaign's Draft a card, from the whole pool.
 const ICON := {"unit": "swords", "spell": "sparkles", "trap": "triangle-alert", "power": "crown", "extra": "git-merge",
 	"all": "layers"}
 const ICON_COL := {"unit": Color("d9b26a"), "spell": Color("4fbf73"), "trap": Color("e0503f"), "power": Color("4f72ea"),
 	"extra": Color("8796f5"), "all": Color("e3c27a")}
 
-## B31: the hover glow: its strength at full hover (the chosen banner's is stronger), its reach past the cloth (px)
+## The hover glow: its strength at full hover (the chosen banner's is stronger), its reach past the cloth (px)
 ## in GLOW_STEPS soft layers, and the ease in / out (s).
 const GLOW_A := 0.5
 const GLOW_CHOSEN_A := 0.7
@@ -35,7 +33,6 @@ const HOVER_OUT := 0.28
 
 var key := ""
 var title := ""
-var offers := 3
 var selected := false:
 	set(v):
 		selected = v
@@ -48,10 +45,9 @@ var _tw: Tween
 var _last_click := 0
 
 
-func _init(p_key: String = "unit", p_title: String = "Unit", p_offers: int = 3) -> void:
+func _init(p_key: String = "unit", p_title: String = "Unit") -> void:
 	key = p_key
 	title = p_title
-	offers = p_offers
 	name = "Banner_" + key
 	custom_minimum_size = Vector2(W, H)
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -78,7 +74,7 @@ func hover_amount() -> float:
 	return _hover
 
 
-## B31: the glow's colour now: the category's colour at its strength (clear at rest and when not enabled).
+## The glow's colour now: the category's colour at its strength (clear at rest and when not enabled).
 func glow_color() -> Color:
 	var tint: Color = TINT.get(key, Gilt.GOLD)
 	var a := GLOW_CHOSEN_A if selected else GLOW_A * _hover
@@ -86,15 +82,17 @@ func glow_color() -> Color:
 
 
 func _ease(to: float) -> void:
-	if _tw != null and _tw.is_valid():
-		_tw.kill()
 	if UIStyle.reduce_motion or not is_inside_tree():
-		_hover = to
-		queue_redraw()
+		if _tw != null:
+			_tw.kill()
+		_set_hover(to)
 		return
-	_tw = create_tween()
-	_tw.tween_method(func(k): _hover = k; queue_redraw(), _hover, to, UIStyle.dur(HOVER_IN if to > _hover else HOVER_OUT)) \
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_tw = UIStyle.ease_to(self, _tw, _set_hover, _hover, to, UIStyle.dur(HOVER_IN if to > _hover else HOVER_OUT), Tween.TRANS_SINE)
+
+
+func _set_hover(k: float) -> void:
+	_hover = k
+	queue_redraw()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -131,7 +129,6 @@ func _cloth(inset: float) -> PackedVector2Array:
 func _draw() -> void:
 	var tint: Color = TINT.get(key, Gilt.GOLD)
 	var on := selected
-	var lit := 1.0 if on else _hover
 	var pts := _cloth(0.0)
 	_shadow(pts, 1.0 if on else _hover)
 	draw_colored_polygon(pts, Color("14100d"))
@@ -145,8 +142,7 @@ func _draw() -> void:
 	# The category wash from the top: 22 % (40 % chosen) to clear at 75 % of the height.
 	var a0 := 0.22 + 0.18 * (1.0 if on else 0.0) + 0.06 * _hover * (0.0 if on else 1.0)
 	var stop := (H) * 0.75
-	var wash := PackedVector2Array([Vector2(0, 0), Vector2(W, 0), Vector2(W, stop), Vector2(0, stop)])
-	draw_polygon(wash, PackedColorArray([Color(tint, a0), Color(tint, a0), Color(tint, 0.0), Color(tint, 0.0)]))
+	GiltDraw.wash_down(self, Rect2(0, 0, W, stop), Color(tint, a0), Color(tint, 0.0))
 	# Edge and inner trim.
 	var edge := Color("f3dda4") if on else Color(0.788, 0.631, 0.369, 0.6 + 0.3 * _hover)
 	var closed := pts.duplicate()
@@ -159,8 +155,7 @@ func _draw() -> void:
 	# Icon chip (56 px, the type ring) at y 34.
 	var cc := Vector2(W / 2.0, 34.0 + 28.0)
 	GiltDraw.tex(self, Gilt.part("type_ring"), Rect2(cc - Vector2(28, 28), Vector2(56, 56)))
-	# The category's own icon in its own colours (owner, 8 Dec 2026; CardIcons.category); the tinted Gilt glyph
-	# only for a key with none.
+	# The category's own icon in its own colours; the tinted Gilt glyph only for a key with none.
 	var cat_tex := CardIcons.category(key)
 	if cat_tex != null:
 		draw_texture_rect(cat_tex, Rect2(cc - Vector2(14, 14), Vector2(28, 28)), false)
@@ -176,13 +171,12 @@ func _draw() -> void:
 	GiltDraw.text_centered(self, hf, Rect2(0, ty, W, 22), title.to_upper(), fs, name_col)
 	var ry := ty + 22.0 + 14.0
 	draw_line(Vector2(W / 2.0 - 20.0, ry), Vector2(W / 2.0 + 20.0, ry), tint, 1.0, true)
-	# Owner, 8 Dec 2026: no card-back fan and no offers count on the pennant; chosen, the foot diamond.
 	if on:
 		GiltDraw.diamond(self, Vector2(W / 2.0, 362.0), 16.0)
 
 
-## The drop shadow at rest turning into the glow in the category's colour as `k` (the hover, 1 chosen) rises
-## (B31): GLOW_STEPS layers grown out from the cloth, fainter outwards.
+## The drop shadow at rest turning into the glow in the category's colour as `k` (the hover, 1 chosen) rises:
+## GLOW_STEPS layers grown out from the cloth, fainter outwards.
 func _shadow(pts: PackedVector2Array, k: float) -> void:
 	var dark := 0.35 * (1.0 - k)
 	if dark > 0.0:

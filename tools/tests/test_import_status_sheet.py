@@ -35,7 +35,9 @@ class StatusSheetTest(unittest.TestCase):
             for k in ("condition", "on_summon", "on_field", "on_destruction", "transform", "description", "material"):
                 self.assertNotIn("Eternal", c[k], (c["id"], k))
             self.assertNotIn("Eternal", c["statuses"], c["id"])
-        neva = cards[161]
+        # The sheet of 2026-12-03 still says Eternal; the later ones say Shield themselves.
+        sheet = os.path.join(ic.SRC, "RLDB Master - Card Database (2026-12-03).csv")
+        neva = {c["id"]: c for c in ic.build(sheet)["cards"]}[161]
         self.assertEqual(neva["start_turn"], "Apply 1 Shield to this Unit.")
         self.assertEqual(neva["source"]["raw"]["[On Field] Start of turn"], "Apply 1 Eternal to this Unit.")
         self.assertEqual(ic.status_wording("Eternal Strike, eternally"), "Shield Strike, eternally")

@@ -116,12 +116,6 @@ func test_type_badge_minimum_size() -> void:
 	assert_str(b.type_name).is_equal("Fire")
 
 
-func test_split_name_breaks_before_trailing_parenthetical() -> void:
-	var parts := CardWidget.split_name("Basic Mage (Water)")
-	assert_array(Array(parts)).is_equal(["Basic Mage", "(Water)"])
-	assert_int(CardWidget.split_name("Dragon").size()).is_equal(1)
-
-
 ## The internal canvas items a card draws on (the face and the state overlay) and the rect each covers in the
 ## widget's space.
 func _inner_rects(w: CardWidget) -> Array:

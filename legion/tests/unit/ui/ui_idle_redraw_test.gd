@@ -17,7 +17,7 @@ func _idle_draws(c: CanvasItem) -> int:
 
 
 func _settle(c: Control) -> void:
-	if c.anchor_right == 0.0:   # full-rect overlays (CtaCue) take their parent's size
+	if c.anchor_right == 0.0:   # full-rect overlays take their parent's size
 		c.size = Vector2(120, 80)
 	add_child(c)
 	for i in 3:
@@ -58,14 +58,6 @@ func test_hidden_zone_ring_does_not_process() -> void:
 	var z: ZoneRing = auto_free(ZoneRing.new())
 	await _settle(z)
 	assert_bool(z.is_processing()).is_false()
-
-
-func test_off_cta_cue_does_not_process_or_redraw() -> void:
-	var c: CtaCue = auto_free(CtaCue.new())
-	await _settle(c)
-	var draws: int = await _idle_draws(c)
-	assert_bool(c.is_processing()).is_false()
-	assert_int(draws).is_equal(0)
 
 
 func test_motes_share_one_antialiased_disc_texture() -> void:
@@ -168,3 +160,39 @@ func test_draft_pips_rest_without_redrawing() -> void:
 	await _settle(p)
 	var row: int = await _idle_draws(p)
 	assert_int(row).is_equal(0)
+
+
+## A result's title redraws while its letters drop in and its finish shimmers, not once nothing in it moves: a plain Common
+## title after its last letter, any title under Reduced motion.
+func test_a_settled_spin_title_does_not_redraw() -> void:
+	for c in [["common", false, 0], ["holo", true, 0], ["holo", false, FRAMES - 1]]:
+		var t: CardSpinFx.TitleLetters = auto_free(CardSpinFx.TitleLetters.new())
+		t.still = c[1]
+		t.set_word("WORD", c[0])
+		await _settle(t)
+		t.play()
+		t._process(5.0)   # past the last letter
+		for i in 2:
+			await get_tree().process_frame
+		var draws: int = await _idle_draws(t)
+		if int(c[2]) == 0:
+			assert_int(draws).override_failure_message("%s still=%s drew %d times" % [c[0], c[1], draws]).is_equal(0)
+		else:
+			assert_int(draws).is_greater_equal(int(c[2]))
+
+
+## The Customise Card screen's pedestal breathes; under Reduced motion it stands still and is not redrawn.
+func test_the_pedestal_is_not_redrawn_under_reduced_motion() -> void:
+	var motion := UIStyle.reduce_motion
+	for calm in [true, false]:
+		UIStyle.reduce_motion = calm
+		var s: CustomiseCardScreen = auto_free(CustomiseCardScreen.new(7))
+		add_child(s)
+		for i in 4:
+			await get_tree().process_frame
+		var draws: int = await _idle_draws(s.pedestal)
+		if calm:
+			assert_int(draws).is_equal(0)
+		else:
+			assert_int(draws).is_greater_equal(FRAMES - 1)
+	UIStyle.reduce_motion = motion

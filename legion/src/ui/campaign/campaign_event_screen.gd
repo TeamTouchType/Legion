@@ -1,16 +1,15 @@
 class_name CampaignEventScreen
 extends Control
-## A campaign page over the dimmed map table: a ? room's result (owner, 8 Dec 2026: for now "Reward unlocked" and
-## its gold; more kinds of room later) and the end of a run (Victory / Defeat). A gilt panel with the eyebrow, the
-## title, the figures as icons and numbers (show, don't tell) and its buttons, centred: one (Continue), or at the end of
-## a run Main menu and Save deck side by side with Try again under them (owner, 10 Dec 2026).
+## A campaign page over the dimmed map table: a ? room's result and the end of a run (won or lost). A gilt panel with the
+## eyebrow, the title, the figures as icons and numbers and its buttons, centred: one (Continue), or at the end of a run Main
+## menu and Save deck side by side with Try again under them.
 
 ## The page's own button was pressed (Continue; Main menu at the end of a run).
 signal done
 ## Try again was pressed (a Defeat page): a new run.
 signal retry
 
-const STAGE := Vector2(1600, 1000)
+const STAGE := StageLayout.STAGE
 const PANEL := Vector2(620, 420)
 ## The end of a run's titles (won, lost).
 const RUN_COMPLETE := "Run complete"
@@ -49,10 +48,8 @@ static func reward_unlocked(gold: int) -> CampaignEventScreen:
 	return s
 
 
-## The end of run `run`: won (the boss beaten) or lost. The page follows the game's own VICTORY / DEFEAT (and the
-## post-game gems when the run earned any), so it does not say it a third time (design review 1, M11, 9 Dec 2026): the
-## kicker CAMPAIGN, a calm title (RUN_OVER / RUN_COMPLETE), the outcome's icon, the floor reached and the gold. The
-## seed lives in the map's menu only (m19).
+## The end of run `run`: won (the boss beaten) or lost. The page follows the game's own VICTORY / DEFEAT, so it does not say
+## it again: the kicker CAMPAIGN, a calm title (RUN_OVER / RUN_COMPLETE), the outcome's icon, the floor reached and the gold.
 static func run_over(run: CampaignRun) -> CampaignEventScreen:
 	var s := CampaignEventScreen.new()
 	var won := run.state == "won"
@@ -61,11 +58,11 @@ static func run_over(run: CampaignRun) -> CampaignEventScreen:
 	s._title = RUN_COMPLETE if won else RUN_OVER
 	s._icon = "trophy" if won else "skull"
 	s._icon_col = Gilt.GOLD_L if won else Color("e0605a")
-	# The floor reached: on a defeat the floor of the fight lost (owner, 9 Dec 2026, batch 4).
+	# The floor reached: on a defeat the floor of the fight lost.
 	s._figures = [["crown", "%d / %d" % [maxi(1, run.reached_floor()), run.floors()]], ["coins", GemBank.text(run.gold)]]
 	s._button = "Main menu"
 	s._can_retry = true
-	s._save_cards = run.deck.duplicate()   # Save deck (owner, 9 Dec 2026, batch 4)   # owner, 9 Dec 2026, batch 4: Main menu and Try again on both pages
+	s._save_cards = run.deck.duplicate()
 	return s
 
 
@@ -80,8 +77,7 @@ func _ready() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
-	# The table and its dim cover the whole window (owner, 18 Dec 2026, #17: on the stage they left a border each side of
-	# a wide window); the panel sits on the centred stage.
+	# The table and its dim cover the whole window, whatever its shape; the panel sits on the centred stage.
 	var table := TextureRect.new()
 	table.name = "Table"
 	table.texture = load("res://assets/art/campaign/map_table.jpg")
@@ -100,11 +96,7 @@ func _ready() -> void:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
-	stage = Control.new()
-	stage.name = "Stage"
-	stage.size = STAGE
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(stage)
+	stage = StageLayout.make(self)
 	var panel := GiltPanel.new(Vector4(40, 36, 40, 36), true)
 	panel.name = "EventPanel"
 	# Taller by the second button row on a run's end page.
@@ -132,7 +124,7 @@ func _ready() -> void:
 	figs.alignment = BoxContainer.ALIGNMENT_CENTER
 	figs.add_theme_constant_override("separation", 30)
 	for f in _figures:
-		figs.add_child(MainMenu._run_stat(String(f[0]), String(f[1])))
+		figs.add_child(RunStat.make(String(f[0]), String(f[1])))
 	v.add_child(figs)
 	var row := HBoxContainer.new()
 	row.name = "Buttons"
@@ -140,16 +132,15 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", BUTTON_GAP)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(row)
-	# The end of a run, won or lost (owner, 10 Dec 2026: "the main menu and save deck buttons should be side by side, and
-	# try again should be at the bottom in the center"): Main menu (the Gilt secondary) and Save deck on one row, Try
-	# again (the primary, the way on) alone under them. Any other page: its one button.
+	# The end of a run: Main menu (the Gilt secondary) and Save deck on one row, Try again (the primary, the way on) alone
+	# under them. Any other page: its one button.
 	var b := GiltButton.new(_button, "secondary" if _can_retry else "primary")
 	b.name = "Continue"
 	b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, BUTTON_W_PAIR if _can_retry else BUTTON_W)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(done.emit)
 	row.add_child(b)
-	# Owner, 14 Dec 2026 (#21): Enter presses the page's main button (Try again at the end of a run, else Continue).
+	# Enter presses the page's main button (Try again at the end of a run, else Continue).
 	EnterKey.scope(self)
 	if not _can_retry:
 		EnterKey.flag(b)
@@ -185,6 +176,4 @@ func _ready() -> void:
 
 
 func _fit() -> void:
-	var k := minf(size.x / STAGE.x, size.y / STAGE.y) if size.x > 0.0 else 1.0
-	stage.scale = Vector2(k, k)
-	stage.position = ((size - STAGE * k) / 2.0).floor()
+	StageLayout.place(stage, size)

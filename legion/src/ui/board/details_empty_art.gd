@@ -7,7 +7,6 @@ extends Control
 
 ## The outline's size at rest (px; it shrinks to fit a short panel) and the line alpha. E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (140 x 196 before).
 const CARD := Vector2(140, 210)
-const LINE_A := 0.25
 ## Hint sizes (px) and the gap between the outline and the hint.
 const HINT_PX := 14
 const SUB_PX := 12

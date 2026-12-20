@@ -99,11 +99,6 @@ func _target() -> float:
 	return float(mini(tier, n - 1)) / float(n - 1)
 
 
-## Index of the tier to reach next (== defs.size() when all are reached).
-func current_index() -> int:
-	return tier
-
-
 ## The state of node `i`: "done", "current" or "locked".
 func node_state(i: int) -> String:
 	if i < tier:
@@ -116,15 +111,15 @@ func node_state(i: int) -> String:
 ## Grows the fill from the first node to its target after `delay` s (each reached node pops as it lights). Instant
 ## under Reduce motion.
 func play_fill(delay: float = 0.0) -> void:
-	if _tw != null and _tw.is_valid():
-		_tw.kill()
 	if UIStyle.reduce_motion or target_k <= 0.0:
+		if _tw != null:
+			_tw.kill()
 		fill_k = target_k
 		return
 	for i in _lit.size():
 		_lit[i] = false
+	_tw = UIStyle.retween(self, _tw)
 	fill_k = 0.0
-	_tw = create_tween()
 	if delay > 0.0:
 		_tw.tween_interval(delay)
 	_tw.tween_property(self, "fill_k", target_k, UIStyle.dur(0.35 + 0.12 * tier)).set_trans(Tween.TRANS_CUBIC) \
@@ -192,8 +187,7 @@ func _draw() -> void:
 	if fx > a.x + 0.5:
 		var fr := Rect2(a.x, LINE_Y - 1.5, fx - a.x, 3.0)
 		GiltDraw.shadow(self, fr, Color(0.941, 0.753, 0.416, 0.55), 6.0, 0.0, 1.5)
-		draw_polygon(PackedVector2Array([fr.position, Vector2(fr.end.x, fr.position.y), fr.end, Vector2(fr.position.x, fr.end.y)]),
-			PackedColorArray([Gilt.GOLD_GRAD[0], Gilt.GOLD_GRAD[0], Gilt.GOLD_GRAD[2], Gilt.GOLD_GRAD[2]]))
+		GiltDraw.wash_down(self, fr, Gilt.GOLD_GRAD[0], Gilt.GOLD_GRAD[2])
 	for i in n:
 		_draw_node(i)
 

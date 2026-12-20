@@ -15,6 +15,7 @@ func before_test() -> void:
 
 func after_test() -> void:
 	CampaignRun.delete_save()
+	UIStyle.reduce_motion = false
 
 
 func _run() -> CampaignRun:
@@ -39,7 +40,7 @@ func test_fight_and_boss_rooms_show_the_real_card_face() -> void:
 	var fights := 0
 	for room in r.map["rooms"]:
 		var kind := String(room["kind"])
-		var node: CampaignMapScreen.MapRoom = s.rooms[int(room["id"])]
+		var node: MapRoom = s.rooms[int(room["id"])]
 		if kind in ["combat", "elite", "boss"]:
 			fights += 1
 			assert_object(node.card).is_instanceof(CardWidget)
@@ -47,7 +48,7 @@ func test_fight_and_boss_rooms_show_the_real_card_face() -> void:
 			assert_int(int(cw.view.get("id", -1))).is_equal(int(room["art"]))
 			assert_bool(cw.view.is_empty()).is_false()
 			# Scaled to the room's card size on the map (the boss bigger; an elite a bit bigger, batch 4).
-			var want := CampaignMapScreen.card_size(kind)
+			var want := MapRoom.card_size(kind)
 			var shown: Vector2 = cw.size * (cw.get_parent() as Control).scale
 			assert_float(shown.x).is_equal_approx(want.x, 0.5)
 			assert_float(shown.y).is_equal_approx(want.y, 0.5)
@@ -64,7 +65,7 @@ func test_each_rooms_badge_is_a_child_of_its_tilted_card_on_its_bottom_edge() ->
 	var tilted := 0
 	for room in r.map["rooms"]:
 		var kind := String(room["kind"])
-		var node: CampaignMapScreen.MapRoom = s.rooms[int(room["id"])]
+		var node: MapRoom = s.rooms[int(room["id"])]
 		var badge := node.find_child("NodeBadge", true, false) as Control
 		assert_object(badge).is_not_null()
 		assert_object(badge.get_parent()).is_same(node.tilt)
@@ -164,7 +165,7 @@ func test_reachable_rooms_glow_in_the_can_act_blue_and_others_do_not() -> void:
 	var can := r.reachable()
 	assert_array(can).is_not_empty()
 	for id in s.rooms:
-		var node: CampaignMapScreen.MapRoom = s.rooms[id]
+		var node: MapRoom = s.rooms[id]
 		assert_bool(node.reachable).is_equal(id in can)
 		# The glow breathes (redrawn each frame) only on a room that can be entered.
 		assert_bool(node.is_processing()).is_equal(id in can and not UIStyle.reduce_motion)
@@ -188,7 +189,7 @@ func test_map_art_is_smaller_than_the_screen_and_holds_every_room() -> void:
 	var rect := Rect2(art.position, art.size)
 	for room in r.map["rooms"]:
 		var node: Control = s.rooms[int(room["id"])]
-		var rr := CampaignMapScreen.room_rect(String(room["kind"]), s.room_centre(int(room["id"])))
+		var rr := MapRoom.room_rect(String(room["kind"]), s.room_centre(int(room["id"])))
 		assert_bool(rect.encloses(rr)).override_failure_message("room %d %s outside the art %s" % [room["id"], rr, rect]).is_true()
 		assert_object(node).is_not_null()
 	assert_bool(rect.has_point(s.room_centre(-1))).is_true()
@@ -234,7 +235,7 @@ func test_a_hovered_room_never_draws_over_the_players_marker() -> void:
 	r.finish_unknown()
 	r.just_done = -1
 	var s := _screen(r)
-	var stand: CampaignMapScreen.MapRoom = s.rooms[r.position]
+	var stand: MapRoom = s.rooms[r.position]
 	# Act: hover the room under the marker.
 	stand.set_hover(true)
 	# Assert: it rose over its neighbours (last in PinnedNodes) without a z_index, and the marker is still drawn last.
@@ -252,7 +253,7 @@ func test_fight_rooms_show_their_campaign_decks_main_card_and_name() -> void:
 	for room in r.map["rooms"]:
 		if String(room["kind"]) in ["combat", "elite", "boss"]:
 			var dk := CampaignDecks.by_id(CampaignDecks.load_all(), String(room["deck_id"]))
-			var node: CampaignMapScreen.MapRoom = s.rooms[int(room["id"])]
+			var node: MapRoom = s.rooms[int(room["id"])]
 			assert_int(int((node.card as CardWidget).view.get("id", -1))).is_equal(int(dk["main_card"]))
 			s._on_room_hovered(int(room["id"]), true)
 			assert_str((s.preview as CampaignMapScreen.EncounterPreview)._title.text).is_equal(String(dk["name"]))
@@ -268,12 +269,11 @@ func test_unknown_and_rest_rooms_show_their_own_card_backs() -> void:
 		var kind := String(room["kind"])
 		if not (kind in ["unknown", "rest"]):
 			continue
-		var node: CampaignMapScreen.MapRoom = s.rooms[int(room["id"])]
+		var node: MapRoom = s.rooms[int(room["id"])]
 		assert_object(node.card).is_instanceof(TextureRect)
-		assert_str((node.card as TextureRect).texture.resource_path).is_equal(String(CampaignMapScreen.BACK_ART[kind]))
+		assert_str((node.card as TextureRect).texture.resource_path).is_equal(String(RoomBadge.BACK_ART[kind]))
 		assert_int(node.card.get_child_count()).is_equal(0)
-		assert_vector(node.card.size).is_equal(CampaignMapScreen.CARD)
-		assert_bool(node.token).is_false()
+		assert_vector(node.card.size).is_equal(MapRoom.CARD)
 		seen[kind] = true
 	assert_int(seen.size()).is_equal(2)
 
@@ -282,18 +282,18 @@ func test_the_boss_is_marked_with_a_bigger_skull_and_crossbones() -> void:
 	# Arrange
 	var r := _run()
 	var s := _screen(r)
-	var boss: CampaignMapScreen.MapRoom = s.rooms[int(r.map["boss"])]
-	var normal: CampaignMapScreen.MapRoom = s.rooms[r.reachable()[0]]
+	var boss: MapRoom = s.rooms[int(r.map["boss"])]
+	var normal: MapRoom = s.rooms[r.reachable()[0]]
 	# Assert: the icon everywhere the boss is marked (badge, legend, preview, track), and the badge bigger.
-	assert_str(String(CampaignMapScreen.KIND_ICON["boss"])).is_equal("skull-crossbones")
+	assert_str(String(RoomBadge.KIND_ICON["boss"])).is_equal("skull-crossbones")
 	assert_object(Gilt.icon("skull-crossbones")).is_not_null()
-	var bb := boss.find_child("NodeBadge", true, false) as CampaignMapScreen.Badge
-	var nb := normal.find_child("NodeBadge", true, false) as CampaignMapScreen.Badge
+	var bb := boss.find_child("NodeBadge", true, false) as RoomBadge
+	var nb := normal.find_child("NodeBadge", true, false) as RoomBadge
 	assert_str(bb.icon_name).is_equal("skull-crossbones")
 	assert_float(bb.size.x).is_greater(nb.size.x)
 	assert_float(bb.size.x * bb.icon_k).is_greater(nb.size.x * nb.icon_k)
 	var legend_icons := s.find_child("MapLegend", true, false).find_children("*", "", true, false) \
-		.filter(func(n): return n is CampaignMapScreen.Badge).map(func(b): return b.icon_name)
+		.filter(func(n): return n is RoomBadge).map(func(b): return b.icon_name)
 	assert_array(legend_icons).contains(["skull-crossbones"])
 	assert_array(legend_icons).not_contains(["crown"])
 	s._on_room_hovered(int(r.map["boss"]), true)
@@ -301,8 +301,8 @@ func test_the_boss_is_marked_with_a_bigger_skull_and_crossbones() -> void:
 	assert_object(pv._icon.texture).is_same(Gilt.icon("skull-crossbones"))
 	assert_float(pv._icon.custom_minimum_size.x).is_greater(CampaignMapScreen.PREVIEW_ICON)
 	# The badge stays inside the boss room's space (no overlap with other rooms: room_rect).
-	var rr := CampaignMapScreen.room_rect("boss", Vector2.ZERO)
-	assert_float(rr.end.y).is_greater_equal(CampaignMapScreen.BOSS_CARD.y / 2.0 + CampaignMapScreen.BOSS_BADGE / 2.0)
+	var rr := MapRoom.room_rect("boss", Vector2.ZERO)
+	assert_float(rr.end.y).is_greater_equal(MapRoom.BOSS_CARD.y / 2.0 + MapRoom.BOSS_BADGE / 2.0)
 
 
 func test_the_preview_stays_on_screen_for_every_room() -> void:
@@ -319,12 +319,12 @@ func test_the_preview_stays_on_screen_for_every_room() -> void:
 ## Owner, 9 Dec 2026, batch 4: elites a bit bigger than combats; elites and the boss outlined red on hover, ? rooms
 ## purple, combats in the usual pale gold.
 func test_batch4_elite_cards_are_bigger_and_hover_colours_follow_the_kind() -> void:
-	assert_float(CampaignMapScreen.ELITE_CARD.x).is_greater(CampaignMapScreen.CARD.x)
-	assert_float(CampaignMapScreen.ELITE_CARD.x / CampaignMapScreen.ELITE_CARD.y).is_equal_approx(2.0 / 3.0, 0.01)
-	assert_object(CampaignMapScreen.hover_line("elite")).is_equal(CampaignMapScreen.HOVER_DANGER)
-	assert_object(CampaignMapScreen.hover_line("boss")).is_equal(CampaignMapScreen.HOVER_DANGER)
-	assert_object(CampaignMapScreen.hover_line("unknown")).is_equal(CampaignMapScreen.HOVER_UNKNOWN)
-	assert_object(CampaignMapScreen.hover_line("combat")).is_equal(CampaignMapScreen.HOVER_LINE)
+	assert_float(MapRoom.ELITE_CARD.x).is_greater(MapRoom.CARD.x)
+	assert_float(MapRoom.ELITE_CARD.x / MapRoom.ELITE_CARD.y).is_equal_approx(2.0 / 3.0, 0.01)
+	assert_object(MapRoom.hover_line("elite")).is_equal(MapRoom.HOVER_DANGER)
+	assert_object(MapRoom.hover_line("boss")).is_equal(MapRoom.HOVER_DANGER)
+	assert_object(MapRoom.hover_line("unknown")).is_equal(MapRoom.HOVER_UNKNOWN)
+	assert_object(MapRoom.hover_line("combat")).is_equal(MapRoom.HOVER_LINE)
 
 
 ## Owner, 9 Dec 2026, batch 4: right-clicking a fight's card on the map opens its card details; a ? or rest room has
@@ -344,7 +344,7 @@ func test_right_clicking_a_fights_card_opens_its_details() -> void:
 	var ev := InputEventMouseButton.new()
 	ev.button_index = MOUSE_BUTTON_RIGHT
 	ev.pressed = true
-	(s.rooms[fight] as CampaignMapScreen.MapRoom)._gui_input(ev)
+	(s.rooms[fight] as MapRoom)._gui_input(ev)
 	assert_int(CardInspector.open_count()).is_equal(1)
 	assert_int(int(CardInspector.topmost()._card.get("id", -1))).is_equal(int(r.room(fight)["art"]))
 	CardInspector.close_all()
@@ -358,7 +358,7 @@ func _new_run() -> CampaignRun:
 
 
 ## Releases the left button over `node` (a room is entered on release).
-func _click(node: CampaignMapScreen.MapRoom) -> void:
+func _click(node: MapRoom) -> void:
 	var ev := InputEventMouseButton.new()
 	ev.button_index = MOUSE_BUTTON_LEFT
 	ev.pressed = false
@@ -379,7 +379,7 @@ func test_a_new_run_shows_the_draft_node_first_with_the_marker_on_it_and_every_r
 	assert_object(d.position + d.size / 2.0).is_equal(s.room_centre(CampaignMapScreen.DRAFT_ID))
 	assert_object(s.marker.position).is_equal(s.marker_spot(CampaignMapScreen.DRAFT_ID))
 	for id in s.rooms:
-		assert_bool((s.rooms[id] as CampaignMapScreen.MapRoom).reachable).override_failure_message("room %d open" % id).is_false()
+		assert_bool((s.rooms[id] as MapRoom).reachable).override_failure_message("room %d open" % id).is_false()
 	# Its card is the player's card back, with the draft's badge; the deck icon is there and works (batch b #26: it
 	# opens the empty deck).
 	assert_object((d.card as TextureRect).texture).is_same(CardBack.texture())
@@ -410,7 +410,7 @@ func test_once_drafted_the_draft_node_is_done_and_the_first_floor_opens() -> voi
 	assert_bool(s.draft_node.reachable).is_false()
 	assert_bool(s.draft_node.visited).is_true()
 	for id in CampaignMap.floor_ids(r.map, 0):
-		assert_bool((s.rooms[id] as CampaignMapScreen.MapRoom).reachable).is_true()
+		assert_bool((s.rooms[id] as MapRoom).reachable).is_true()
 	assert_bool((s.find_child("DeckButton", true, false) as BaseButton).disabled).is_false()
 
 
@@ -464,7 +464,7 @@ func test_peek_puts_its_way_back_between_gold_and_deck_and_keeps_the_menu_top_ri
 		# An icon, no text (owner, 10 Dec 2026): the gift for the rewards, the three cards for the draft (batch b #23).
 		var btn := s.find_child("RewardsButton", true, false) as GiltIconButton
 		assert_object(btn).is_not_null()
-		assert_str(btn.icon_name).is_equal(CampaignMapScreen.DRAFT_ICON if back == "draft" else "gift")
+		assert_str(btn.icon_name).is_equal(RoomBadge.DRAFT_ICON if back == "draft" else "gift")
 		# The cog opens Settings at once (no map menu while only viewing).
 		s.menu_cog.pressed.emit()
 		assert_object(s.menu_cog.section).is_not_null()
@@ -508,4 +508,53 @@ func test_clicking_a_next_room_while_viewing_from_the_rewards_shows_a_toast_and_
 	assert_str(s.toast.text).is_equal("Finish picking your rewards first!")
 	# Above the clicked card.
 	var node: Control = s.rooms[id]
-	assert_float(s.toast.position.y + s.toast.size.y).is_less_equal(s.layer.position.y + node.position.y + CampaignMapScreen.PAD)
+	assert_float(s.toast.position.y + s.toast.size.y).is_less_equal(s.layer.position.y + node.position.y + MapRoom.PAD)
+
+
+# ---------------------------------------------------------------- the room just done
+
+## A run standing on a fight just won, the next room to choose.
+func _after_fight() -> CampaignMapScreen:
+	var r := _run()
+	var id := int(r.reachable()[0])
+	r.visited.append(id)
+	r.position = id
+	r.just_done = id
+	return _screen(r)
+
+
+func _char_of(s: CampaignMapScreen) -> float:
+	var node: MapRoom = s.rooms[s.run.position]
+	return float(((node.card as CanvasItem).material as ShaderMaterial).get_shader_parameter("char_amt"))
+
+
+## Clicking the next room while the last one still burns leaves the burn alone: the card chars once, from its first flame on,
+## and takes its check when the burn is over.
+func test_clicking_the_next_room_does_not_restart_the_burn() -> void:
+	UIStyle.reduce_motion = false
+	var s := _after_fight()
+	await await_idle_frame()
+	s._on_room_pressed(int(s.run.reachable()[0]))
+	assert_float(_char_of(s)).is_equal(0.0)
+	assert_str((s.rooms[s.run.position] as MapRoom).frame.mark).is_equal("gift")
+	var was := 0.0
+	var end := Time.get_ticks_msec() + 2700
+	while Time.get_ticks_msec() < end:
+		await get_tree().process_frame
+		assert_float(_char_of(s)).override_failure_message("the card un-chars: %.2f after %.2f" % [_char_of(s), was]).is_greater_equal(was)
+		was = _char_of(s)
+	assert_float(was).is_equal(1.0)
+	assert_str((s.rooms[s.run.position] as MapRoom).frame.mark).is_equal("check")
+
+
+## The same warning again stays its full time, counted from the second click.
+func test_a_repeated_toast_stays_its_full_time() -> void:
+	UIStyle.reduce_motion = true
+	var s := _screen(_run())
+	var t := s.show_toast(CampaignMapScreen.PEEK_TOAST)
+	await get_tree().create_timer(1.4).timeout
+	s.show_toast(CampaignMapScreen.PEEK_TOAST)
+	await get_tree().create_timer(1.4).timeout
+	assert_bool(t.visible).is_true()
+	await get_tree().create_timer(1.2).timeout
+	assert_bool(t.visible).is_false()

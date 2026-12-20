@@ -61,24 +61,34 @@ const EVENT_PREFIXES := [["Drafted", "draft"], ["Claimed", "claim"], ["Added ano
 	["Duplicated", "duplicate"], ["Upgraded", "upgrade"], ["Removed", "remove"], ["Changed", "basic"], ["Healed", "heal"]]
 const EVENT_KINDS := ["draft", "claim", "add", "duplicate", "upgrade", "remove", "basic", "heal"]
 const ROOM_KINDS := ["combat", "elite", "rest", "unknown", "boss"]
-const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
-## Automated runs (GdUnit, `-s` scripts, shot drivers) use TEST_PATH, so they never touch the player's own history.
-static var PATH := _default_path()
-## Bumped on every change (an open History screen can poll it).
-static var revision: int = 0
-static var _cache: Dictionary = {}
+## The file behind the functions below.
+static var store := Store.new(RunMode.user_path(PLAYER_PATH, TEST_PATH))
+static var PATH: String:
+	get: return store.path
+	set(v): store.path = v
+## Goes up with every change.
+static var revision: int:
+	get: return store.revision
 
 
-static func _default_path() -> String:
-	var args := OS.get_cmdline_args()
-	for i in args.size():
-		if args[i] == "-s" or args[i] == "--script" or String(args[i]).contains("GdUnitCmdTool"):
-			return TEST_PATH
-	for a in OS.get_cmdline_user_args():
-		if String(a).contains("shots"):
-			return TEST_PATH
-	return PLAYER_PATH
+class Store:
+	extends AccountStore
+
+	func empty() -> Dictionary:
+		return RunHistory.empty()
+
+	func clean(d: Variant, _own: bool) -> Dictionary:
+		return RunHistory.sanitize(d)
+
+	func merge(a: Dictionary, b: Dictionary) -> Dictionary:
+		return RunHistory.merge(a, b)
+
+	func shared(d: Dictionary) -> Dictionary:
+		return RunHistory.shared(d)
+
+	func signature(d: Dictionary) -> String:
+		return RunHistory.signature(d)
 
 
 static func empty() -> Dictionary:
@@ -87,84 +97,35 @@ static func empty() -> Dictionary:
 
 # ------------------------------------------------------------------ the store
 
-## The stored history (loaded once, then cached).
 static func load_data() -> Dictionary:
-	if not _cache.is_empty():
-		return _cache
-	var d = JSON.parse_string(FileAccess.get_file_as_string(PATH)) if FileAccess.file_exists(PATH) else null
-	_cache = sanitize(d)
-	return _cache
+	return store.data()
 
 
 static func save() -> void:
-	revision += 1
-	var f := FileAccess.open(PATH, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify(load_data()))
+	store.save()
 
 
-## Forgets the cached copy (tests, or after the file was replaced).
 static func forget() -> void:
-	_cache = {}
-	revision += 1
+	store.forget()
 
 
-## Deletes the history and any other account's set-aside copy (tests and dev drivers only; there is no player-facing
-## reset).
 static func clear() -> void:
-	_cache = {}
-	revision += 1
-	for p in [PATH] + _stash_files():
-		if FileAccess.file_exists(p):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	store.clear()
 
 
-# ------------------------------------------------------------------ accounts and the cloud copy
-
-## Makes `hash` (a Steam-ID hash, "" for none) the owner of the active history, as PlayerStats.use_account: a history
-## that was never linked (every file before the cloud copy) is adopted by the first account; another account's is set
-## aside in its own file and this account's own (if this computer has one) becomes active.
-static func use_account(hash: String) -> void:
-	if hash == "":
-		return
-	var data := load_data()
-	var cur := String(data["account"])
-	if cur == hash:
-		return
-	if cur == "":
-		data["account"] = hash
-		save()
-		return
-	var f := FileAccess.open(stash_path(cur), FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify(data))
-		f.close()
-	var sp := stash_path(hash)
-	var other = JSON.parse_string(FileAccess.get_file_as_string(sp)) if FileAccess.file_exists(sp) else null
-	_cache = sanitize(other)
-	_cache["account"] = hash
-	if FileAccess.file_exists(sp):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(sp))
-	save()
+static func replace(data: Dictionary) -> void:
+	store.replace(data)
 
 
-## Where account `hash`'s history waits while another account is active.
-static func stash_path(hash: String) -> String:
-	return "%s_%s.json" % [PATH.get_basename(), hash.substr(0, 32)]
+static func use_account(account_hash: String) -> void:
+	store.use_account(account_hash)
 
 
-static func _stash_files() -> Array:
-	var out := []
-	var dir := PATH.get_base_dir()
-	var stem := PATH.get_file().get_basename() + "_"
-	var da := DirAccess.open(dir)
-	if da == null:
-		return out
-	for f in da.get_files():
-		if f.begins_with(stem) and f.ends_with(".json"):
-			out.append(dir.path_join(f))
-	return out
+static func stash_path(account_hash: String) -> String:
+	return store.stash_path(account_hash)
 
+
+# ------------------------------------------------------------------ the cloud copy
 
 ## Combines two histories of the same player. Pure; commutative and idempotent for the shared part (`runs`). `a` is this
 ## computer's: its account and open series are kept (less any series that `b` already recorded).
@@ -240,12 +201,6 @@ static func signature(data: Dictionary) -> String:
 	var rows: Array = (shared(data)["runs"] as Array).duplicate()
 	rows.sort_custom(func(p, q): return String(p.get("id", "")) < String(q.get("id", "")))
 	return JSON.stringify({"version": VERSION, "runs": rows}, "", true).sha256_text()
-
-
-## Replaces the active history (after a cloud merge) and saves it.
-static func replace(data: Dictionary) -> void:
-	_cache = sanitize(data)
-	save()
 
 
 ## Every record, newest first.
@@ -490,62 +445,13 @@ static func _open_entry(key: String) -> Dictionary:
 ## A saved series about to be deleted (thrown away from the saved games, or replaced by a new series of its kind):
 ## recorded as abandoned when it is one the history keeps and a game of it was finished. Returns true when added.
 static func record_abandoned_save(id: String) -> bool:
-	var p := "%s/%s.json" % [SeriesStore.DIR, id]
-	if not FileAccess.file_exists(p):
-		return false
-	var d = JSON.parse_string(FileAccess.get_file_as_string(p))
+	var d: Variant = AtomicFile.read_json("%s/%s.json" % [SeriesStore.DIR, id])
 	if not Series.is_valid_save(d) or String(d["stage"]) == Series.STAGE_OVER:
 		return false
 	var s := Series.from_save(d)
 	if s == null:
 		return false
 	return record_series(s.view_for(0), 0, true)
-
-
-# ------------------------------------------------------------------ text for the screen
-
-## "9 Dec 2026" for Unix time `t` (local time).
-static func date_text(t: int) -> String:
-	if t <= 0:
-		return ""
-	var d := Time.get_datetime_dict_from_unix_time(t + _tz_offset())
-	return "%d %s %d" % [int(d["day"]), MONTHS[clampi(int(d["month"]), 1, 12) - 1], int(d["year"])]
-
-
-static func _tz_offset() -> int:
-	return int(Time.get_time_zone_from_system().get("bias", 0)) * 60
-
-
-## "42 min", "1 h 5 min" for `secs` seconds (at least a minute).
-static func duration_text(secs: int) -> String:
-	var m := maxi(1, int(round(secs / 60.0)))
-	if m < 60:
-		return "%d min" % m
-	return "%d h %d min" % [m / 60, m % 60]
-
-
-## The record's kind as the list and the hero name it: "Campaign" or "Duel series".
-static func kind_text(r: Dictionary) -> String:
-	return "Campaign" if String(r["kind"]) == KIND_CAMPAIGN else "Duel series"
-
-
-## The line under the hero's VICTORY / DEFEAT: the boss beaten, the enemy that ended the run, the series winner and the
-## score; "" for an abandoned record.
-static func subline(r: Dictionary) -> String:
-	var res := String(r["result"])
-	if res == "abandoned":
-		return ""
-	if String(r["kind"]) == KIND_CAMPAIGN:
-		if res == "victory":
-			return "%s defeated" % String(r["boss"]) if String(r["boss"]) != "" else ""
-		return "Fell to %s" % String(r["foe"]) if String(r["foe"]) != "" else ""
-	var games: Array = r["games"]
-	if res == "victory" and not games.is_empty() and bool(games[-1]["forfeit"]):
-		return "%s left" % String(r["opp"])
-	var sc: Array = r["score"]
-	var a := maxi(int(sc[0]), int(sc[1]))
-	var b := mini(int(sc[0]), int(sc[1]))
-	return "%s %d — %d" % ["You win" if res == "victory" else "%s wins" % String(r["opp"]), a, b]
 
 
 # ------------------------------------------------------------------ validation
@@ -555,7 +461,7 @@ static func sanitize(d) -> Dictionary:
 	var out := empty()
 	if not (d is Dictionary):
 		return out
-	out["account"] = _hex32(d.get("account", ""))
+	out["account"] = AccountStore.hex(d.get("account", ""), 32, 32)
 	var rows: Array = []
 	var seen := {}
 	if d.get("runs") is Array:
@@ -581,8 +487,8 @@ static func sanitize(d) -> Dictionary:
 				for g in e["events"]:
 					if str(g).is_valid_int() and evs.size() < MAX_GAMES:
 						evs[str(int(str(g)))] = _kinds(e["events"][g], EVENT_KINDS, MAX_EVENTS)
-			out["open"][String(k)] = {"secs": _int(e.get("secs", 0), 0, 2592000), "events": evs,
-				"t": _int(e.get("t", 0), 0, 4102444800)}
+			out["open"][String(k)] = {"secs": AccountStore.whole(e.get("secs", 0), 0, 2592000), "events": evs,
+				"t": AccountStore.whole(e.get("t", 0), 0, 4102444800)}
 	return out
 
 
@@ -590,7 +496,7 @@ static func sanitize(d) -> Dictionary:
 static func _record(x) -> Dictionary:
 	if not (x is Dictionary):
 		return {}
-	var id := _text(x.get("id", ""), 80)
+	var id := AccountStore.text(x.get("id", ""), 80)
 	var kind := String(x.get("kind", "")) if x.get("kind") is String else ""
 	var result := String(x.get("result", "")) if x.get("result") is String else ""
 	if id == "" or not (kind in KINDS) or not (result in RESULTS):
@@ -611,30 +517,30 @@ static func _record(x) -> Dictionary:
 					if k is String and keys.size() < 8:
 						keys.append(String(k).substr(0, 40))
 			ups.append(keys)
-	var r := {"id": id, "kind": kind, "result": result, "t": _int(x.get("t", 0), 0, 4102444800),
-		"secs": _int(x.get("secs", 0), 0, 2592000), "title": _text(x.get("title", ""), 60),
-		"gems": _int(x.get("gems", 0), 0, 10000000), "deck": deck, "upgrades": ups}
+	var r := {"id": id, "kind": kind, "result": result, "t": AccountStore.whole(x.get("t", 0), 0, 4102444800),
+		"secs": AccountStore.whole(x.get("secs", 0), 0, 2592000), "title": AccountStore.text(x.get("title", ""), 60),
+		"gems": AccountStore.whole(x.get("gems", 0), 0, 10000000), "deck": deck, "upgrades": ups}
 	if kind == KIND_CAMPAIGN:
-		r["seed"] = _text(x.get("seed", ""), 12)
-		r["floors"] = _int(x.get("floors", 12), 1, 99)
-		r["floor"] = _int(x.get("floor", 0), 0, int(r["floors"]))
-		r["max_hp"] = _int(x.get("max_hp", 60), 1, 9999)
-		r["hp"] = _int(x.get("hp", 0), 0, int(r["max_hp"]))
-		r["elites"] = _int(x.get("elites", 0), 0, 99)
+		r["seed"] = AccountStore.text(x.get("seed", ""), 12)
+		r["floors"] = AccountStore.whole(x.get("floors", 12), 1, 99)
+		r["floor"] = AccountStore.whole(x.get("floor", 0), 0, int(r["floors"]))
+		r["max_hp"] = AccountStore.whole(x.get("max_hp", 60), 1, 9999)
+		r["hp"] = AccountStore.whole(x.get("hp", 0), 0, int(r["max_hp"]))
+		r["elites"] = AccountStore.whole(x.get("elites", 0), 0, 99)
 		r["path"] = _kinds(x.get("path", []), ROOM_KINDS, MAX_PATH)
 		r["arts"] = _arts(x.get("arts", []), (r["path"] as Array).size())
-		r["boss"] = _text(x.get("boss", ""), 60)
-		r["foe"] = _text(x.get("foe", ""), 60)
+		r["boss"] = AccountStore.text(x.get("boss", ""), 60)
+		r["foe"] = AccountStore.text(x.get("foe", ""), 60)
 	else:
-		r["opp"] = _text(x.get("opp", ""), 40)
+		r["opp"] = AccountStore.text(x.get("opp", ""), 40)
 		r["mode"] = String(x.get("mode", "")) if String(x.get("mode", "")) in PERSON_MODES + ["bot"] else "lan"
-		r["best_of"] = _int(x.get("best_of", 1), 1, 15)
+		r["best_of"] = AccountStore.whole(x.get("best_of", 1), 1, 15)
 		var sc := [0, 0]
 		if x.get("score") is Array and (x["score"] as Array).size() == 2:
-			sc = [_int(x["score"][0], 0, 99), _int(x["score"][1], 0, 99)]
+			sc = [AccountStore.whole(x["score"][0], 0, 99), AccountStore.whole(x["score"][1], 0, 99)]
 		r["score"] = sc
-		r["art"] = _int(x.get("art", -1), -1, 1000000) if (x.get("art") is int or x.get("art") is float) else -1
-		r["deck_name"] = _text(x.get("deck_name", ""), 64)
+		r["art"] = AccountStore.whole(x.get("art", -1), -1, 1000000) if (x.get("art") is int or x.get("art") is float) else -1
+		r["deck_name"] = AccountStore.text(x.get("deck_name", ""), 64)
 		var games: Array = []
 		if x.get("games") is Array:
 			for g in x["games"]:
@@ -642,10 +548,10 @@ static func _record(x) -> Dictionary:
 					continue
 				var hp := [0, 0]
 				if g.get("hp") is Array and (g["hp"] as Array).size() == 2:
-					hp = [_int(g["hp"][0], 0, 9999), _int(g["hp"][1], 0, 9999)]
+					hp = [AccountStore.whole(g["hp"][0], 0, 9999), AccountStore.whole(g["hp"][1], 0, 9999)]
 				var mvp = g.get("mvp", -1)
 				games.append({"won": bool(g.get("won", false)) if g.get("won") is bool else false, "hp": hp,
-					"turns": _int(g.get("turns", 0), 0, 10000), "mvp": int(mvp) if (mvp is int or mvp is float) and int(mvp) > 0 else -1,
+					"turns": AccountStore.whole(g.get("turns", 0), 0, 10000), "mvp": int(mvp) if (mvp is int or mvp is float) and int(mvp) > 0 else -1,
 					"events": _kinds(g.get("events", []), EVENT_KINDS, MAX_EVENTS),
 					"forfeit": bool(g.get("forfeit", false)) if g.get("forfeit") is bool else false})
 		r["games"] = games
@@ -670,24 +576,6 @@ static func _kinds(v, allowed: Array, cap: int) -> Array:
 			if k is String and String(k) in allowed and out.size() < cap:
 				out.append(String(k))
 	return out
-
-
-static func _int(v, lo: int, hi: int) -> int:
-	return clampi(int(v), lo, hi) if (v is int or v is float) else lo
-
-
-static func _text(v, n: int) -> String:
-	return String(v).substr(0, n) if v is String else ""
-
-
-## A Steam-ID hash (32 lowercase hex), else "".
-static func _hex32(v) -> String:
-	if not (v is String) or String(v).length() != 32:
-		return ""
-	for ch in String(v):
-		if not ch in "0123456789abcdef":
-			return ""
-	return String(v)
 
 
 # ------------------------------------------------------------------ the game screen's recorder
@@ -755,7 +643,7 @@ class Tracker:
 		_flush()
 
 	func _elapsed() -> int:
-		return maxi(0, int(now_ms.call()) - _since) / 1000
+		return int(maxi(0, int(now_ms.call()) - _since) / 1000.0)
 
 	func _flush() -> void:
 		if key != "" and not done:

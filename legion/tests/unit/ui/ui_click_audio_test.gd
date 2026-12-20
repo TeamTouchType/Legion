@@ -26,16 +26,23 @@ func _add(b: Node) -> Node:
 	return b
 
 
+## A button of the gold family.
+func _primary(text: String) -> Button:
+	var b := UIStyle.button(text)
+	b.set_meta(Sfx.FAMILY_META, "primary")
+	return b
+
+
 func test_shared_buttons_resolve_their_family_click() -> void:
 	assert_str(Sfx.button_sound(_add(UIStyle.button("Play")))).is_equal("click_secondary")
-	assert_str(Sfx.button_sound(_add(UIStyle.primary_button("Start")))).is_equal("click_primary")
+	assert_str(Sfx.button_sound(_add(_primary("Start")))).is_equal("click_primary")
 	assert_str(Sfx.button_sound(_add(MenuItem.new("Decks")))).is_equal("click_primary")
 
 
 func test_back_controls_play_the_back_sound() -> void:
 	for t in ["Back", "< Back", "Back to menu", "Cancel", "Close", "Exit tutorial", "Leave lobby"]:
 		assert_str(Sfx.button_sound(_add(UIStyle.button(t)))).is_equal("back")
-	assert_str(Sfx.button_sound(_add(UIStyle.primary_button("Back to menu")))).is_equal("back")
+	assert_str(Sfx.button_sound(_add(_primary("Back to menu")))).is_equal("back")
 	assert_str(Sfx.button_sound(_add(MenuItem.new("Back", 22, true)))).is_equal("back")
 	assert_bool(Sfx.is_back_text("Backrow")).is_true()   # documented: label prefix rule
 	assert_bool(Sfx.is_back_text("Play")).is_false()
@@ -73,7 +80,7 @@ func test_a_press_makes_exactly_one_sound_even_with_a_handler_sound() -> void:
 
 
 func test_button_is_wired_once_across_tree_reentry() -> void:
-	var b: Button = _add(UIStyle.primary_button("Go"))
+	var b: Button = _add(_primary("Go"))
 	remove_child(b)
 	add_child(b)
 	b.pressed.emit()
@@ -81,7 +88,7 @@ func test_button_is_wired_once_across_tree_reentry() -> void:
 
 
 func test_disabled_button_is_silent() -> void:
-	var b: Button = _add(UIStyle.primary_button("Go"))
+	var b: Button = _add(_primary("Go"))
 	b.disabled = true
 	# A disabled BaseButton emits no `pressed`; the hook also refuses one that slips through.
 	Sfx.ButtonHook.new().on_pressed(b)

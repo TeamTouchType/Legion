@@ -20,7 +20,7 @@ func _unit_view(extra: Dictionary = {}) -> Dictionary:
 func test_modifiers_section_omits_the_base_line() -> void:
 	var p := _panel()
 	p.show_card(_unit_view({"atk": 14, "stat_parts": ["Base 10/10", "Buff +4/+0 (this turn)"]}))
-	assert_bool(p.all_text().contains("Modifiers")).is_true()
+	assert_object(p.find_child("Modifiers", true, false)).is_not_null()
 	assert_bool(p.all_text().contains("Buff +4/+0")).is_true()
 	assert_bool(p.all_text().contains("Base 10/10")).is_false()
 
@@ -28,14 +28,14 @@ func test_modifiers_section_omits_the_base_line() -> void:
 func test_unmodified_card_has_no_modifiers_section() -> void:
 	var p := _panel()
 	p.show_card(_unit_view())
-	assert_bool(p.all_text().contains("Modifiers")).is_false()
+	assert_object(p.find_child("Modifiers", true, false)).is_null()
 	assert_array(CardDetailsPanel.modifier_parts(_unit_view())).is_empty()
 
 
-func test_base_stats_stay_in_the_stat_tiles() -> void:
+func test_a_changed_stat_keeps_its_base_in_its_box() -> void:
 	var p := _panel()
 	p.show_card(_unit_view({"atk": 14, "stat_parts": ["Base 10/10", "Buff +4/+0"]}))
-	assert_int(p.count_text("Base: 10")).is_equal(2)
+	assert_int(p.count_text("Base 10")).is_equal(1)   # ATK; the unchanged DEF shows none
 
 
 func test_real_modifier_on_a_live_unit_is_listed_without_base() -> void:
@@ -91,6 +91,6 @@ func test_tags_with_and_without_icons_share_one_height() -> void:
 		if ch is HFlowContainer:
 			for chip in ch.get_children():
 				heights.append(int((chip as Control).size.y))
-	assert_int(heights.size()).is_greater_equal(4)   # category, cost, race, type
+	assert_int(heights.size()).is_equal(3)   # category, race, type (the cost has its box)
 	for h in heights:
 		assert_int(h).is_equal(heights[0])

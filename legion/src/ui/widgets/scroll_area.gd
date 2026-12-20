@@ -48,6 +48,12 @@ func _init() -> void:
 	add_child(_bot)
 
 
+## Colour of both edge fades (the surface the area lies on).
+func set_fade_tint(c: Color) -> void:
+	_top.tint = c
+	_bot.tint = c
+
+
 ## Puts `c` into the scroll view (expanding horizontally).
 func set_content(c: Control) -> void:
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL

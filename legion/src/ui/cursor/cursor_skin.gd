@@ -26,8 +26,8 @@ extends RefCounted
 ## baked too if it should match exactly. (L22 grew it with the window instead: 40 px at 1080p, 80 at
 ## 4K.)
 ##
-## Setting. "Custom cursor" (Settings > Interface, default on) is saved in the UI settings file
-## (TEST_SETTINGS_PATH in automated runs). Off: every custom shape is cleared at once and the system
+## Setting. "Custom cursor" (Settings > Interface, default on) is saved in the settings file
+## (UserSettings). Off: every custom shape is cleared at once and the system
 ## cursor is back; on: the images are applied again.
 ##
 ## Press tilt (owner B14, 7 Dec 2026). Pressing the left mouse button tilts the shown cursor a little
@@ -55,7 +55,7 @@ const BASE_PX := 28.0
 const BASE_DPI := 96.0
 ## The art: hotspot in the 64-unit design grid of the SVG (the pixel the click lands on), and an
 ## optional glow baked around it.
-const ART := {
+static var ART := _with_frames({
 	&"normal": {"hot": Vector2(3, 3)},
 	&"pointer": {"hot": Vector2(23, 3)},
 	&"target": {"hot": Vector2(32, 32)},
@@ -65,12 +65,17 @@ const ART := {
 	&"knife_hot": {"hot": Vector2(4.5, 4.5), "glow": Color(1.0, 0.93, 0.7, 0.85)},
 	&"forbidden": {"hot": Vector2(3, 3)},
 	&"help": {"hot": Vector2(3, 3)},
-	# Owner, 10 Dec 2026 (b #29): the waiting arrow's stopwatch frames (ANIMATED "wait").
-	&"wait_0": {"hot": Vector2(3, 3)}, &"wait_1": {"hot": Vector2(3, 3)}, &"wait_2": {"hot": Vector2(3, 3)},
-	&"wait_3": {"hot": Vector2(3, 3)}, &"wait_4": {"hot": Vector2(3, 3)}, &"wait_5": {"hot": Vector2(3, 3)},
-	&"wait_6": {"hot": Vector2(3, 3)}, &"wait_7": {"hot": Vector2(3, 3)}, &"wait_8": {"hot": Vector2(3, 3)},
-	&"wait_9": {"hot": Vector2(3, 3)}, &"wait_10": {"hot": Vector2(3, 3)}, &"wait_11": {"hot": Vector2(3, 3)},
-}
+})
+
+
+## `art` with a key for every frame of the animated modes (ANIMATED), each drawn on the plain arrow (its hotspot).
+static func _with_frames(art: Dictionary) -> Dictionary:
+	for mode in ANIMATED:
+		for i in int(ANIMATED[mode]["frames"]):
+			art[frame_art(mode, i)] = {"hot": art[&"normal"]["hot"]}
+	return art
+
+
 ## Input.CursorShape -> art, with no mode active. Shapes not listed keep the system cursor.
 const SHAPES := {
 	Input.CURSOR_ARROW: &"normal",
@@ -107,9 +112,8 @@ const PRESS_DEG := -12.0
 const PRESS_STEPS := 6
 const PRESS_IN := 0.1
 const PRESS_OUT := 0.18
-## Settings file key ([ui] custom_cursor) and the automated-run file.
+## Settings file key ([ui] custom_cursor).
 const SETTINGS_KEY := "custom_cursor"
-const TEST_SETTINGS_PATH := "user://test_ui_cursor.cfg"
 
 ## Custom cursor on (the setting). Read through is_enabled() so the setting is loaded first.
 static var enabled: bool = true
@@ -255,11 +259,9 @@ static func uninstall() -> void:
 
 # ---------------------------------------------------------------- the setting
 
-## Where the setting is saved: the UI settings file, or a test file in automated runs.
+## Where the setting is saved.
 static func settings_path() -> String:
-	if settings_path_override != "":
-		return settings_path_override
-	return TEST_SETTINGS_PATH if DeckStore.PATH == DeckStore.TEST_PATH else UIStyle.SETTINGS_PATH
+	return settings_path_override if settings_path_override != "" else UserSettings.PATH
 
 
 ## Reads the setting once (later calls are no-ops). Missing: on.
@@ -267,10 +269,7 @@ static func load_settings() -> void:
 	if _loaded:
 		return
 	_loaded = true
-	var cf := ConfigFile.new()
-	enabled = true
-	if cf.load(settings_path()) == OK:
-		enabled = bool(cf.get_value("ui", SETTINGS_KEY, true))
+	enabled = bool(UserSettings.value("ui", SETTINGS_KEY, true, settings_path()))
 
 
 ## True while the custom cursor is on.
@@ -279,15 +278,12 @@ static func is_enabled() -> bool:
 	return enabled
 
 
-## Turns the custom cursor on or off, saves it (keeping the file's other settings) and applies it at
+## Turns the custom cursor on or off, saves it and applies it at
 ## once: off restores the system cursor for every shape.
 static func set_enabled(on: bool) -> void:
 	load_settings()
 	enabled = on
-	var cf := ConfigFile.new()
-	cf.load(settings_path())
-	cf.set_value("ui", SETTINGS_KEY, on)
-	cf.save(settings_path())
+	UserSettings.store("ui", {SETTINGS_KEY: on}, settings_path())
 	apply()
 
 
@@ -333,11 +329,6 @@ static func set_suspended(on: bool) -> void:
 		return
 	_suspended = on
 	apply()
-
-
-## True while the modes are suspended.
-static func is_suspended() -> bool:
-	return _suspended
 
 
 # ---------------------------------------------------------------- mapping
@@ -537,12 +528,19 @@ static func set_press_shape(shape: int) -> void:
 ## it while the button is up, one per frame, so the first click finds its frames ready). False when all
 ## are made.
 static func warm_one() -> bool:
+	if _warm_size == _size:
+		return false
 	for key in [&"normal", &"pointer"]:
 		for step in range(1, PRESS_STEPS + 1):
 			if not _tilted.has("%s_%d_%d" % [key, _size, step]):
 				tilted(key, _size, step)
 				return true
+	_warm_size = _size
 	return false
+
+
+## The cursor size whose tilt frames are all made (warm_one has nothing left to do at it).
+static var _warm_size := 0
 
 
 ## Frame `step` of art `key` at size `n`: {"tex": the tilted image, "hot": its hotspot pixel}, made once

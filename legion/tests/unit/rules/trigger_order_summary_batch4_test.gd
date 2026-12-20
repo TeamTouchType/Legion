@@ -8,11 +8,11 @@ const TRAVELWARDEN := 75  # If a Unit moves Zone: apply 1 Rune to this Unit
 
 
 func test_the_effects_summarise_themselves() -> void:
-	assert_str(CardScripts.effect_summary(CardScripts.get_entry(FAERIE)["on"][0]["ops"])).is_equal("Add 4 Medic")
-	assert_str(CardScripts.effect_summary(CardScripts.get_entry(TRAVELWARDEN)["on"][0]["ops"])).is_equal("Add 1 Rune")
-	assert_str(CardScripts.effect_summary([{"op": "draw", "n": 2}])).is_equal("Draw 2")
-	assert_str(CardScripts.effect_summary([{"op": "choose", "sel": {}}, {"op": "status", "target": "$u", "s": "blind", "n": 2}])).is_equal("Apply 2 Blind")
-	assert_str(CardScripts.effect_summary([{"op": "confirm"}])).is_equal("")
+	assert_str(CardScriptText.effect_summary(CardScripts.get_entry(FAERIE)["on"][0]["ops"])).is_equal("Add 4 Medic")
+	assert_str(CardScriptText.effect_summary(CardScripts.get_entry(TRAVELWARDEN)["on"][0]["ops"])).is_equal("Add 1 Rune")
+	assert_str(CardScriptText.effect_summary([{"op": "draw", "n": 2}])).is_equal("Draw 2")
+	assert_str(CardScriptText.effect_summary([{"op": "choose", "sel": {}}, {"op": "status", "target": "$u", "s": "blind", "n": 2}])).is_equal("Apply 2 Blind")
+	assert_str(CardScriptText.effect_summary([{"op": "confirm"}])).is_equal("")
 
 
 func test_the_order_choice_names_what_each_trigger_does() -> void:

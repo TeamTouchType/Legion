@@ -195,6 +195,7 @@ func _ready() -> void:
 	# click was the game's first sound, which the sound pool drops while it is being created; create it (and load the
 	# click) now, a second and more before the first key presses.
 	Sfx.warm_up([CLICK_SFX])
+	GiltCardFace.warm_grey_gems()
 	page_started.emit(0)
 	advance(0.0)
 
@@ -337,11 +338,11 @@ func _build_legion() -> void:
 	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.add_theme_constant_override("margin_left", roundi(LOGO_TRACK))
 	center.add_child(m)
-	var block := GiltLogo.block(LOGO_PX, TAGLINE_PX, 0.0, 0.0, LOGO_TRACK, LOGO_GAP)
-	MainMenu.seat_logo(block, LOGO_PX)
+	var block := GiltLogo.block(LOGO_PX, TAGLINE_PX, 0.0, LOGO_TRACK, LOGO_GAP)
+	MenuIdentity.seat_logo(block, LOGO_PX)
 	m.add_child(block)
 	var logo := block.get_node("Logo") as GiltLogo
-	var fill: Label = logo._fill
+	var fill := logo.fill
 	var shine := fill.duplicate() as Label
 	shine.name = "Shimmer"
 	_shimmer = ShaderMaterial.new()
@@ -402,23 +403,23 @@ func _build_ttt() -> void:
 	for i in 3:
 		var box: Rect2 = KEY_BOXES[i]
 		for part in ["rim", "cap"]:
-			var tr := TextureRect.new()
-			tr.name = "Key%d%s" % [i + 1, part.capitalize()]
-			tr.texture = load(KEY_ART % [i + 1, part])
-			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tr.stretch_mode = TextureRect.STRETCH_SCALE
-			tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			tr.position = (box.position - LOGO_BOX.position) * K
-			tr.size = box.size * K
+			var tween := TextureRect.new()
+			tween.name = "Key%d%s" % [i + 1, part.capitalize()]
+			tween.texture = load(KEY_ART % [i + 1, part])
+			tween.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tween.stretch_mode = TextureRect.STRETCH_SCALE
+			tween.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			tween.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tween.position = (box.position - LOGO_BOX.position) * K
+			tween.size = box.size * K
 			# The key squashes onto its base: the pivot is its bottom centre.
-			tr.pivot_offset = Vector2(tr.size.x / 2.0, tr.size.y)
+			tween.pivot_offset = Vector2(tween.size.x / 2.0, tween.size.y)
 			if part == "rim":
-				rim_layer.add_child(tr)
-				rims.append(tr)
+				rim_layer.add_child(tween)
+				rims.append(tween)
 			else:
-				cap_layer.add_child(tr)
-				caps.append(tr)
+				cap_layer.add_child(tween)
+				caps.append(tween)
 	var w := Wordmark.new(WORD, roundi(WORD_PX * K), WORD_W * K, WORD_COLOR, _word_font())
 	w.name = "Wordmark"
 	mark.add_child(w)

@@ -3,10 +3,18 @@ extends GdUnitTestSuite
 ## has a single pick, so leaving the draft cannot re-roll it; and leaving to the menu drops the run being played, so a
 ## lost fight's pending Defeat page cannot show over the menu or a new run.
 
+## The waits of these flows (fades, presentations, timers) run this many times faster than in play; they all still run.
+const SPEED := 4.0
+
 var main: Node
 
 
+func after() -> void:
+	PlayerProgress.persist = true   # its default, for the suites after this one
+
+
 func before_test() -> void:
+	Engine.time_scale = SPEED
 	SeriesStore.DIR = "user://test_saves_campaign_main"
 	PlayerProgress.persist = false
 	CampaignRun.delete_save()
@@ -16,12 +24,13 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	Engine.time_scale = 1.0
 	CampaignRun.delete_save()
 
 
 func _wait_until(cond: Callable, secs: float) -> bool:
 	var t := 0.0
-	while t < secs and not cond.call():
+	while t < secs * SPEED and not cond.call():   # `secs` on the real clock
 		await await_millis(50)
 		t += 0.05
 	return cond.call()
@@ -29,8 +38,8 @@ func _wait_until(cond: Callable, secs: float) -> bool:
 
 ## A new run of seed `code` on its map (owner, 10 Dec 2026: the map before the draft); true once the map shows.
 func _new_run_on_map(code: String) -> bool:
-	main._new_campaign(code)
-	return await _wait_until(func(): return main.menu is CampaignMapScreen and not main._fader.busy, 4.0)
+	main.campaign_flow.start_new(code)
+	return await _wait_until(func(): return main.menu is CampaignMapScreen and not UiProbe.fading(main), 4.0)
 
 
 ## Clicks the map's Draft node (a release of the left button on it); true once the draft's game screen shows.
@@ -48,7 +57,7 @@ func test_new_run_opens_on_its_map_saved_before_any_draft_pick() -> void:
 	# Assert: the map shows (no draft yet), its Draft node waiting; the run is on disk, still in its draft, no deck.
 	assert_object(main.local_host).is_null()
 	assert_bool((main.menu as CampaignMapScreen).draft_node.reachable).is_true()
-	assert_array(main.campaign.reachable()).is_empty()
+	assert_array(main.campaign_flow.run.reachable()).is_empty()
 	assert_bool(CampaignRun.has_saved()).is_true()
 	var saved := CampaignRun.load_saved()
 	assert_str(saved.seed_code).is_equal("SAVEDRAF")
@@ -72,12 +81,12 @@ func test_resuming_a_run_left_in_its_draft_opens_its_map_and_offers_the_same_car
 	assert_bool(await _click_draft_node()).is_true()
 	var first: Dictionary = (main.local_host.series.draft[0]["offers"] as Dictionary).duplicate(true)
 	# Act: leave to the menu, then resume the saved run (the menu's Continue).
-	main._show_menu()
-	assert_bool(await _wait_until(func(): return not main._fader.busy, 4.0)).is_true()
+	main.show_menu()
+	assert_bool(await _wait_until(func(): return not UiProbe.fading(main), 4.0)).is_true()
 	main.menu.campaign_resume_requested.emit()
 	# Assert: back on the map at the Draft node; its draft gives the same offer, not a new roll.
-	assert_bool(await _wait_until(func(): return main.menu is CampaignMapScreen and not main._fader.busy, 4.0)).is_true()
-	assert_bool(main.campaign.drafting()).is_true()
+	assert_bool(await _wait_until(func(): return main.menu is CampaignMapScreen and not UiProbe.fading(main), 4.0)).is_true()
+	assert_bool(main.campaign_flow.run.drafting()).is_true()
 	assert_bool(await _click_draft_node()).is_true()
 	assert_dict(main.local_host.series.draft[0]["offers"]).is_equal(first)
 
@@ -86,7 +95,7 @@ func test_the_drafts_map_icon_shows_the_map_with_a_draft_button_back() -> void:
 	# Arrange: the opening draft's page.
 	assert_bool(await _new_run_on_map("PEEKDRAF")).is_true()
 	assert_bool(await _click_draft_node()).is_true()
-	assert_bool(await _wait_until(func(): return not main._fader.busy and main.screen.overlays.overlay.tools.find_child("ViewMapTool", false, false) != null, 4.0)).is_true()
+	assert_bool(await _wait_until(func(): return not UiProbe.fading(main) and main.screen.overlays.overlay.tools.find_child("ViewMapTool", false, false) != null, 4.0)).is_true()
 	var tools: Control = main.screen.overlays.overlay.tools
 	# Assert: the map icon, the deck (owner, 18 Dec 2026, #4), then the appendix, as on the rewards.
 	var names := tools.get_children().map(func(c): return String(c.name))
@@ -106,12 +115,12 @@ func test_the_drafts_map_icon_shows_the_map_with_a_draft_button_back() -> void:
 
 func test_leaving_to_the_menu_drops_the_run_being_played() -> void:
 	# Arrange: a run being played.
-	main._new_campaign("DROPRUN2")
-	assert_bool(await _wait_until(func(): return main.campaign != null, 4.0)).is_true()
+	main.campaign_flow.start_new("DROPRUN2")
+	assert_bool(await _wait_until(func(): return main.campaign_flow.run != null, 4.0)).is_true()
 	# Act
-	main._show_menu()
+	main.show_menu()
 	# Assert: no run is current, so a pending fight end (Defeat after its hold) finds nothing to show.
-	assert_object(main.campaign).is_null()
+	assert_object(main.campaign_flow.run).is_null()
 
 
 # ---------------------------------------------------------------- leaving a room (owner, 9 Dec 2026)
@@ -125,7 +134,7 @@ func _run_on_map(code: String, hp: int = 60, gold: int = 0) -> CampaignRun:
 	run.upgrades = [[], [], [], [], []]
 	run.hp = hp
 	run.gold = gold
-	main._show_campaign_map(run)
+	main.campaign_flow.show_map(run)
 	await await_idle_frame()
 	return run
 
@@ -133,7 +142,7 @@ func _run_on_map(code: String, hp: int = 60, gold: int = 0) -> CampaignRun:
 ## Starts room `id` of `run` as the map would (a fight or a rest) and waits for its game screen.
 func _play_room(run: CampaignRun, id: int, kind: String) -> bool:
 	run.current = id
-	main._campaign_room(run, id, kind)
+	main.campaign_flow.play_room(run, id, kind)
 	return await _wait_until(func(): return main.screen != null and main.local_host != null, 4.0)
 
 
@@ -147,7 +156,7 @@ func _first(run: CampaignRun, kind: String) -> int:
 
 func _leave_with(choice: String) -> void:
 	main.screen.menu.item("return").pressed.emit()
-	var d: ConfirmDialog = main.screen.menu.dialog()
+	var d: ConfirmDialog = main.screen.leave.dialog()
 	assert_object(d).is_not_null()
 	assert_bool(d.press(choice)).override_failure_message(choice).is_true()
 
@@ -162,7 +171,7 @@ func test_leaving_a_campaign_duel_ends_the_run() -> void:
 	# Assert: the run's save is gone (no retry from the map) and the main menu shows.
 	assert_bool(CampaignRun.has_saved()).is_false()
 	assert_bool(await _wait_until(func(): return main.menu is MainMenu, 4.0)).is_true()
-	assert_object(main.campaign).is_null()
+	assert_object(main.campaign_flow.run).is_null()
 
 
 func test_leaving_won_fight_rewards_keeps_the_win_and_gold_and_burns_the_room() -> void:
@@ -190,12 +199,12 @@ func test_leaving_won_fight_rewards_keeps_the_win_and_gold_and_burns_the_room() 
 	assert_int(gold).is_equal(50 + int(run.cfg["gold"]["combat"]) - int(run.cfg["reward_costs"]["remove"]))
 	assert_array(saved.deck).is_equal(deck)
 	assert_int(saved.hp).is_equal(hp)
-	assert_bool(await _wait_until(func(): return main.menu is MainMenu and not main._fader.busy, 4.0)).is_true()
+	assert_bool(await _wait_until(func(): return main.menu is MainMenu and not UiProbe.fading(main), 4.0)).is_true()
 	# Resuming lands on the map, the room burned (just done) and the next floor reachable.
-	main._show_campaign_map(CampaignRun.load_saved())
+	main.campaign_flow.show_map(CampaignRun.load_saved())
 	assert_bool(main.menu is CampaignMapScreen).is_true()
-	assert_int(main.campaign.just_done).is_equal(id)
-	assert_bool(main.campaign.reachable().all(func(r): return int(main.campaign.room(r)["tier"]) == int(main.campaign.room(id)["tier"]) + 1)).is_true()
+	assert_int(main.campaign_flow.run.just_done).is_equal(id)
+	assert_bool(main.campaign_flow.run.reachable().all(func(r): return int(main.campaign_flow.run.room(r)["tier"]) == int(main.campaign_flow.run.room(id)["tier"]) + 1)).is_true()
 
 
 func test_leaving_won_fight_rewards_with_the_card_offer_open_still_saves() -> void:
@@ -241,12 +250,12 @@ func test_the_opening_drafts_your_draft_box_shows_three_larger_cards_to_a_row() 
 	assert_bool(await _click_draft_node()).is_true()
 	main.local_host.handle(0, {"t": "draft_category", "category": "unit"})
 	main.local_host.handle(0, {"t": "draft_pick", "index": 0})
-	assert_bool(await _wait_until(func(): return main.screen.find_child("YourDraft", true, false) != null and not main._fader.busy, 4.0)).is_true()
+	assert_bool(await _wait_until(func(): return main.screen.find_child("YourDraft", true, false) != null and not UiProbe.fading(main), 4.0)).is_true()
 	await await_idle_frame()
 	# Assert
 	var grid := main.screen.find_child("YourDraft", true, false) as DeckCardGrid
-	assert_int(grid.columns).is_equal(DeckSelectView.CAMPAIGN_DRAFT_COLS)
-	assert_int(DeckSelectView.CAMPAIGN_DRAFT_COLS).is_equal(3)
+	assert_int(grid.columns).is_equal(DraftView.CAMPAIGN_DRAFT_COLS)
+	assert_int(DraftView.CAMPAIGN_DRAFT_COLS).is_equal(3)
 	var four := DeckCardGrid.tile_size_for(SeriesPanel.INNER_W - 18.0, DeckCardGrid.COLS, grid.gap)
 	assert_float(grid.tile_size.x).is_greater(four.x)
 	# Three of them fill the box's width.

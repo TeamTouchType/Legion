@@ -25,13 +25,6 @@ const KINGPIN := 218
 const SUCCUBUS := 221
 
 
-func _answer_all(m: MatchEngine, n: int = 12) -> void:
-	for i in n:
-		if m.pending.is_empty():
-			return
-		m.submit(m.pending["player"], {"t": "choose", "id": m.pending["id"], "indices": [0]})
-
-
 func _labels(m: MatchEngine) -> Array:
 	return [] if m.pending.is_empty() else m.pending["options"].map(func(o): return String(o["label"]))
 
@@ -67,7 +60,7 @@ func test_c024_chidori_front_row_nimble_then_reveal() -> void:
 	assert_int(m.status_count(ch, "infiltrate")).is_equal(0)
 	assert_str(TB.ability(m, ch)).is_equal("")
 	assert_str(TB.choose_uids(m, [foe_trap])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(ch, "nimble")).is_equal(1)
 	assert_bool(m.is_face_up(foe_trap)).is_true()
 	assert_int(m.status_count(ch, "infiltrate")).is_equal(0)
@@ -79,7 +72,7 @@ func test_c024_chidori_back_row_nimble_then_infiltrate_and_no_on_summon() -> voi
 	var ch := TB.special(m, 0, CHIDORI, 3)
 	assert_int(m.status_count(ch, "infiltrate")).is_equal(0)
 	assert_str(TB.ability(m, ch)).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(ch, "nimble")).is_equal(1)
 	assert_int(m.status_count(ch, "infiltrate")).is_equal(1)
 
@@ -88,7 +81,7 @@ func test_c024_chidori_back_row_nimble_then_infiltrate_and_no_on_summon() -> voi
 func test_c027_hydra_infiltrates_itself_on_summon() -> void:
 	var m := TB.make()
 	var h := TB.special(m, 0, HYDRA, 0)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(h, "infiltrate")).is_equal(1)
 
 
@@ -100,7 +93,7 @@ func test_c135_dragon_rider_gives_nimble_to_its_column() -> void:
 	var other := TB.unit(m, 0, MAGE_WATER, 1)
 	var foe := TB.unit(m, 1, MAGE_WATER, 0)
 	assert_str(TB.ability(m, rider)).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(front, "nimble")).is_equal(1)
 	assert_int(m.status_count(rider, "nimble")).is_equal(1)
 	assert_int(m.status_count(other, "nimble")).is_equal(0)
@@ -111,12 +104,12 @@ func test_c135_dragon_rider_gives_nimble_to_its_column() -> void:
 func test_c198_muscle_blind_and_infiltrate_on_summon_and_start_of_turn() -> void:
 	var m := TB.make()
 	var mu := TB.special(m, 0, MUSCLE, 0)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(mu, "blind")).is_equal(1)
 	assert_int(m.status_count(mu, "infiltrate")).is_equal(1)
 	m.emit("start_turn", {"player": 0})
 	m.run()
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(mu, "blind")).is_equal(2)
 	assert_int(m.status_count(mu, "infiltrate")).is_equal(2)
 
@@ -129,7 +122,7 @@ func test_c218_kingpin_infiltrates_an_adjacent_unit_at_start_of_turn() -> void:
 	m.emit("start_turn", {"player": 0})
 	m.run()
 	assert_str(TB.choose_uids(m, [ally])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(ally, "infiltrate")).is_equal(1)
 	assert_int(m.status_count(kp, "infiltrate")).is_equal(0)
 
@@ -143,7 +136,7 @@ func test_c056_razeon_reveals_its_own_spells_and_traps_when_destroyed() -> void:
 	var mine := TB.set_card(m, 0, SACRED_OFFERINGS, 1)
 	var theirs := TB.set_card(m, 1, SACRED_OFFERINGS, 1)
 	TB.kill(m, rz, 1)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_bool(m.is_face_up(mine)).is_true()
 	assert_bool(m.is_face_up(theirs)).is_false()
 
@@ -152,7 +145,7 @@ func test_c056_razeon_reveals_its_own_spells_and_traps_when_destroyed() -> void:
 func test_c062_naturewrath_curse_and_five_poison_on_summon() -> void:
 	var m := TB.make()
 	var nw := TB.special(m, 0, NATUREWRATH, 0)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(nw, "curse")).is_equal(1)
 	assert_int(m.status_count(nw, "poison")).is_equal(5)
 
@@ -164,7 +157,7 @@ func test_c065_null_applies_rune_and_paralyse() -> void:
 	var foe := TB.unit(m, 1, MAGE_WATER, 0)
 	assert_str(TB.ability(m, nl)).is_equal("")
 	assert_str(TB.choose_uids(m, [foe])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(foe, "rune")).is_equal(1)
 	assert_int(m.status_count(foe, "paralyse")).is_equal(1)
 
@@ -173,7 +166,7 @@ func test_c065_null_applies_rune_and_paralyse() -> void:
 func test_c093_bastion_wyrm_gains_shield() -> void:
 	var m := TB.make()
 	var bw := TB.special(m, 0, BASTION, 0)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(bw, "eternal")).is_equal(1)
 
 
@@ -184,7 +177,7 @@ func test_c145_trigonam_burns_only_your_units_and_burns_to_heal() -> void:
 	var ally := TB.unit(m, 0, MAGE_WATER, 1)
 	var foe := TB.unit(m, 1, MAGE_WATER, 0)
 	var tg := TB.special(m, 0, TRIGONAM, 0)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(tg, "burn")).is_equal(8)
 	assert_int(m.status_count(ally, "burn")).is_equal(8)
 	assert_int(m.status_count(foe, "burn")).is_equal(0)
@@ -192,7 +185,7 @@ func test_c145_trigonam_burns_only_your_units_and_burns_to_heal() -> void:
 	var ap: int = 5
 	m.players[0]["ap"] = ap
 	assert_str(m.submit(0, {"t": "ability", "uid": tg, "idx": 0})).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(tg, "burn")).is_equal(14)
 	assert_int(m.status_count(ally, "burn")).is_equal(14)
 	assert_int(m.players[0]["hp"]).is_equal(hp + 10)
@@ -208,7 +201,7 @@ func test_c173_thunderclap_both_players_take_4_per_own_unit() -> void:
 	var hp0: int = m.players[0]["hp"]
 	var hp1: int = m.players[1]["hp"]
 	TB.special(m, 0, THUNDERCLAP, 0)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.players[1]["hp"]).is_equal(hp1 - 12)
 	assert_int(m.players[0]["hp"]).is_equal(hp0 - 8)              # the Thunderclap and the Mage
 
@@ -226,7 +219,7 @@ func test_c204_soul_of_just_balance_transform_costs_3_ap() -> void:
 	assert_str(m.submit(0, {"t": "ability", "uid": soul, "idx": idx})).is_not_empty()
 	m.players[0]["ap"] = 3
 	assert_str(m.submit(0, {"t": "ability", "uid": soul, "idx": idx})).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.players[0]["ap"]).is_equal(0)
 	assert_int(int(m.cards[soul]["id"])).is_equal(201)
 
@@ -236,10 +229,10 @@ func test_c221_succubus_nimble_and_loses_ap_when_destroyed() -> void:
 	var m := TB.make()
 	var sc := TB.unit(m, 0, SUCCUBUS, 0)
 	assert_str(TB.ability(m, sc)).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(sc, "nimble")).is_equal(1)
 	TB.kill(m, sc, 1)
-	_answer_all(m)
+	TB.answer_all(m)
 	var next: Array = m.players[0]["ap_next"]
 	assert_int(next.size()).is_equal(1)
 	assert_int(int(next[0]["n"])).is_equal(-1)
@@ -258,7 +251,7 @@ func test_c055_spy_choose_one_reveal_or_infiltrate() -> void:
 	assert_array(_labels(m)).contains(["Reveal a Spell or Trap", "Apply 1 Infiltrate to your unit"])
 	assert_str(TB.choose(m, ["Infiltrate"])).is_equal("")
 	assert_str(TB.choose_uids(m, [mine])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(mine, "infiltrate")).is_equal(1)
 	assert_int(m.players[0]["hp"]).is_equal(hp - 2)
 
@@ -277,7 +270,7 @@ func test_c211_prophecy_options_and_start_of_turn_power_search() -> void:
 	m.emit("start_turn", {"player": 0})
 	m.run()
 	assert_str(TB.choose_uids(m, [pw])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(String(m.cards[pw]["zone"])).is_equal("hand")
 
 
@@ -297,7 +290,7 @@ func test_c191_do_not_open_box_answers_the_opponent_revealing_it() -> void:
 	assert_bool(CF.labels(m).has("Activate Do Not Open Box")).is_true()
 	assert_str(TB.choose(m, ["Activate Do Not Open Box"])).is_equal("")
 	assert_str(TB.choose_uids(m, [summoned])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(String(m.cards[summoned]["zone"])).is_equal("unit")
 	assert_int(GameCore.slot_col(int(m.cards[summoned]["slot"]))).is_equal(1)
 

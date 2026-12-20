@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://src/dev/dev_driver.gd"
 ## Windowed gallery of the release-batch polish components (WP-2 TitleText, WP-3 HpVial + ApGemRow),
 ## for retained screenshots. Run from legion/ (not headless: it needs a real renderer):
 ##   godot --path . -s res://src/dev/polish_components_gallery.gd -- <out_dir> [1600x1000] [titles|vial|all]
@@ -6,7 +6,6 @@ extends SceneTree
 ## zero, mid-damage and mid-heal frames (frozen with an injected clock), the AP gems, a reduce-motion
 ## pass and a zoomed crop for edge crispness.
 
-var out_dir: String = ""
 var tag: String = ""
 var which: String = "all"
 var fails: int = 0
@@ -14,18 +13,17 @@ var fails: int = 0
 var now: float = 100.0
 
 
-func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
+func _configure(args: PackedStringArray) -> void:
 	out_dir = args[0] if args.size() > 0 else "user://polish_gallery"
-	var sz := Vector2i(1600, 1000)
 	if args.size() > 1:
-		var p := String(args[1]).split("x")
-		sz = Vector2i(int(p[0]), int(p[1]))
+		win = parse_size(String(args[1]), DEFAULT_SIZE)
 	if args.size() > 2:
 		which = String(args[2])
-	tag = "%dx%d" % [sz.x, sz.y]
+	tag = "%dx%d" % [win.x, win.y]
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	root.size = sz
+
+
+func _prepare() -> void:
 	root.theme = UIStyle.make_theme()
 	# The gallery shows the full-motion look whatever this machine's saved settings say.
 	UIStyle.reduce_motion = false
@@ -102,7 +100,8 @@ func _title(parent: Control, text: String, tier: int, pos: Vector2, size: int = 
 
 
 func _plain(parent: Control, text: String, size: int, pos: Vector2, col: Color = UIStyle.GOLD) -> void:
-	var l := UIStyle.title_label(text, size, col)
+	var l := UIStyle.label(text, size, col)
+	l.add_theme_font_override("font", UIStyle.font_title())
 	l.position = pos
 	parent.add_child(l)
 
@@ -189,7 +188,9 @@ func _cell_clock(cell: Dictionary) -> Callable:
 ## A plate-like frame (the current PlayerPlate panel style) holding a name, a vial and the gems.
 func _plate(parent: Control, pos: Vector2, title: String, caption: String) -> VBoxContainer:
 	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", UiSurface.box(UIStyle.panel_style(Color(UIStyle.PANEL, 0.94), UIStyle.BRONZE, 10), UiSurface.LEATHER, UIStyle.PANEL_GRAIN))
+	var sb := UIStyle.flat(Color(UIStyle.PANEL, 0.94), UIStyle.BRONZE, 2, 10)
+	UIStyle.lift_style(sb, Color(0, 0, 0, 0.35), 6, 0)
+	pc.add_theme_stylebox_override("panel", UiSurface.box(sb, UiSurface.LEATHER, 0.55))
 	pc.position = pos
 	pc.custom_minimum_size = Vector2(PlayerPlate.PLATE_W, 0)
 	parent.add_child(pc)

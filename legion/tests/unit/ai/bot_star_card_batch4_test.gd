@@ -3,8 +3,18 @@ extends GdUnitTestSuite
 ## card, if a deck's main card is Underworld King it should prioritise bringing that card out". BotBrain.star_card is
 ## worth W_STAR more on the bot's Field, and the campaign fight hands the deck's main card to its bot.
 
+const BotBudget := preload("res://tests/helpers/bot_budget.gd")
+
 const A := 1   # Basic Mage (Water, 8/8, cost 1)
 const B := 4   # Basic Beast (Water, 8/8, cost 1): the same unit in all but name
+
+
+func before_test() -> void:
+	BotBudget.brisk()
+
+
+func after_test() -> void:
+	BotBudget.restore()
 
 
 ## The bot's (seat 1) Setup Phase with exactly 1 AP and two identical cost-1 units in Hand.
@@ -45,11 +55,11 @@ func test_the_star_is_worth_more_on_the_field_only_for_the_bot() -> void:
 	var brain := BotBrain.new(1, 5)
 	assert_float(brain.star_value(m)).is_equal(0.0)
 	brain.star_card = A
-	assert_float(brain.star_value(m)).is_equal(BotBrain.W_STAR_HAND)   # in Hand, playable this turn
+	assert_float(brain.star_value(m)).is_equal(brain.w.w_star_hand)   # in Hand, playable this turn
 	TB.unit(m, 1, A, 0, "atk")
-	assert_float(brain.star_value(m)).is_equal(BotBrain.W_STAR + BotBrain.W_STAR_HAND)
+	assert_float(brain.star_value(m)).is_equal(brain.w.w_star + brain.w.w_star_hand)
 	TB.unit(m, 0, A, 0, "atk")                                          # the opponent's copy counts for nothing
-	assert_float(brain.star_value(m)).is_equal(BotBrain.W_STAR + BotBrain.W_STAR_HAND)
+	assert_float(brain.star_value(m)).is_equal(brain.w.w_star + brain.w.w_star_hand)
 
 
 func test_a_campaign_fight_names_its_decks_main_card() -> void:

@@ -125,3 +125,20 @@ func test_a_completion_after_the_reward_goes_straight_on() -> void:
 	assert_int(left[0]).is_equal(1)
 	assert_object(_post_game()).is_null()
 	assert_int(GemBank.total()).is_equal(0)
+
+
+## Every lesson is the same series and game number to the clock, but each start of one is a new match.
+func test_a_restarted_lesson_starts_its_clock_at_zero() -> void:
+	await _open_last_lesson(false)
+	var played := gs.sidebar.clock_view.clock
+	assert_object(played).is_not_null()
+	played.started -= 90_000
+	played.frozen_at = played.started + 90_000   # the lesson was won: its clock stands still
+	h.restart()
+	var again: GameScreen = auto_free(GameScreen.new())
+	add_child(again)
+	TutorialOverlay.attach_to(again, h)
+	await again.attach(h.seats[ME])
+	var fresh := again.sidebar.clock_view.clock
+	assert_int(fresh.game_ms()).is_less(60_000)
+	assert_bool(fresh.stopped()).is_false()

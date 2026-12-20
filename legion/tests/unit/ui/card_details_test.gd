@@ -51,16 +51,13 @@ func test_unit_with_statuses_modifiers_and_abilities() -> void:
 	assert_bool(p.all_text().contains("Burn ×3")).is_true()
 	assert_bool(p.all_text().contains("Retain ×1")).is_true()
 	assert_bool(p.all_text().contains("Rune ×2")).is_true()
-	assert_bool(p.all_text().contains("Debuff")).is_true()
-	assert_bool(p.all_text().contains("Buff")).is_true()
 	assert_bool(p.all_text().contains(String(v["race"]))).is_true()
 	assert_bool(p.all_text().contains("Race:")).is_false()
 	assert_bool(p.all_text().contains("Attack stance")).is_false()   # owner 21 Oct: no stance tag
 	assert_int(p.count_text("Cannot attack")).is_equal(0)
-	# The burn explanation appears once, without repeating the status name prefix.
-	# Superseded by 9 Dec sheet: the description is the status CSV's text verbatim.
-	assert_int(p.count_text("take Damage equal to the number of Burn on this Unit")).is_equal(1)
-	assert_bool(p.all_text().contains("Burn: ")).is_false()
+	# The effect is in the row's tooltip, the status sheet's text word for word.
+	assert_int(p.count_text("take Damage equal to the number of Burn on this Unit")).is_equal(0)
+	assert_str((p.find_child("Status_burn", true, false) as CardDetailsPanel.StatusRow).effect).is_equal(StatusHelp.describe("burn"))
 
 
 func test_unit_modifiers_listed_once() -> void:
@@ -72,7 +69,7 @@ func test_unit_modifiers_listed_once() -> void:
 	var p := _panel()
 	p.show_card(v, [])
 	assert_bool(v.get("stat_parts", []).is_empty()).is_false()
-	assert_bool(p.all_text().contains("Modifiers")).is_true()
+	assert_object(p.find_child("Modifiers", true, false)).is_not_null()
 	for part in CardDetailsPanel.modifier_parts(v):
 		assert_int(p.count_text(String(part))).is_equal(1)
 	assert_bool(p.all_text().contains(str(v["atk"]))).is_true()
@@ -86,10 +83,9 @@ func test_stat_markers_and_flags() -> void:
 	var p := _panel()
 	p.show_card(v, [])
 	var t := p.all_text()
-	assert_bool(t.contains("No type")).is_true()
+	assert_bool(t.contains("No type")).is_false()             # a unit without a Type has no Type tag
 	assert_bool(t.contains("Type:")).is_false()
-	assert_bool(t.contains("3 AP (base 2)")).is_true()
-	assert_bool(t.contains("Cost")).is_false()
+	assert_bool(t.contains("COST\nBase 2\n3")).is_true()
 	assert_bool(t.contains("Defense stance")).is_false()   # owner 21 Oct: no stance tag
 	assert_bool(t.contains("Protected")).is_false()             # J8: no protection tags
 	assert_bool(t.contains("Summoned this turn")).is_false()   # feedback 04: tags removed
@@ -98,7 +94,7 @@ func test_stat_markers_and_flags() -> void:
 	assert_bool(t.contains("No statuses.")).is_false()         # nothing shown when there are none
 	assert_bool(t.contains("No effect text.")).is_false()
 	assert_bool(p.sections.has("rules")).is_false()          # no effect: no Rules section
-	assert_int(p.count_text("Base: 10")).is_equal(2)
+	assert_int(p.count_text("Base 10")).is_equal(2)
 	assert_int(p.count_text("printed 10")).is_equal(0)
 
 
@@ -123,7 +119,7 @@ func test_spell_has_no_unit_sections() -> void:
 	assert_bool(p.all_text().contains("No statuses.")).is_false()
 	_assert_rules_once(p, v)
 	assert_bool(p.all_text().contains("Spell")).is_true()
-	assert_bool(p.all_text().contains("SPELL")).is_false()       # category badge is not capitalised
+	assert_bool(p.all_text().contains("SPELL")).is_false()       # the category tag is not capitalised
 
 
 func test_trap_and_power() -> void:
@@ -141,7 +137,7 @@ func test_special_cost_cards_show_cost_text() -> void:
 	for id in [ARCANE, SPIRIT]:
 		var v := _non_unit(id, "extra")
 		p.show_card(v, [])
-		assert_bool(p.all_text().contains(String(v["cost_text"]))).is_true()
+		assert_str((p.find_child("CostBox", true, false).find_child("Value", true, false) as Label).text).is_equal(CardFaceParts.cost_text(v))
 		assert_bool(p.sections.has("stats")).is_true()
 		_assert_rules_once(p, v)
 
@@ -183,7 +179,7 @@ func test_notes_are_not_shown() -> void:
 	assert_bool(p.all_text().contains("Not enough AP")).is_false()
 
 
-## Feedback 07: a Fusion unit shows only the "Fusion Unit" tag, not a separate "Fusion" cost tag.
+## Feedback 07: a Fusion unit shows only its category tag, not a separate "Fusion" cost tag.
 func test_fusion_unit_has_no_separate_fusion_tag() -> void:
 	var v := _non_unit(FUSION, "extra")
 	var p := _panel()
@@ -194,8 +190,8 @@ func test_fusion_unit_has_no_separate_fusion_tag() -> void:
 			for chip in ch.get_children():
 				tags.append(chip)
 			break
-	assert_bool(p.all_text().contains("Fusion Unit")).is_true()
-	assert_int(tags.size()).is_equal(3)                   # Fusion Unit, race, type
+	assert_bool(p.all_text().contains("Fusion")).is_true()
+	assert_int(tags.size()).is_equal(3)                   # Fusion, race, type
 
 
 ## Owner, 10 Dec 2026 (b): "\n" in the sheet is a new line in the game. A rules text in lines (Domain Tesseract - Type's

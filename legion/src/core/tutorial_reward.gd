@@ -14,7 +14,7 @@ extends RefCounted
 ## The tutorial shows the payment with the post-game gem screen (PostGameScreen, "banked": the gems fly into the count
 ## and tick as they land) when the player leaves the lesson's completion card (TutorialOverlay).
 
-const SECTION := "progress"
+## The flag in [progress] (GemBank.add_with_flag).
 const KEY := "tutorial_reward"
 ## The data key of the amount (mode_config.json "gems").
 const AMOUNT_KEY := "tutorial_complete"
@@ -28,8 +28,7 @@ static func amount() -> int:
 
 ## True once the reward was paid on this profile.
 static func claimed() -> bool:
-	var cf := ConfigFile.new()
-	return cf.load(PlayerProfile.settings_path()) == OK and bool(cf.get_value(SECTION, KEY, false))
+	return GemBank.has_flag(KEY)
 
 
 ## True when every lesson of `lessons` (TutorialLessons.all() by default) is finished (TutorialProgress).
@@ -49,13 +48,4 @@ static func grant(lessons: Array = []) -> int:
 	if not due(lessons):
 		return 0
 	var n := amount()
-	var cf := ConfigFile.new()
-	cf.load(PlayerProfile.settings_path())   # keep the other sections ([profile], [customise], ...)
-	var total := GemBank.total() + n
-	cf.set_value(SECTION, GemBank.KEY, total)
-	cf.set_value(SECTION, KEY, true)
-	if cf.save(PlayerProfile.settings_path()) != OK:
-		return 0
-	GemBank.reset_cache()   # reread the total just written
-	GemBank.revision += 1
-	return n
+	return n if GemBank.add_with_flag(n, KEY) else 0

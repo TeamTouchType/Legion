@@ -17,3 +17,7 @@ __pycache__/
 /legion/assets/art/background[0-9]*
 # L1 (2026-11-05): ElevenLabs SFX takes (staging; the chosen, mastered takes are in legion/assets/audio/sfx/).
 production/audio-staging/
+
+# Scratch and report folders inside the game project: never tracked, never imported (.gdignore) or exported.
+/legion/private/
+/legion/reports/

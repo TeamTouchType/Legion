@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://src/dev/dev_driver.gd"
 ## Dev screenshot tool for card text sharpness (F04-05). Run WINDOWED, like the game
 ## (canvas_items stretch, 1600x1000 base, expand):
 ##   godot --path legion -s res://tests/visual/card_sharpness.gd -- <output dir> <width> <height> <tag>
@@ -12,7 +12,7 @@ var _force_scale := false
 var _want := Vector2i(1600, 900)
 
 
-func _initialize() -> void:
+func _prepare() -> void:
 	var args := OS.get_cmdline_user_args()
 	var w := 1600
 	var h := 900

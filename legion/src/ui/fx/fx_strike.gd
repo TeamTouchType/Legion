@@ -1,12 +1,12 @@
 class_name FxStrike
 extends FxPart
-## Direct attacks and killing blows (F04-07). A direct attack winds up, lunges at the defender's
+## Direct attacks and killing blows. A direct attack winds up, lunges at the defender's
 ## player plate and lands with a flash, shockwave, sparks, a screen shake and a big damage number,
 ## all in the attacker's Type colour. When the hit takes the last HP the same strike plays as the
 ## lethal sequence: slow motion, a hit-stop, a big magic explosion (radial burst, light rays, flash
-## to white, embers, a camera shake and a deep boom), then the F03-13 victory / defeat look.
+## to white, embers, a camera shake and a deep boom), then the victory / defeat look.
 ## Lethal damage from an effect (no direct attack) gets a smaller "final blow" flourish instead.
-## F12: a game-winning attack on a unit (battle damage or Pierce overflow) plays the same lethal
+## A game-winning attack on a unit (battle damage or Pierce overflow) plays the same lethal
 ## sequence against the unit: slow lunge, hit-stop and explosion on the unit (its destruction shown at
 ## the impact), then the overflow slams into the loser's plate with the big damage number. It is only
 ## chosen from an authoritative batch that ends the game (game_over), so traps, prevention and a
@@ -15,7 +15,7 @@ extends FxPart
 ## Presentation only: the outcome is already decided and the rules never wait for it. Everything is
 ## created through FxPlayer, so a click (finish_all) snaps the lot away and releases the result modal.
 ##
-## Owner (10 Dec 2026): a direct attack is over the moment the attacker is back in its zone. Its damage
+## A direct attack is over the moment the attacker is back in its zone. Its damage
 ## number (and the fading hit blast) are tails (FxPlayer.tail_tween): they keep floating and fading on
 ## their own and never hold the next animation back. Numbers on screen together stack (stack_offset).
 
@@ -29,7 +29,7 @@ const SLOW_LUNGE := 0.3
 ## Seconds (tween time, before UIStyle.dur and the slow motion) of the lethal wind-up and of the lunge.
 const LETHAL_WIND := 0.25
 const LETHAL_LUNGE := 0.3
-## The charge cue's crest (s into charge.wav: the owner's 7 Dec riser, 1.32 s long, measured as the centre
+## The charge cue's crest (s into charge.wav, 1.32 s long, measured as the centre
 ## of its loudest 50 ms; design/audio/sfx-timing-2026-12-07.md). charge_cue() lands it on the impact.
 const CHARGE_PEAK := 1.05
 const HIT_STOP_SPEED := 0.04
@@ -38,7 +38,7 @@ const HIT_STOP := 0.14
 ## Seconds from the explosion to the start of the victory / defeat look.
 const BLAST_TO_END := 1.45
 const FLASH_WHITE := Color(1.0, 0.98, 0.92)
-## F12: seconds from the impact on a unit to its overflow damage hitting the loser's plate.
+## Seconds from the impact on a unit to its overflow damage hitting the loser's plate.
 const UNIT_OVERFLOW := 0.34
 ## Fraction of the way to the target unit the lethal lunge travels (it stops on the card, not past it).
 const UNIT_LUNGE := 0.78
@@ -106,7 +106,7 @@ static func stack_offset(slot: int, fs: int, y: float, mid_y: float, reduced: bo
 
 # ---------------------------------------------------------------- detection (pure, testable)
 
-## Why a log line took HP (its text, F12): "direct" for a direct attack, "battle" for battle damage or
+## Why a log line took HP (its text): "direct" for a direct attack, "battle" for battle damage or
 ## Pierce overflow, "" otherwise (effects, Burn). GameScreen tags each "hp" event with it as `via`.
 static func hp_cause(text: String) -> String:
 	if text.contains("(direct attack by "):
@@ -121,7 +121,7 @@ static func hp_cause(text: String) -> String:
 ## hp (index), d (damage dealt), e (the attack event, also when it arrived in an earlier batch), start
 ## (index the sequence is scheduled at), destroy (index of the target's destruction shown at the impact,
 ## -1) and destroy_e (that event)}.
-## `prior` is the last attack event of earlier batches (F12): an attack answered in a trap window resolves
+## `prior` is the last attack event of earlier batches: an attack answered in a trap window resolves
 ## in a later batch than its declaration, so that batch carries only the battle damage and game_over.
 static func detect(events: Array, prior: Dictionary = {}) -> Dictionary:
 	var over := -1
@@ -137,8 +137,8 @@ static func detect(events: Array, prior: Dictionary = {}) -> Dictionary:
 	var loser := 1 - winner
 	var hp := -1
 	for i in range(over - 1, -1, -1):
-		var e: Dictionary = events[i]
-		if String(e.get("k", "")) == "hp" and int(e.get("p", -1)) == loser and int(e.get("d", 0)) < 0:
+		var ev: Dictionary = events[i]
+		if String(ev.get("k", "")) == "hp" and int(ev.get("p", -1)) == loser and int(ev.get("d", 0)) < 0:
 			hp = i
 			break
 	if hp < 0:
@@ -160,13 +160,13 @@ static func detect(events: Array, prior: Dictionary = {}) -> Dictionary:
 	var e: Dictionary = events[last] if last >= 0 else prior
 	if e.is_empty() or int(e.get("from", {}).get("p", -1)) != winner or int(e.get("to", {}).get("p", -1)) != loser:
 		return info
-	var direct := bool(e["to"].get("direct", false))
-	if direct != (via == "direct"):
+	var is_direct := bool(e["to"].get("direct", false))
+	if is_direct != (via == "direct"):
 		return info
-	info["mode"] = "direct" if direct else "unit"
+	info["mode"] = "direct" if is_direct else "unit"
 	info["attack"] = last
 	info["e"] = e
-	if not direct:
+	if not is_direct:
 		for i in range(maxi(last, 0), hp):
 			var d: Dictionary = events[i]
 			var at: Dictionary = d.get("at", {})
@@ -218,18 +218,18 @@ func lethal(e: Dictionary, info: Dictionary) -> void:
 	_run(e, int(info["d"]), info)
 
 
-## F12: the game-winning attack `e` on a unit: the lethal sequence aimed at the unit, `destroy_e` (its
+## The game-winning attack `e` on a unit: the lethal sequence aimed at the unit, `destroy_e` (its
 ## destruction, {} if it survived) shown at the impact, then the overflow damage on the loser's plate.
 func lethal_unit(e: Dictionary, info: Dictionary, destroy_e: Dictionary, prev_mv: Dictionary) -> void:
 	_run(e, int(info["d"]), info, {"unit": true, "destroy_e": destroy_e, "prev_mv": prev_mv})
 
 
 func _run(e: Dictionary, dmg: int, info: Dictionary, extra: Dictionary = {}) -> void:
-	var screen: Control = _fx.screen
+	var screen := _fx.screen
 	var from: Dictionary = e["from"]
 	var to: Dictionary = e["to"]
 	var killing := not info.is_empty()
-	var it: Dictionary = screen.fx_slot_item(int(from["p"]), "unit", int(from["slot"]))
+	var attacker := _fx.slot_card(from)
 	var pl: PlayerPlate = screen.plate_of(int(to["p"]))
 	var plate_c: Vector2 = pl.get_global_rect().get_center()
 	var on_unit := bool(extra.get("unit", false))
@@ -239,9 +239,9 @@ func _run(e: Dictionary, dmg: int, info: Dictionary, extra: Dictionary = {}) -> 
 	var w: CardWidget = null
 	var holder: Control = null
 	var start_c: Vector2 = screen.side_center(int(from["p"]))
-	if not it.is_empty():
-		w = it["widget"]
-		holder = it["holder"]
+	if attacker != null:
+		w = attacker.w
+		holder = attacker.holder
 		start_c = holder.get_global_rect().get_center()
 	var tcol := _accent(w)
 	var dir := target_c - start_c
@@ -250,20 +250,20 @@ func _run(e: Dictionary, dmg: int, info: Dictionary, extra: Dictionary = {}) -> 
 	ctx.merge(extra)
 	if on_unit and not (extra.get("destroy_e", {}) as Dictionary).is_empty():
 		# The board already shows the slot empty: the target stands as a ghost until the blow lands.
-		ctx["ghost"] = _fx.hold_destroy_ghost(extra["destroy_e"], extra.get("prev_mv", {}))
+		ctx["ghost"] = _fx.piles.hold_ghost(extra["destroy_e"], extra.get("prev_mv", {}))
 	if w != null:
 		_fx.add_cleanup(_fx.reset_widget.bind(w, holder))
 	if reduced or w == null:
-		var tr := _fx.new_tween()
+		var quick := _fx.new_tween()
 		if w != null:
 			w.fx_glow = Color(tcol, 0.8)
-			tr.tween_property(w, "fx_glow", Color(tcol, 0.0), DIRECT_GLOW)
-		tr.tween_callback(_impact.bind(ctx))
+			quick.tween_property(w, "fx_glow", Color(tcol, 0.0), DIRECT_GLOW)
+		quick.tween_callback(_impact.bind(ctx))
 		if killing:
-			tr.tween_interval(0.7)
-			tr.tween_callback(_end_look.bind(int(info["winner"])))
+			quick.tween_interval(0.7)
+			quick.tween_callback(_fx.game_end.start.bind(int(info["winner"])))
 		if w != null:
-			tr.tween_callback(_fx.reset_widget.bind(w, holder))
+			quick.tween_callback(_fx.reset_widget.bind(w, holder))
 		return
 	holder.z_index = UiLayers.FX_CARD_FRONT
 	var wind := -dir.normalized() * (28.0 if killing else 18.0)
@@ -301,12 +301,14 @@ func _run(e: Dictionary, dmg: int, info: Dictionary, extra: Dictionary = {}) -> 
 ## Start of the lethal sequence: slow motion, a darkened table, a lock-on ring and the charge swell.
 func _lethal_begin(tw: Tween, ctx: Dictionary) -> void:
 	tw.set_speed_scale(SLOW_WIND)
-	_fx.cue_at("charge", charge_cue(), 0.0)   # 7 Dec: its crest on the impact (was played at once)
+	_fx.cue_at("charge", charge_cue(), 0.0)   # its crest on the impact
 	var area: Rect2 = _fx.screen.get_global_rect()
-	var vig := _vignette(area.size, 0.82)
+	var vig := RadialTexture.rect(RadialTexture.of([Color(0.02, 0.0, 0.0, 0.0), Color(0.02, 0.0, 0.0, 0.82 * 0.18), Color(0.02, 0.0, 0.0, 0.82)],
+		[0.0, 0.45, 1.0]))
+	vig.size = area.size
 	vig.modulate.a = 0.0
 	vig.position = _fx.fx_pos(area.position)
-	vig.z_index = 12
+	vig.z_index = FxPlayer.VIGNETTE_Z
 	vig.z_as_relative = false
 	_fx.add_node(vig)
 	var tv := _fx.new_tween()
@@ -314,15 +316,7 @@ func _lethal_begin(tw: Tween, ctx: Dictionary) -> void:
 	tv.tween_interval(UIStyle.dur(1.3))
 	tv.tween_property(vig, "modulate:a", 0.0, UIStyle.dur(0.9))
 	tv.tween_callback(_fx.free_node.bind(vig))
-	var ring := FxSigil.new()
-	ring.kind = "spirit"
-	ring.col = ctx["col"]
-	ring.radius = 110.0
-	ring.position = _fx.fx_pos(ctx["c"])
-	_fx.add_node(ring)
-	var tr := _fx.new_tween()
-	tr.tween_property(ring, "t", 1.0, UIStyle.dur(1.6))
-	tr.tween_callback(_fx.free_node.bind(ring))
+	_sigil("spirit", ctx["col"], 110.0, ctx["c"], 1.6)
 
 
 ## The lethal impact: a hit-stop freeze, then the big explosion.
@@ -335,11 +329,7 @@ func _lethal_impact(tw: Tween, ctx: Dictionary) -> void:
 	var winner := int(ctx["info"]["winner"])
 	var tl := _fx.new_tween()
 	tl.tween_interval(UIStyle.dur(BLAST_TO_END + (UNIT_OVERFLOW if ctx.get("unit", false) else 0.0)) + HIT_STOP)
-	tl.tween_callback(_end_look.bind(winner))
-
-
-func _end_look(winner: int) -> void:
-	_fx.start_game_end(winner)
+	tl.tween_callback(_fx.game_end.start.bind(winner))
 
 
 ## The landing of the hit (normal or lethal): flash, shockwave, sparks, shake, damage number, plate hit.
@@ -357,27 +347,27 @@ func _impact(ctx: Dictionary) -> void:
 		pl.pulse()
 		_fx.shake(pl, 12.0 if killing else 9.0)
 		if killing:
-			pl.release_hp(false, true)   # D4: the killing blow shatters the Vial of Life
+			pl.release_hp(false, true)   # the killing blow shatters the Vial of Life
 	if killing:
 		Sfx.play("boom", 0.0, 0.0)
 		Sfx.play("impact", 0.0, 0.0)
 		_blast(FxBlast.Look.BLAST, c, tcol, reach * 0.3, 1.5)
 		_fx.burst(FxBurst.Kind.SPARK, c, tcol.lightened(0.5), 36, reach * 0.42, 0.9)
-		_fx.burst(FxBurst.Kind.EMBER, c, Color("ffd27a"), 40, reach * 0.34, 1.4)
+		_fx.burst(FxBurst.Kind.EMBER, c, FxGfx.GOLD_EMBER, 40, reach * 0.34, 1.4)
 		_fx.screen_flash(FLASH_WHITE, 0.68, 0.02, 0.07, c)
 		_fx.camera_shake(24.0, 1.1)
-		_damage_number(_number_pos(c), int(ctx["dmg"]), tcol, 132)
+		big_number(c, int(ctx["dmg"]), tcol, 132)
 	else:
 		Sfx.play("impact", 0.0, 0.03)
-		_blast(FxBlast.Look.HIT, c, tcol, reach * 0.2, 0.6, true)   # owner (10 Dec): fades after the return
+		_blast(FxBlast.Look.HIT, c, tcol, reach * 0.2, 0.6, true)   # fades after the return
 		_fx.burst(FxBurst.Kind.SPARK, c, tcol.lightened(0.5), 24, reach * 0.26, 0.5)
-		_fx.burst(FxBurst.Kind.EMBER, c, Color("ffd27a"), 10, reach * 0.09, 0.7)
+		_fx.burst(FxBurst.Kind.EMBER, c, FxGfx.GOLD_EMBER, 10, reach * 0.09, 0.7)
 		_fx.screen_flash(FLASH_WHITE, 0.3, 0.01, 0.06, c)
 		_fx.camera_shake(6.0, 0.3)
-		_damage_number(_number_pos(c), int(ctx["dmg"]), tcol, 84)
+		big_number(c, int(ctx["dmg"]), tcol, 84)
 
 
-## F12: the killing blow lands on the unit: its destruction, an explosion on the card, a white flash and
+## The killing blow lands on the unit: its destruction, an explosion on the card, a white flash and
 ## a camera shake; UNIT_OVERFLOW later the excess damage slams into the loser's plate.
 func _unit_impact(ctx: Dictionary, reach: float) -> void:
 	var c: Vector2 = ctx["c"]
@@ -387,11 +377,12 @@ func _unit_impact(ctx: Dictionary, reach: float) -> void:
 	if ghost != null and is_instance_valid(ghost):
 		_fx.free_node(ghost)
 	if not de.is_empty():
-		_fx.play_destroy(de, ctx.get("prev_mv", {}))
+		Sfx.play(Sfx.for_fx(de, _fx.screen.me()), 0.0, 0.0)
+		_fx.piles.destroy(de, ctx.get("prev_mv", {}))
 	Sfx.play("impact", 0.0, 0.0)
 	_blast(FxBlast.Look.BLAST, c, tcol, reach * 0.22, 1.2)
 	_fx.burst(FxBurst.Kind.SPARK, c, tcol.lightened(0.5), 30, reach * 0.3, 0.8)
-	_fx.burst(FxBurst.Kind.EMBER, c, Color("ffd27a"), 26, reach * 0.22, 1.2)
+	_fx.burst(FxBurst.Kind.EMBER, c, FxGfx.GOLD_EMBER, 26, reach * 0.22, 1.2)
 	_fx.screen_flash(FLASH_WHITE, 0.6, 0.02, 0.07, c)
 	_fx.camera_shake(16.0, 0.6)
 	var tw := _fx.new_tween()
@@ -399,7 +390,7 @@ func _unit_impact(ctx: Dictionary, reach: float) -> void:
 	tw.tween_callback(_overflow.bind(ctx, reach))
 
 
-## F12: the overflow of a game-winning attack on a unit reaching the loser's plate.
+## The overflow of a game-winning attack on a unit reaching the loser's plate.
 func _overflow(ctx: Dictionary, reach: float) -> void:
 	var c: Vector2 = ctx["plate_c"]
 	var tcol: Color = ctx["col"]
@@ -407,23 +398,15 @@ func _overflow(ctx: Dictionary, reach: float) -> void:
 	if is_instance_valid(pl):
 		pl.pulse()
 		_fx.shake(pl, 12.0)
-		pl.release_hp(false, true)   # D4: the overflow that ends the game shatters the vial
-		# UI review F12: the struck plate reads above its own blast (the HP drop is the point).
-		var z0 := pl.z_index
-		pl.z_index = FxPlayer.STRUCK_PLATE_Z
-		_fx.add_cleanup_on(pl, func(p: Control) -> void: p.z_index = z0)
-		var pl_ref: WeakRef = weakref(pl)   # the plate can be freed before the timer fires
-		_fx.screen.get_tree().create_timer(UIStyle.dur(1.6)).timeout.connect(func() -> void:
-			var p: Control = pl_ref.get_ref()
-			if p != null:
-				p.z_index = z0)
+		pl.release_hp(false, true)   # the overflow that ends the game shatters the vial
+		_fx.raise_plate(pl, 1.6)
 	Sfx.play("boom", 0.0, 0.0)
 	_blast(FxBlast.Look.BLAST, c, tcol, reach * 0.26, 1.4)
 	_fx.burst(FxBurst.Kind.SPARK, c, tcol.lightened(0.5), 30, reach * 0.36, 0.9)
-	_fx.burst(FxBurst.Kind.EMBER, c, Color("ffd27a"), 34, reach * 0.3, 1.3)
+	_fx.burst(FxBurst.Kind.EMBER, c, FxGfx.GOLD_EMBER, 34, reach * 0.3, 1.3)
 	_fx.screen_flash(FLASH_WHITE, 0.62, 0.02, 0.07, c)
 	_fx.camera_shake(22.0, 1.0)
-	_damage_number(_number_pos(c), int(ctx["dmg"]), tcol, 132)
+	big_number(c, int(ctx["dmg"]), tcol, 132)
 
 
 # ---------------------------------------------------------------- final blow from an effect
@@ -438,18 +421,18 @@ func flourish(info: Dictionary) -> void:
 	var reach := minf(area.size.x, area.size.y)
 	pl.pulse()
 	_fx.shake(pl, 12.0)
-	pl.release_hp(false, true)   # D4: the final blow shatters the vial
+	pl.release_hp(false, true)   # the final blow shatters the vial
 	Sfx.play("boom", -5.0, 0.0)
 	_blast(FxBlast.Look.FINAL, c, tcol, reach * 0.2, 0.95)
 	_fx.burst(FxBurst.Kind.SPARK, c, tcol.lightened(0.5), 26, reach * 0.26, 0.7)
 	_fx.screen_flash(FLASH_WHITE, 0.5, 0.03, 0.08, c)
 	_fx.camera_shake(12.0, 0.6)
-	_damage_number(_number_pos(c), int(info["d"]), tcol, 104)
+	big_number(c, int(info["d"]), tcol, 104)
 	var np := _number_pos(c)
 	_fx.float_text("FINAL BLOW", Color("ffe9b0"), np + Vector2(0, 78.0 if np.y > c.y else -78.0), 28, 14.0, 1.1)
 	var tl := _fx.new_tween()
 	tl.tween_interval(UIStyle.dur(0.8))
-	tl.tween_callback(_end_look.bind(int(info["winner"])))
+	tl.tween_callback(_fx.game_end.start.bind(int(info["winner"])))
 
 
 # ---------------------------------------------------------------- pieces
@@ -463,21 +446,6 @@ func _accent(w: CardWidget) -> Color:
 	if s == "" or s == "Physical":
 		return UIStyle.GOLD_HI if s == "" else UIStyle.type_color(s).lightened(0.3)
 	return UIStyle.type_color(s).lightened(0.15)
-
-
-## A FxBlast of `look` at a global point, animated over `life` s. A `tail` blast never holds the queue.
-func _blast(look: FxBlast.Look, global_c: Vector2, col: Color, radius: float, life: float, tail: bool = false) -> void:
-	if UIStyle.reduce_motion:
-		return
-	var b := FxBlast.new()
-	b.look = look
-	b.col = col
-	b.radius = radius
-	b.position = _fx.fx_pos(global_c)
-	_fx.add_node(b)
-	var tw := _fx.tail_tween() if tail else _fx.new_tween()
-	tw.tween_property(b, "t", 1.0, UIStyle.dur(life))
-	tw.tween_callback(_fx.free_node.bind(b))
 
 
 ## A glowing mote left behind by the lunging card for every `of`-th of its path.
@@ -494,16 +462,11 @@ func _trail(p: float, w: CardWidget, holder: Control, col: Color, steps: int, st
 	m.radius = 40.0 + 14.0 * p
 	m.position = _fx.fx_pos(holder.get_global_rect().get_center() + w.fx_offset)
 	_fx.add_node(m)
-	var tw := _fx.tail_tween()   # owner (10 Dec): the trail fades after the attacker is back, never holding the queue
+	var tw := _fx.tail_tween()   # the trail fades after the attacker is back, never holding the queue
 	tw.set_parallel(true)
 	tw.tween_property(m, "modulate:a", 0.0, UIStyle.dur(0.45))
 	tw.tween_property(m, "scale", Vector2(0.4, 0.4), UIStyle.dur(0.45))
 	tw.chain().tween_callback(_fx.free_node.bind(m))
-
-
-## The big damage number for a hit on the plate at global `plate_c`, placed clear of the window edge (B5).
-func big_number(plate_c: Vector2, dmg: int, col: Color, fs: int) -> void:
-	_damage_number(_number_pos(plate_c), dmg, col, fs)
 
 
 ## Where a damage number goes for a plate at `c`: pushed toward the middle of the window so it never clips.
@@ -512,12 +475,14 @@ func _number_pos(c: Vector2) -> Vector2:
 	return c + Vector2(130.0 if c.x < mid.x else -130.0, 90.0 if c.y < mid.y else -90.0)
 
 
-## Big damage number with punch: slams in oversized, settles, then drifts up and fades. Owner (10 Dec):
-## a tail that never holds the next animation back; numbers on screen together stack (stack_offset).
-func _damage_number(global_c: Vector2, dmg: int, col: Color, fs: int) -> void:
+## The damage number for a hit on the plate at global `plate_c`, placed clear of the window edge: slams in oversized,
+## settles, then drifts up and fades. A tail that never holds the next animation back; numbers on screen together stack
+## (stack_offset).
+func big_number(plate_c: Vector2, dmg: int, col: Color, fs: int) -> void:
 	if dmg <= 0:
 		return
-	var at := global_c
+	var at := _number_pos(plate_c)
+	var global_c := at
 	_numbers = _numbers.filter(func(n): return is_instance_valid(n["l"]) and not (n["l"] as Node).is_queued_for_deletion())
 	var taken := []
 	for n in _numbers:
@@ -531,23 +496,23 @@ func _damage_number(global_c: Vector2, dmg: int, col: Color, fs: int) -> void:
 	l.add_theme_font_size_override("font_size", fs)
 	l.add_theme_color_override("font_color", Color(1.0, 0.97, 0.88))
 	l.add_theme_color_override("font_outline_color", col.darkened(0.35))
-	l.add_theme_constant_override("outline_size", maxi(8, fs / 7))
+	l.add_theme_constant_override("outline_size", maxi(8, int(fs / 7.0)))
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
 	l.add_theme_constant_override("shadow_offset_x", 0)
-	l.add_theme_constant_override("shadow_offset_y", maxi(4, fs / 14))
+	l.add_theme_constant_override("shadow_offset_y", maxi(4, int(fs / 14.0)))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sz := UIStyle.font_display(700).get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 	l.size = Vector2(sz.x + 12.0, fs * 1.4)
 	l.pivot_offset = l.size / 2.0
 	var p0 := _fx.fx_pos(global_c) - l.size / 2.0
 	l.position = p0
-	_fx.add_text(l)   # H23: above the struck plate
+	_fx.add_text(l)   # above the struck plate
 	_numbers.append({"l": l, "at": at, "slot": slot})
 	if UIStyle.reduce_motion:
-		var tr := _fx.tail_tween()
-		tr.tween_interval(0.8)
-		tr.tween_property(l, "modulate:a", 0.0, 0.3)
-		tr.tween_callback(_fx.free_node.bind(l))
+		var quick := _fx.tail_tween()
+		quick.tween_interval(0.8)
+		quick.tween_property(l, "modulate:a", 0.0, 0.3)
+		quick.tween_callback(_fx.free_node.bind(l))
 		return
 	l.scale = Vector2(2.6, 2.6)
 	l.rotation = -0.12
@@ -558,25 +523,3 @@ func _damage_number(global_c: Vector2, dmg: int, col: Color, fs: int) -> void:
 	tw.tween_property(l, "position:y", p0.y - NUMBER_RISE, UIStyle.dur(1.3)).set_delay(UIStyle.dur(0.3)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(l, "modulate:a", 0.0, UIStyle.dur(0.35)).set_delay(UIStyle.dur(1.15))
 	tw.chain().tween_callback(_fx.free_node.bind(l))
-
-
-## A dark radial vignette sized to the window (transparent centre, dark edges).
-func _vignette(sz: Vector2, strength: float) -> TextureRect:
-	var g := Gradient.new()
-	g.set_color(0, Color(0.02, 0.0, 0.0, 0.0))
-	g.set_color(1, Color(0.02, 0.0, 0.0, strength))
-	g.add_point(0.45, Color(0.02, 0.0, 0.0, strength * 0.18))
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	gt.fill = GradientTexture2D.FILL_RADIAL
-	gt.fill_from = Vector2(0.5, 0.5)
-	gt.fill_to = Vector2(1.0, 0.5)
-	gt.width = 256
-	gt.height = 256
-	var tr := TextureRect.new()
-	tr.texture = gt
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_SCALE
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tr.size = sz
-	return tr

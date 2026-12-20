@@ -1,6 +1,6 @@
 class_name FxTransform
 extends FxPart
-## L23 (owner feedback 2026-11-05): the Transform set piece, and L11's copied-art shimmer.
+## The Transform set piece, and the shimmer of a copied form's art.
 ##
 ## Transform ("transform" fx {at, from, to}), about 2.3 s, in the Transform colours (TransformGlyph: the orchid
 ## pink of the Symbiote blossoms over indigo):
@@ -31,7 +31,6 @@ const COPY_CALM := 0.35
 const COPY_HOLD := 0.55
 ## Edge colour of the copied-art dissolve and the shimmer band.
 const COPY_EDGE := Color("c9b6ff")
-const DISSOLVE_SHADER := "res://assets/shaders/dissolve.gdshader"
 
 
 ## Seconds a transform holds the rest of its batch.
@@ -51,29 +50,26 @@ func prepare(e: Dictionary, prev_mv: Dictionary) -> Dictionary:
 	var at: Dictionary = e.get("at", {})
 	if at.is_empty():
 		return {}
-	# b #16 (owner, 10 Dec 2026): any Field zone (a Unit, a Power, a set Spell or Trap), not only a unit's.
+	# Any Field zone (a Unit, a Power, a set Spell or Trap), not only a unit's.
 	var zone := String(at.get("zone", "unit"))
 	if not Zones.KIND.has(zone):
 		return {}
-	var it: Dictionary = _fx.screen.fx_slot_item(int(at["p"]), zone, int(at["slot"]))
-	if it.is_empty():
+	var c := _fx.slot_card(at)
+	if c == null or not c.w.visible:
 		return {}
-	var w: CardWidget = it["widget"]
-	var holder: Control = it["holder"]
-	if not w.visible:
-		return {}
+	var w := c.w
+	var holder := c.holder
 	# The slot's card in the view before this batch (statuses and all), or the bare card by its id.
 	var before_id := int(e.get("from", e.get("id", -1)))
 	if not CardDB.has(before_id):
 		return {}
-	var view: Dictionary = _fx.pile_view({"at": at, "id": before_id}, prev_mv).duplicate()
+	var view: Dictionary = _fx.piles.ghost_view({"at": at, "id": before_id}, prev_mv).duplicate()
 	if String(e.get("k", "")) == "copy_form":
 		view.erase("art_id")              # its own art, before it took the copied one
 	var g := CardWidget.new()
-	g.show_tooltip = false
 	g.auto_hover = false
 	g.setup(view, String(Zones.KIND[zone]), "", bool(w.rotated))
-	var sz := FxSummon.fit_field(g, _fx.screen)   # the field cards' size at this window size
+	var sz := fit_field(g, _fx.screen.field_scale())   # the field cards' size at this window size
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	g.pivot_offset = sz / 2.0
 	g.z_as_relative = false
@@ -93,12 +89,12 @@ func play(e: Dictionary, prep: Dictionary) -> void:
 	if String(e.get("k", "")) == "copy_form":
 		_copy_form(prep)
 	else:
-		_transform(e, prep)
+		_transform(prep)
 
 
 # ---------------------------------------------------------------- transform
 
-func _transform(e: Dictionary, prep: Dictionary) -> void:
+func _transform(prep: Dictionary) -> void:
 	var g: CardWidget = prep["ghost"]
 	var w: CardWidget = prep["w"]
 	var holder: Control = prep["holder"]
@@ -115,7 +111,6 @@ func _transform(e: Dictionary, prep: Dictionary) -> void:
 	# The chrysalis: one art node behind the card (aura, inward motes, the back threads) and one in front
 	# (the front threads, the burst), both driven by the same progress.
 	var half := rect.size / 2.0
-	var arts := []
 	for front in [false, true]:
 		var art := Art.new()
 		art.front = front
@@ -125,11 +120,7 @@ func _transform(e: Dictionary, prep: Dictionary) -> void:
 		art.position = _fx.fx_pos(centre)
 		art.z_as_relative = false
 		art.z_index = UiLayers.FX_CARD_FRONT if front else UiLayers.FX_CARD - 1
-		_fx.add_node(art)
-		arts.append(art)
-		var ta := _fx.new_tween()
-		ta.tween_property(art, "t", 1.0, UIStyle.dur(life))
-		ta.tween_callback(_fx.free_node.bind(art))
+		_fx.play_t(art, life)
 	# The old card: a heartbeat glow and a tremble that grow towards the climax.
 	var home := g.position
 	var beat := func(s: float) -> void:
@@ -145,17 +136,14 @@ func _transform(e: Dictionary, prep: Dictionary) -> void:
 	var tg := _fx.new_tween()
 	tg.tween_method(beat, 0.0, climax, UIStyle.dur(climax))
 	# The morph: the old card burns away in pink while the new one rises through the flash.
-	var mat := ShaderMaterial.new()
-	mat.shader = load(DISSOLVE_SHADER)
-	mat.set_shader_parameter("edge_color", TransformGlyph.LIGHT)
-	mat.set_shader_parameter("edge_width", 0.14)
+	var mat := FxGfx.dissolve(TransformGlyph.LIGHT, 0.14)
 	var morph_at := climax - 0.12
 	var tm := _fx.new_tween()
 	tm.tween_interval(UIStyle.dur(morph_at))
 	tm.tween_callback(func() -> void:
 		if is_instance_valid(g):
 			g.material = mat)
-	tm.tween_method(func(v: float) -> void: mat.set_shader_parameter("dissolve", v), 0.0, 1.0, UIStyle.dur(0.42)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tm.tween_method(FxGfx.set_dissolve.bind(mat), 0.0, 1.0, UIStyle.dur(0.42)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tm.tween_callback(_fx.free_node.bind(g))
 	var tw := _fx.new_tween()
 	tw.tween_interval(UIStyle.dur(climax - 0.06))
@@ -202,7 +190,7 @@ func _calm_swap(g: CardWidget, w: CardWidget, holder: Control, length: float, co
 	tw.tween_callback(_fx.reset_widget.bind(w, holder))
 
 
-# ---------------------------------------------------------------- copy form (L11)
+# ---------------------------------------------------------------- copy form
 
 func _copy_form(prep: Dictionary) -> void:
 	var g: CardWidget = prep["ghost"]
@@ -216,22 +204,16 @@ func _copy_form(prep: Dictionary) -> void:
 	# The copied form shows under the old one at once; the old one dissolves along the shimmer.
 	_fx.unhide(w)
 	w.modulate.a = 1.0
-	var mat := ShaderMaterial.new()
-	mat.shader = load(DISSOLVE_SHADER)
-	mat.set_shader_parameter("edge_color", COPY_EDGE)
-	mat.set_shader_parameter("edge_width", 0.12)
+	var mat := FxGfx.dissolve(COPY_EDGE, 0.12)
 	g.material = mat
 	var sh := Shimmer.new()
 	sh.half = rect.size / 2.0
 	sh.position = _fx.fx_pos(rect.get_center())
 	sh.z_as_relative = false
 	sh.z_index = UiLayers.FX_CARD_FRONT
-	_fx.add_node(sh)
-	var ts := _fx.new_tween()
-	ts.tween_property(sh, "t", 1.0, UIStyle.dur(COPY_LEN))
-	ts.tween_callback(_fx.free_node.bind(sh))
+	_fx.play_t(sh, COPY_LEN)
 	var tg := _fx.new_tween()
-	tg.tween_method(func(v: float) -> void: mat.set_shader_parameter("dissolve", v), 0.0, 1.0, UIStyle.dur(COPY_LEN * 0.7)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tg.tween_method(FxGfx.set_dissolve.bind(mat), 0.0, 1.0, UIStyle.dur(COPY_LEN * 0.7)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tg.tween_callback(_fx.free_node.bind(g))
 	w.fx_glow = Color(COPY_EDGE, 0.0)
 	var tw := _fx.new_tween()
@@ -242,16 +224,6 @@ func _copy_form(prep: Dictionary) -> void:
 
 
 # ---------------------------------------------------------------- drawing
-
-## A stable pseudo-random value in [0, 1) for item `i`, channel `k` (redraws at any `t` agree).
-static func h(i: int, k: int) -> float:
-	var v := sin(float(i) * 12.9898 + float(k) * 78.233) * 43758.5453
-	return v - floorf(v)
-
-
-static func _out(x: float, p: float = 3.0) -> float:
-	return 1.0 - pow(1.0 - clampf(x, 0.0, 1.0), p)
-
 
 ## The chrysalis and its burst, centred on the node position and driven by one progress value `t`
 ## (0 -> 1 over `life` seconds; the climax at `climax`). Two of them play together: the back one
@@ -275,9 +247,7 @@ class Art extends Control:
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size = Vector2(4, 4)
-		var mat := CanvasItemMaterial.new()
-		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		material = mat
+		material = FxGfx.additive()
 
 	func _set_t(v: float) -> void:
 		t = v
@@ -311,7 +281,7 @@ class Art extends Control:
 	func _chrysalis(s: float) -> void:
 		var k := s / climax
 		var pulse := heartbeat(s, climax)
-		var grow := FxTransform._out(k * 2.2, 2.0)
+		var grow := FxMath.ease_out(k * 2.2, 2.0)
 		var big := maxf(half.x, half.y)
 		if not front:
 			# The cocoon's glow: soft ellipses from indigo at the rim to blossom pink inside.
@@ -321,15 +291,15 @@ class Art extends Control:
 				draw_colored_polygon(_ellipse(half.x * 1.32 * sc, half.y * 1.2 * sc), Color(col, (0.11 - float(j) * 0.014) * grow * (0.7 + 0.6 * pulse)))
 			# Motes of light drawn in towards the chrysalis.
 			for i in MOTES:
-				var a := TAU * FxTransform.h(i, 1)
-				var q := fmod(s * (0.7 + FxTransform.h(i, 2) * 0.9) + FxTransform.h(i, 3), 1.0)
-				var r := lerpf(big * (2.2 + FxTransform.h(i, 4) * 1.2), big * 0.45, pow(q, 1.4))
+				var a := TAU * FxMath.rnd(i, 1)
+				var q := fmod(s * (0.7 + FxMath.rnd(i, 2) * 0.9) + FxMath.rnd(i, 3), 1.0)
+				var r := lerpf(big * (2.2 + FxMath.rnd(i, 4) * 1.2), big * 0.45, pow(q, 1.4))
 				var p := Vector2(cos(a), sin(a) * 0.92) * r
 				var al := sin(q * PI) * minf(1.0, k * 3.0)
 				var col2 := TransformGlyph.LIGHT if i % 3 == 0 else TransformGlyph.COLOR
-				draw_circle(p, 1.3 + FxTransform.h(i, 5) * 1.6, Color(col2, 0.85 * al), true, -1.0, true)
+				draw_circle(p, 1.3 + FxMath.rnd(i, 5) * 1.6, Color(col2, 0.85 * al), true, -1.0, true)
 				draw_line(p, p * (1.0 + 0.12 * q), Color(col2, 0.35 * al), 1.2, true)
-		_threads(s, k, pulse)
+		_threads(s, pulse)
 		if front:
 			# The light inside the chrysalis, shining through the card on each heartbeat.
 			var core := big * (0.35 + 0.55 * pulse)
@@ -341,15 +311,15 @@ class Art extends Control:
 
 	## The silk threads: helices wound from the card's foot to its crown, the front half of each turn
 	## drawn by the front node (brighter), the back half by the back node.
-	func _threads(s: float, k: float, pulse: float) -> void:
-		var wrap := FxTransform._out(s / (climax * 0.8), 2.2)
+	func _threads(s: float, pulse: float) -> void:
+		var wrap_ease := FxMath.ease_out(s / (climax * 0.8), 2.2)
 		var breathe := 1.0 + 0.045 * pulse
 		for i in THREADS:
-			var phase := TAU * float(i) / float(THREADS) + FxTransform.h(i, 6) * 0.6
-			var turns := 1.35 + FxTransform.h(i, 7) * 0.7
+			var phase := TAU * float(i) / float(THREADS) + FxMath.rnd(i, 6) * 0.6
+			var turns := 1.35 + FxMath.rnd(i, 7) * 0.7
 			var sgn := 1.0 if i % 2 == 0 else -1.0
-			var start := FxTransform.h(i, 8) * 0.18          # threads start at slightly different times
-			var w := clampf((wrap - start) / maxf(1.0 - start, 0.01), 0.0, 1.0)
+			var start := FxMath.rnd(i, 8) * 0.18          # threads start at slightly different times
+			var w := clampf((wrap_ease - start) / maxf(1.0 - start, 0.01), 0.0, 1.0)
 			if w <= 0.0:
 				continue
 			var n := maxi(2, int(ceil(float(THREAD_STEPS) * w)))
@@ -383,29 +353,29 @@ class Art extends Control:
 				draw_colored_polygon(_ellipse(half.x * 1.3 * sc, half.y * 1.2 * sc), Color(TransformGlyph.COLOR.lerp(TransformGlyph.DEEP, float(j) / 3.0), 0.12 * fade * fade))
 			return
 		# Bloom rings.
-		var r1 := big * (0.6 + 3.1 * FxTransform._out(b, 3.0))
+		var r1 := big * (0.6 + 3.1 * FxMath.ease_out(b, 3.0))
 		draw_arc(Vector2.ZERO, r1, 0.0, TAU, 72, Color(TransformGlyph.COLOR, 0.8 * fade), 2.0 + 7.0 * (1.0 - b), true)
-		var r2 := big * (0.4 + 2.0 * FxTransform._out(b, 4.0))
+		var r2 := big * (0.4 + 2.0 * FxMath.ease_out(b, 4.0))
 		draw_arc(Vector2.ZERO, r2, 0.0, TAU, 64, Color(TransformGlyph.LIGHT, 0.7 * fade * fade), 1.5 + 4.0 * (1.0 - b), true)
 		# Light rays.
 		var rise := clampf(b / 0.06, 0.0, 1.0)
 		for i in RAYS:
-			var a := TAU * float(i) / float(RAYS) + FxTransform.h(i, 9) * 0.4
+			var a := TAU * float(i) / float(RAYS) + FxMath.rnd(i, 9) * 0.4
 			var dir := Vector2.from_angle(a)
 			var nrm := Vector2(-dir.y, dir.x)
-			var ln := big * (1.3 + 2.3 * FxTransform._out(b, 2.0)) * (0.55 + 0.45 * FxTransform.h(i, 10))
+			var ln := big * (1.3 + 2.3 * FxMath.ease_out(b, 2.0)) * (0.55 + 0.45 * FxMath.rnd(i, 10))
 			var wd := big * 0.09 * (1.0 - b * 0.6)
 			var al := 0.55 * fade * fade * rise
 			draw_polygon(PackedVector2Array([nrm * wd, dir * ln, -nrm * wd]),
 				PackedColorArray([Color(TransformGlyph.LIGHT, al), Color(TransformGlyph.COLOR, 0.0), Color(TransformGlyph.LIGHT, al)]))
 		# The chrysalis bursting into petals and shards.
 		for i in SHARDS:
-			var a := TAU * FxTransform.h(i, 11)
+			var a := TAU * FxMath.rnd(i, 11)
 			var dir := Vector2.from_angle(a)
 			var p0 := Vector2(cos(a) * half.x * 1.25, sin(a) * half.y * 1.15)
-			var pos := p0 + dir * big * (1.2 + 1.8 * FxTransform.h(i, 12)) * FxTransform._out(b, 2.2) + Vector2(0, 26.0 * b * b)
-			var rot := a + (FxTransform.h(i, 13) - 0.5) * 9.0 * b
-			var sz := (4.0 + 6.0 * FxTransform.h(i, 14)) * (1.0 - 0.45 * b)
+			var pos := p0 + dir * big * (1.2 + 1.8 * FxMath.rnd(i, 12)) * FxMath.ease_out(b, 2.2) + Vector2(0, 26.0 * b * b)
+			var rot := a + (FxMath.rnd(i, 13) - 0.5) * 9.0 * b
+			var sz := (4.0 + 6.0 * FxMath.rnd(i, 14)) * (1.0 - 0.45 * b)
 			var d2 := Vector2.from_angle(rot)
 			var col: Color = [TransformGlyph.COLOR, TransformGlyph.LIGHT, TransformGlyph.DEEP.lightened(0.35)][i % 3]
 			draw_colored_polygon(TransformGlyph.petal(pos - d2 * sz, pos + d2 * sz, sz * 0.4, 0.15), Color(col, 0.9 * fade))
@@ -413,16 +383,16 @@ class Art extends Control:
 		if b > 0.12:
 			var q := (b - 0.12) / 0.88
 			for i in SPARKLES:
-				var x := (FxTransform.h(i, 15) - 0.5) * half.x * 2.6
-				var y := half.y * 0.5 - FxTransform._out(q, 2.0) * half.y * (1.6 + 1.2 * FxTransform.h(i, 16))
+				var x := (FxMath.rnd(i, 15) - 0.5) * half.x * 2.6
+				var y := half.y * 0.5 - FxMath.ease_out(q, 2.0) * half.y * (1.6 + 1.2 * FxMath.rnd(i, 16))
 				var al := sin(q * PI) * 0.9
-				var sz := 2.0 + 2.5 * FxTransform.h(i, 17)
+				var sz := 2.0 + 2.5 * FxMath.rnd(i, 17)
 				var c := Vector2(x, y)
 				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -sz), c + Vector2(sz * 0.3, 0), c + Vector2(0, sz), c + Vector2(-sz * 0.3, 0)]), Color(TransformGlyph.LIGHT, al))
 				draw_colored_polygon(PackedVector2Array([c + Vector2(-sz, 0), c + Vector2(0, -sz * 0.3), c + Vector2(sz, 0), c + Vector2(0, sz * 0.3)]), Color(TransformGlyph.LIGHT, al))
 
 
-## L11: the shimmer of a copied form: a bright diagonal band sweeping across the card (clipped to it)
+## The shimmer of a copied form: a bright diagonal band sweeping across the card (clipped to it)
 ## with a few glints riding it. Additive, click-through, driven by `t` (0 -> 1).
 class Shimmer extends Control:
 	var half := Vector2(42, 64)
@@ -431,9 +401,7 @@ class Shimmer extends Control:
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size = Vector2(4, 4)
-		var mat := CanvasItemMaterial.new()
-		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		material = mat
+		material = FxGfx.additive()
 
 	func _set_t(v: float) -> void:
 		t = v
@@ -442,7 +410,7 @@ class Shimmer extends Control:
 	func _draw() -> void:
 		var card := PackedVector2Array([-half, Vector2(half.x, -half.y), half, Vector2(-half.x, half.y)])
 		var diag := half.x + half.y
-		var c := lerpf(-diag * 1.3, diag * 1.3, FxTransform._out(t, 1.6))   # the band's centre (x + y = c)
+		var c := lerpf(-diag * 1.3, diag * 1.3, FxMath.ease_out(t, 1.6))   # the band's centre (x + y = c)
 		var hw := diag * 0.32
 		var a := 0.75 * sin(clampf(t, 0.0, 1.0) * PI)
 		for side in [-1.0, 1.0]:
@@ -456,9 +424,9 @@ class Shimmer extends Control:
 					cols.append(Color(FxTransform.COPY_EDGE.lerp(Color.WHITE, k * 0.5), a * k * k))
 				draw_polygon(piece, cols)
 		for i in 5:
-			var u := FxTransform.h(i, 21) * 2.0 - 1.0
+			var u := FxMath.rnd(i, 21) * 2.0 - 1.0
 			var p := Vector2(c * 0.5 + u * half.x * 0.6, c * 0.5 - u * half.x * 0.6)
 			if absf(p.x) < half.x and absf(p.y) < half.y:
-				var sz := 3.0 + 3.0 * FxTransform.h(i, 22)
+				var sz := 3.0 + 3.0 * FxMath.rnd(i, 22)
 				draw_colored_polygon(PackedVector2Array([p + Vector2(0, -sz), p + Vector2(sz * 0.3, 0), p + Vector2(0, sz), p + Vector2(-sz * 0.3, 0)]), Color(1, 1, 1, a))
 				draw_colored_polygon(PackedVector2Array([p + Vector2(-sz, 0), p + Vector2(0, -sz * 0.3), p + Vector2(sz, 0), p + Vector2(0, sz * 0.3)]), Color(1, 1, 1, a))

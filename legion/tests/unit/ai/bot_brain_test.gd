@@ -2,6 +2,12 @@ extends GdUnitTestSuite
 ## BotBrain: look-ahead copies are independent, the move choice follows the position score, and
 ## a whole series between two bots finishes with every command accepted.
 
+const BotBudget := preload("res://tests/helpers/bot_budget.gd")
+
+
+func after_test() -> void:
+	BotBudget.restore()
+
 
 func _battle(m: MatchEngine) -> void:
 	TB.to_turn2(m)                                       # player 1 active
@@ -70,6 +76,7 @@ func test_bot_waits_while_the_human_decides() -> void:
 ## Two bots play a best-of-1 series through the real Series API: every command they send is
 ## legal and the game ends.
 func test_two_bots_finish_a_series_with_only_legal_commands() -> void:
+	BotBudget.no_time_cap()
 	var s := Series.new()
 	s.setup({"seed": 21, "best_of": 1})
 	var bots := [BotBrain.new(0, 11), BotBrain.new(1, 12)]
@@ -92,3 +99,4 @@ func test_two_bots_finish_a_series_with_only_legal_commands() -> void:
 			break
 	assert_array(refused).is_empty()
 	assert_str(s.stage).is_equal(Series.STAGE_OVER)
+	assert_int(s.game.turn).override_failure_message("a passive stalemate").is_less_equal(120)

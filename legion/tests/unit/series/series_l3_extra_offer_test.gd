@@ -65,9 +65,9 @@ func test_l3_reward_extra_offer_is_one_of_each_kind_in_order() -> void:
 func test_l3_an_empty_kind_gives_its_slot_to_the_others_in_kind_order() -> void:
 	var s := Series.new()
 	s.setup({"seed": 4, "deck_mode": "draft"})
-	var pools := Series.extra_pools()
+	var pools := CardOffers.extra_pools()
 	pools["arcane"] = []
-	var offer: Array = s._extra_offer(3, pools)
+	var offer: Array = CardOffers.draw_extra(pools, 3, s.rng)
 	assert_int(offer.size()).is_equal(3)
 	var kinds := _kinds(offer)
 	assert_bool(kinds.has("arcane")).is_false()
@@ -79,9 +79,9 @@ func test_l3_an_empty_kind_gives_its_slot_to_the_others_in_kind_order() -> void:
 func test_l3_too_few_extra_cards_makes_a_shorter_offer() -> void:
 	var s := Series.new()
 	s.setup({"seed": 4, "deck_mode": "draft"})
-	var offer: Array = s._extra_offer(3, {"fusion": [56], "arcane": [], "spirit": []})
+	var offer: Array = CardOffers.draw_extra({"fusion": [56], "arcane": [], "spirit": []}, 3, s.rng)
 	assert_array(offer).is_equal([56])
-	assert_array(s._extra_offer(3, {"fusion": [], "arcane": [], "spirit": []})).is_empty()
+	assert_array(CardOffers.draw_extra({"fusion": [], "arcane": [], "spirit": []}, 3, s.rng)).is_empty()
 
 
 func test_l3_a_larger_offer_keeps_one_of_each_then_fills_in_kind_order() -> void:
@@ -101,4 +101,4 @@ func test_l3_a_larger_offer_keeps_one_of_each_then_fills_in_kind_order() -> void
 func test_l3_every_offered_card_passes_the_offer_predicate() -> void:
 	for seed_value in range(1, 11):
 		for id in _draft_extra_offer(seed_value):
-			assert_bool(Series.is_offerable(int(id))).is_true()
+			assert_bool(CardOffers.is_offerable(int(id))).is_true()

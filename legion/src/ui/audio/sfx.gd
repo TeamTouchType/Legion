@@ -10,14 +10,12 @@ const DIR := "res://assets/audio/sfx/"
 const EXTENSIONS: PackedStringArray = [".wav", ".ogg"]
 const BUS := "SFX"
 const SETTINGS_PATH := "user://audio_settings.cfg"
-## Automated runs read and write this file instead, so a test never depends on or changes the player's own
-## audio settings (9 Dec 2026, batch 4: a muted player's file failed the sound-counting tests).
 const TEST_SETTINGS_PATH := "user://test_audio_settings.cfg"
 
 
-## The settings file in use: TEST_SETTINGS_PATH in automated runs (DeckStore's test switch), else SETTINGS_PATH.
+## The settings file in use (automated runs: TEST_SETTINGS_PATH, so a test never depends on the player's volume).
 static func settings_path() -> String:
-	return TEST_SETTINGS_PATH if DeckStore.PATH == DeckStore.TEST_PATH else SETTINGS_PATH
+	return RunMode.user_path(SETTINGS_PATH, TEST_SETTINGS_PATH)
 const NAMES: PackedStringArray = [
 	"card_draw", "card_play", "card_set", "summon", "select", "confirm", "cancel", "deny",
 	"attack", "impact", "damage", "heal", "destroy", "buff", "debuff", "turn", "phase",
@@ -214,43 +212,43 @@ class ButtonHook extends RefCounted:
 
 ## Plays sound `name` at `volume_db` with random pitch jitter (+/- fraction).
 ## Safe no-op if muted, unknown, rate-limited, or the scene tree is not available yet.
-static func play(name: String, volume_db: float = 0.0, pitch_jitter: float = 0.04) -> void:
-	if name == "" or not NAMES.has(name):
+static func play(sfx_name: String, volume_db: float = 0.0, pitch_jitter: float = 0.04) -> void:
+	if sfx_name == "" or not NAMES.has(sfx_name):
 		return
-	if UI_PRIORITY.has(name):
-		_play_ui(name, volume_db, pitch_jitter)
+	if UI_PRIORITY.has(sfx_name):
+		_play_ui(sfx_name, volume_db, pitch_jitter)
 		return
-	_start(name, volume_db, pitch_jitter)
+	_start(sfx_name, volume_db, pitch_jitter)
 
 
 ## Plays game sound `name` at `volume_db` from `from_sec` seconds into its file, at normal speed and pitch
 ## (7 Dec audit, item 6: a set-piece cue whose animation is sped up starts further in, so its impact still
 ## lands on the visual; FxPlayer.cue_start). `from_sec` <= 0 is play() without pitch jitter.
-static func play_from(name: String, volume_db: float, from_sec: float) -> void:
-	if from_sec <= 0.0 or UI_PRIORITY.has(name):
-		play(name, volume_db, 0.0)
+static func play_from(sfx_name: String, volume_db: float, from_sec: float) -> void:
+	if from_sec <= 0.0 or UI_PRIORITY.has(sfx_name):
+		play(sfx_name, volume_db, 0.0)
 		return
-	if name == "" or not NAMES.has(name):
+	if sfx_name == "" or not NAMES.has(sfx_name):
 		return
-	_start(name, volume_db, 0.0, true, from_sec)
+	_start(sfx_name, volume_db, 0.0, true, from_sec)
 
 
 ## Plays sound `name` at `volume_db` (no jitter, outside the rate limiter) and returns its voice, for a caller that
 ## shapes it over time (the burning room's crackle fades with its animation, owner 14 Dec 2026, #29). Null when muted,
 ## silent, unknown or every voice is busy. The voice goes back to the pool when it stops.
-static func play_voice(name: String, volume_db: float = 0.0) -> AudioStreamPlayer:
-	if name == "" or not NAMES.has(name):
+static func play_voice(sfx_name: String, volume_db: float = 0.0) -> AudioStreamPlayer:
+	if sfx_name == "" or not NAMES.has(sfx_name):
 		return null
-	return _start(name, volume_db, 0.0, false)
+	return _start(sfx_name, volume_db, 0.0, false)
 
 
 ## Plays sound `name` at exactly `pitch` (no jitter), outside the game-sound rate limiter: the caller paces it
 ## itself (the spin screen's manual tick plays once per card crossing the pointer, owner 10 Dec 2026). True when a
 ## voice started (false when muted, silent, unknown or every voice is busy).
-static func play_pitched(name: String, volume_db: float, pitch: float, from_sec: float = 0.0) -> bool:
-	if name == "" or not NAMES.has(name):
+static func play_pitched(sfx_name: String, volume_db: float, pitch: float, from_sec: float = 0.0) -> bool:
+	if sfx_name == "" or not NAMES.has(sfx_name):
 		return false
-	var v := _start(name, volume_db, 0.0, false, from_sec)
+	var v := _start(sfx_name, volume_db, 0.0, false, from_sec)
 	if v == null:
 		return false
 	v.pitch_scale = clampf(pitch, 0.25, 4.0)
@@ -259,15 +257,15 @@ static func play_pitched(name: String, volume_db: float, pitch: float, from_sec:
 
 ## F22 / F25: the coalescing decision for UI sound `name` requested in process frame `frame`: PLAY (first
 ## UI sound of the frame), REPLACE (outranks the one already playing this frame) or DROP.
-static func ui_decide(name: String, frame: int) -> int:
+static func ui_decide(sfx_name: String, frame: int) -> int:
 	if frame != _ui_frame:
 		return PLAY
-	return REPLACE if int(UI_PRIORITY.get(name, 0)) > _ui_prio else DROP
+	return REPLACE if int(UI_PRIORITY.get(sfx_name, 0)) > _ui_prio else DROP
 
 
-static func _play_ui(name: String, volume_db: float, pitch_jitter: float) -> void:
+static func _play_ui(sfx_name: String, volume_db: float, pitch_jitter: float) -> void:
 	var frame := Engine.get_process_frames()
-	var d := ui_decide(name, frame)
+	var d := ui_decide(sfx_name, frame)
 	if d == DROP:
 		return
 	if d == REPLACE:
@@ -276,12 +274,12 @@ static func _play_ui(name: String, volume_db: float, pitch_jitter: float) -> voi
 		if not debug_ui.is_empty():
 			debug_ui.pop_back()
 	_ui_frame = frame
-	_ui_prio = int(UI_PRIORITY[name])
-	debug_ui.append(name)
+	_ui_prio = int(UI_PRIORITY[sfx_name])
+	debug_ui.append(sfx_name)
 	if debug_ui.size() > 200:
 		debug_ui.remove_at(0)
 	# The rate limiter is for bursts of game sounds; UI is already one per frame and never dropped by FX.
-	_ui_voice = _start(name, volume_db, pitch_jitter, false)
+	_ui_voice = _start(sfx_name, volume_db, pitch_jitter, false)
 
 
 ## Forgets the UI sound of the current frame (tests).
@@ -474,24 +472,24 @@ static func popup_hover(pm: PopupMenu, row: int) -> bool:
 	return hover_at(Time.get_ticks_msec())
 
 
-static func _start(name: String, volume_db: float, pitch_jitter: float, limit: bool = true, from_sec: float = 0.0) -> AudioStreamPlayer:
+static func _start(sfx_name: String, volume_db: float, pitch_jitter: float, limit: bool = true, from_sec: float = 0.0) -> AudioStreamPlayer:
 	if not _loaded:
 		load_settings()
 	if _muted:
 		return null
-	var stream: AudioStream = _stream_for(name)
+	var stream: AudioStream = _stream_for(sfx_name)
 	if stream == null:
 		return null
 	var voice: AudioStreamPlayer = _free_voice()
 	if voice == null:
 		return null
-	if limit and not _allow(name, Time.get_ticks_msec()):
+	if limit and not _allow(sfx_name, Time.get_ticks_msec()):
 		return null
 	voice.stream = stream
 	voice.volume_db = volume_db
 	voice.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
 	voice.play(maxf(from_sec, 0.0))
-	debug_played.append(name)
+	debug_played.append(sfx_name)
 	if debug_played.size() > 200:
 		debug_played.remove_at(0)
 	return voice
@@ -565,10 +563,17 @@ static func hit_for(defender: Variant) -> String:
 	return "impact"
 
 
-## Sets master SFX volume (linear 0..1, clamped) and persists it.
-static func set_volume(linear: float) -> void:
+## Sets master SFX volume (linear 0..1, clamped). `keep` false applies it without writing the file (a slider under way):
+## call save_volume() when it stops.
+static func set_volume(linear: float, keep: bool = true) -> void:
 	_volume = clampf(linear, 0.0, 1.0)
 	_apply_bus()
+	if keep:
+		_save()
+
+
+## Writes the volume now in use.
+static func save_volume() -> void:
 	_save()
 
 
@@ -593,21 +598,15 @@ static func is_muted() -> bool:
 ## them to the bus.
 static func load_settings() -> void:
 	_loaded = true
-	_volume = DEFAULT_VOLUME
-	_muted = false
-	_mute_unfocused = false
-	var cf := ConfigFile.new()
-	var old_scale := false
-	if cf.load(settings_path()) == OK:
-		_volume = clampf(float(cf.get_value("audio", "volume", DEFAULT_VOLUME)), 0.0, 1.0)
-		old_scale = cf.has_section_key("audio", "volume") and not bool(cf.get_value("audio", SCALE_KEY, false))
-		_muted = bool(cf.get_value("audio", "muted", false))
-		_mute_unfocused = bool(cf.get_value("audio", "mute_unfocused", false))
-	if old_scale:
+	var cf := AtomicFile.read_config(settings_path())
+	_volume = clampf(float(cf.get_value("audio", "volume", DEFAULT_VOLUME)), 0.0, 1.0)
+	_muted = bool(cf.get_value("audio", "muted", false))
+	_mute_unfocused = bool(cf.get_value("audio", "mute_unfocused", false))
+	if cf.has_section_key("audio", "volume") and not bool(cf.get_value("audio", SCALE_KEY, false)):
 		_volume = rescaled(_volume)   # saved on the old scale: same loudness on the new one, saved once
 		_save()
 	_apply_bus()
-	_apply_focus_mute()
+	apply_focus_mute()
 
 
 # ---------------------------------------------------------------- mute when unfocused (M batch, 10 Nov)
@@ -628,14 +627,14 @@ static func mute_when_unfocused() -> bool:
 ## Turns "mute when unfocused" on or off and persists it.
 static func set_mute_when_unfocused(on: bool) -> void:
 	_mute_unfocused = on
-	_apply_focus_mute()
+	apply_focus_mute()
 	_save()
 
 
 ## Records the window's focus (FocusWatch, or a test) and applies the mute.
 static func set_window_focused(focused: bool) -> void:
 	_unfocused = not focused
-	_apply_focus_mute()
+	apply_focus_mute()
 
 
 ## True while the Master bus is held silent by "mute when unfocused".
@@ -644,7 +643,7 @@ static func focus_muted() -> bool:
 
 
 ## Applies the Master bus mute: "mute when unfocused" while unfocused, or an agent's run (agent_muted).
-static func _apply_focus_mute() -> void:
+static func apply_focus_mute() -> void:
 	AudioServer.set_bus_mute(0, focus_muted() or agent_muted())
 
 
@@ -684,7 +683,7 @@ static func agent_mute_for(choice: String, claudecode: String, args: PackedStrin
 ## Overrides the decision for this run (tests); null decides again from the environment.
 static func set_agent_muted(on: Variant) -> void:
 	_agent_muted = on
-	_apply_focus_mute()
+	apply_focus_mute()
 
 
 ## Adds the FocusWatch node to the tree once (idempotent; install_button_sounds calls it at startup).
@@ -697,7 +696,7 @@ static func install_focus_watch() -> void:
 	_focus_watch = FocusWatch.new()
 	_focus_watch.name = "SfxFocusWatch"
 	tree.root.add_child.call_deferred(_focus_watch)
-	_apply_focus_mute()   # an agent's run starts silent (agent_muted)
+	apply_focus_mute()   # an agent's run starts silent (agent_muted)
 
 
 ## Receives the OS's application focus notifications for "mute when unfocused".
@@ -712,14 +711,14 @@ class FocusWatch extends Node:
 ## Rate limiter with injectable clock: false if `name` repeated within MIN_INTERVAL_MS or more
 ## than BURST_MAX sounds started within BURST_WINDOW_MS (except a BURST_EXEMPT cue). Records the start
 ## when allowed.
-static func _allow(name: String, now_ms: int) -> bool:
-	if _last_by_name.has(name) and now_ms - int(_last_by_name[name]) < MIN_INTERVAL_MS:
+static func _allow(sfx_name: String, now_ms: int) -> bool:
+	if _last_by_name.has(sfx_name) and now_ms - int(_last_by_name[sfx_name]) < MIN_INTERVAL_MS:
 		return false
 	while not _recent_starts.is_empty() and now_ms - _recent_starts[0] >= BURST_WINDOW_MS:
 		_recent_starts.pop_front()
-	if _recent_starts.size() >= BURST_MAX and not BURST_EXEMPT.has(name):
+	if _recent_starts.size() >= BURST_MAX and not BURST_EXEMPT.has(sfx_name):
 		return false
-	_last_by_name[name] = now_ms
+	_last_by_name[sfx_name] = now_ms
 	_recent_starts.append(now_ms)
 	return true
 
@@ -736,12 +735,8 @@ static func rescaled(old: float) -> float:
 
 
 static func _save() -> void:
-	var cf := ConfigFile.new()
-	cf.set_value("audio", SCALE_KEY, true)
-	cf.set_value("audio", "volume", _volume)
-	cf.set_value("audio", "muted", _muted)
-	cf.set_value("audio", "mute_unfocused", _mute_unfocused)
-	cf.save(settings_path())
+	AtomicFile.update_config(settings_path(), "audio", {SCALE_KEY: true, "volume": _volume, "muted": _muted,
+		"mute_unfocused": _mute_unfocused})
 
 
 static func _ensure_bus() -> int:
@@ -751,7 +746,7 @@ static func _ensure_bus() -> int:
 		idx = AudioServer.bus_count - 1
 		AudioServer.set_bus_name(idx, BUS)
 		AudioServer.set_bus_send(idx, "Master")
-		_apply_focus_mute()   # an agent's run is silent from its first sound (agent_muted)
+		apply_focus_mute()   # an agent's run is silent from its first sound (agent_muted)
 	return idx
 
 
@@ -764,31 +759,31 @@ static func _apply_bus() -> void:
 ## The asset path of sound `name`: `<name>.wav`, else `<name>.ogg` (L1: the ElevenLabs set may ship a
 ## long cue as Ogg Vorbis), else the file of its FALLBACKS cue, or "" when none exists (the sound is
 ## then silent).
-static func asset_path(name: String) -> String:
+static func asset_path(sfx_name: String) -> String:
 	for ext in EXTENSIONS:
-		var path: String = DIR + name + ext
+		var path: String = DIR + sfx_name + ext
 		if ResourceLoader.exists(path):
 			return path
-	if FALLBACKS.has(name):
-		return asset_path(String(FALLBACKS[name]))
+	if FALLBACKS.has(sfx_name):
+		return asset_path(String(FALLBACKS[sfx_name]))
 	return ""
 
 
 ## True when sound `name` has an asset file (tests and QA).
-static func has_asset(name: String) -> bool:
-	return asset_path(name) != ""
+static func has_asset(sfx_name: String) -> bool:
+	return asset_path(sfx_name) != ""
 
 
 ## Seconds of sound `name`'s file (its fallback's when it has none), or 0 when it has no file.
-static func length_of(name: String) -> float:
-	var s := _stream_for(name)
+static func length_of(sfx_name: String) -> float:
+	var s := _stream_for(sfx_name)
 	return s.get_length() if s != null else 0.0
 
 
 ## Stops every voice now playing sound `name`'s file (owner, 11 Dec 2026, #3: the spin's wind-up cut short when the
 ## player skips it). True when a voice stopped.
-static func stop(name: String) -> bool:
-	var s: AudioStream = _streams.get(name) as AudioStream
+static func stop(sfx_name: String) -> bool:
+	var s: AudioStream = _streams.get(sfx_name) as AudioStream
 	if s == null:
 		return false
 	var hit := false
@@ -799,14 +794,14 @@ static func stop(name: String) -> bool:
 	return hit
 
 
-static func _stream_for(name: String) -> AudioStream:
-	if _streams.has(name):
-		return _streams[name] as AudioStream
-	var path := asset_path(name)
+static func _stream_for(sfx_name: String) -> AudioStream:
+	if _streams.has(sfx_name):
+		return _streams[sfx_name] as AudioStream
+	var path := asset_path(sfx_name)
 	var s: AudioStream = null
 	if path != "":
 		s = load(path) as AudioStream
-	_streams[name] = s
+	_streams[sfx_name] = s
 	return s
 
 

@@ -71,12 +71,12 @@ func test_only_the_fusion_summon_button_glows_can_act_blue() -> void:
 	m.players[a]["ap"] = 2
 	host.broadcast()
 	await await_idle_frame()
-	gs.details.show_pile("extra")
+	gs.piles.open("extra")
 	await await_idle_frame()
-	var fusion: Array = _all(gs.details.pile_row(wyrm)).filter(func(n): return n is Button and n.get_meta("summon_kind", "") == "fusion")
+	var fusion: Array = _all(gs.piles.row_of(wyrm)).filter(func(n): return n is Button and n.get_meta("summon_kind", "") == "fusion")
 	assert_int(fusion.size()).is_equal(1)
 	assert_object((fusion[0] as Node).get_node_or_null(^"CanActRim")).is_not_null()
-	var spirit: Array = _all(gs.details.pile_row(kaya)).filter(func(n): return n is Button and n.get_meta("summon_kind", "") == "spirit")
+	var spirit: Array = _all(gs.piles.row_of(kaya)).filter(func(n): return n is Button and n.get_meta("summon_kind", "") == "spirit")
 	assert_bool(spirit.is_empty()).is_false()
 	for b in spirit:
 		assert_object((b as Node).get_node_or_null(^"CanActRim")).is_null()

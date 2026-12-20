@@ -63,7 +63,7 @@ func test_no_two_rooms_overlap_after_the_nudge() -> void:
 		var at := MapLayout.compute(m, sd * 7 + 3)
 		var rects := []
 		for r in m["rooms"]:
-			rects.append([int(r["id"]), CampaignMapScreen.room_rect(String(r["kind"]), at[int(r["id"])])])
+			rects.append([int(r["id"]), MapRoom.room_rect(String(r["kind"]), at[int(r["id"])])])
 		for i in rects.size():
 			for j in range(i + 1, rects.size()):
 				var hit: bool = (rects[i][1] as Rect2).intersects(rects[j][1])

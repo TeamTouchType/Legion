@@ -13,7 +13,7 @@ func after_test() -> void:
 
 
 func _banner(key: String) -> CategoryBanner:
-	var b: CategoryBanner = auto_free(CategoryBanner.new(key, key.capitalize(), 3))
+	var b: CategoryBanner = auto_free(CategoryBanner.new(key, key.capitalize()))
 	add_child(b)
 	return b
 

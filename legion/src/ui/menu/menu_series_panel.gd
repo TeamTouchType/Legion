@@ -1,7 +1,7 @@
 class_name MenuSeriesPanel
-extends BaseButton
-## The main menu's saved game box (main-menu.png, 560 x 150 at 850, 740), under the card fan: the most recently
-## played of the games that can be continued (owner, 10 Dec 2026 (b), #52 and #54; SavedGames.entries()):
+extends GiltPress
+## The main menu's saved game box (main-menu.png), under the card fan: the most recently played of the games that can be
+## continued (SavedGames.entries()):
 ## - a series ("CURRENT SERIES · BEST OF 3", or "ONLINE SERIES" for a multiplayer one this player hosts) with the next
 ##   game's number, both sides' names with their win pips (one per win needed) and decks, and the score between them;
 ## - a campaign run ("CURRENT CAMPAIGN" and its seed code, the route's name, then its floor, HP and gold as icons and
@@ -27,11 +27,12 @@ var deck_names: Array = ["", ""]
 var kind := SavedGames.KIND_SERIES
 ## How many games can be continued (edges stack behind the panel when more than one).
 var stack := 1
-var _hover := 0.0
-var _tw: Tween
 
 
 func _init(p_save: Dictionary = {}, p_stack: int = 1) -> void:
+	super()
+	hover_in = 0.14
+	hover_out = 0.14
 	save = p_save
 	stack = p_stack
 	kind = String(p_save.get("kind", SeriesStore.kind_of(String(p_save.get("mode", "")))))
@@ -39,18 +40,7 @@ func _init(p_save: Dictionary = {}, p_stack: int = 1) -> void:
 		deck_names = MenuSeriesPanel.deck_names_of(String(p_save.get("id", "")))
 	custom_minimum_size = SIZE
 	size = SIZE
-	focus_mode = Control.FOCUS_NONE
-	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	name = "SeriesPanel"
-	mouse_entered.connect(func(): _anim(1.0))
-	mouse_exited.connect(func(): _anim(0.0))
-
-
-func _anim(to: float) -> void:
-	if _tw != null and _tw.is_valid():
-		_tw.kill()
-	_tw = create_tween()
-	_tw.tween_method(func(k): _hover = k; queue_redraw(), _hover, to, UIStyle.dur(0.14))
 
 
 ## The saved deck names [seat 0, seat 1] of save `id` ("" where unknown).
@@ -84,18 +74,18 @@ static func length_words(best_of: int) -> String:
 ## [text, size] that fits `s` into `w` px: the size steps down to 14 px, then the text is cut with an
 ## ellipsis (long Steam names).
 static func fit_text(f: Font, s: String, px: int, w: float) -> Array:
-	var size := px
-	while size > 14 and f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > w:
-		size -= 1
+	var tile_size := px
+	while tile_size > 14 and f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, tile_size).x > w:
+		tile_size -= 1
 	var t := s
-	while t.length() > 1 and f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > w:
+	while t.length() > 1 and f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, tile_size).x > w:
 		t = t.substr(0, t.length() - 2) + "…"
-	return [t, size]
+	return [t, tile_size]
 
 
 ## Wins needed to take a series of `best_of` games.
 static func wins_needed(best_of: int) -> int:
-	return int(best_of / 2) + 1
+	return int(best_of / 2.0) + 1
 
 
 func _draw() -> void:
@@ -104,9 +94,9 @@ func _draw() -> void:
 	for i in range(mini(stack - 1, 2), 0, -1):
 		var e := Rect2(r.position + Vector2(14.0 * i, -6.0 * i), Vector2(r.size.x - 28.0 * i, 12))
 		GiltDraw.box(self, e, Color(0.067, 0.055, 0.047, 0.85), Color(0.788, 0.631, 0.369, 0.22 - 0.06 * i), 4.0)
-	if _hover > 0.0:
-		GiltDraw.shadow(self, r, Color(0.831, 0.686, 0.416, 0.18 * _hover), 16.0, 0.0, 4.0)
-	GiltDraw.panel(self, r, Gilt.PANEL_FILL, 0.14, Gilt.LINE.lerp(Color(Gilt.GOLD_HI, 0.8), _hover), 4.0)
+	if hover_k > 0.0:
+		GiltDraw.shadow(self, r, Color(0.831, 0.686, 0.416, 0.18 * hover_k), 16.0, 0.0, 4.0)
+	GiltDraw.panel(self, r, Gilt.PANEL_FILL, 0.14, Gilt.LINE.lerp(Color(Gilt.GOLD_HI, 0.8), hover_k), 4.0)
 	GiltDraw.ornaments(self, r, 10.0)
 	if kind == SavedGames.KIND_CAMPAIGN:
 		_draw_campaign()
@@ -142,8 +132,7 @@ func _draw() -> void:
 			if i < won:
 				GiltDraw.diamond(self, c, 12.0)
 			else:
-				var dark := Color("2a221a")
-				GiltDraw.diamond(self, c, 12.0, 12.0, 1.0, [dark, dark, dark], Gilt.GOLD_D)
+				GiltDraw.empty_pip(self, c, 12.0)
 		var deck := String(deck_names[s])
 		if deck != "":
 			var dy := py + 6.0 + 6.0 + lf1.get_ascent(13)

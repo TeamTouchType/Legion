@@ -1,6 +1,6 @@
 class_name JuicyButton
 extends Button
-## The game's button (UIStyle.button / primary_button / secondary_button / danger_button): the
+## The game's button (UIStyle.button): the
 ## theme stylebox gives the body, border and drop shadow; this adds a soft top gloss and a highlight
 ## line, the family's inner hover glow, a lift on hover (1.03, 120 ms in / 180 ms out), a press-in
 ## (0.97 in 60 ms, back in 140 ms with a BACK overshoot) and the keyboard focus ring (2 px GOLD_HI,
@@ -13,7 +13,7 @@ const PRESS_SCALE := 0.97
 const INNER_GLOW_PX := 6.0
 const INNER_GLOW_STEPS := 4
 
-## Inner glow drawn while hovered (alpha 0 = none). Set by UIStyle.style_button per family.
+## Inner glow drawn while hovered (alpha 0 = none). Set by UIStyle.button.
 var hover_inner_glow: Color = Color(0, 0, 0, 0):
 	set(v):
 		hover_inner_glow = v

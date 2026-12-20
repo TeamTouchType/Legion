@@ -124,7 +124,7 @@ func test_the_versus_bot_warning_names_gems_and_card_progress() -> void:
 	var opts := SessionOptions.new()
 	opts.set_choose_bot_deck(true)
 	var mm: MainMenu = auto_free(MainMenu.new(opts))
-	var p: Control = auto_free(mm._leaf_panel("bot"))
+	var p: Control = auto_free(UiProbe.leaf_panel(mm, "bot"))
 	(p.find_child("DeckMode", true, false) as DeckModePicker).buttons[0].pressed.emit()
 	var warn := p.find_child("NoGemsWarning", true, false) as Control
 	assert_bool(warn.visible).is_true()

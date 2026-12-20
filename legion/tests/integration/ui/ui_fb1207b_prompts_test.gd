@@ -35,7 +35,7 @@ func _trap_window() -> Array:
 	for i in 2:
 		TB.unit(m, me, TB.WATER, i + 4, "def", 0, 10)
 	var atk := TB.unit(m, me, TB.FIRE, 0, "atk", 14)
-	var tr := m._create_instance(MIRROR, o)
+	var tr := TB.instance(m, MIRROR, o)
 	m.cards[tr]["zone"] = "backrow"
 	m.cards[tr]["slot"] = 1
 	m.cards[tr]["ctl"] = o
@@ -85,18 +85,18 @@ func _pile_pick(cards: Array, mx: int = 1) -> Dictionary:
 
 
 func _well_cards() -> Array:
-	return gs.prompt.tray_box.find_children("*", "CardWidget", true, false)
+	return gs.prompt.well.tray_box.find_children("*", "CardWidget", true, false)
 
 
 func _heads() -> Array:
-	return gs.prompt.tray_box.get_children().filter(func(n): return (n as Node).has_meta("source_head")).map(func(n): return String(n.get_meta("source_head")))
+	return gs.prompt.well.tray_box.get_children().filter(func(n): return (n as Node).has_meta("source_head")).map(func(n): return String(n.get_meta("source_head")))
 
 
 # ---------------------------------------------------------------- B23 / B24
 
 func test_b23_response_effect_text_drops_the_condition_and_the_activation_caption() -> void:
 	var c := MatchView.def_view(MIRROR)
-	var t := GamePromptBanner.response_effect_text(c)
+	var t := PromptRules.response_effect_text(c)
 	assert_str(t).is_not_empty()
 	assert_str(t).not_contains("On Activation")
 	assert_str(t).not_contains("Condition")
@@ -105,8 +105,8 @@ func test_b23_response_effect_text_drops_the_condition_and_the_activation_captio
 	assert_str(t).is_equal(String(act[0]["t"]).strip_edges())
 	# Without the split sections (an older view): the same, read from the plain text.
 	var plain := {"text": "Condition: If your opponent attacks:\nOn Activation: Destroy the attacker."}
-	assert_str(GamePromptBanner.response_effect_text(plain)).is_equal("Destroy the attacker.")
-	assert_str(GamePromptBanner.response_effect_text({})).is_empty()
+	assert_str(PromptRules.response_effect_text(plain)).is_equal("Destroy the attacker.")
+	assert_str(PromptRules.response_effect_text({})).is_empty()
 
 
 ## #1 (owner, 16 Dec 2026) replaced B23's cards side by side under role captions: the triggering card is one row in the
@@ -116,20 +116,20 @@ func test_b23_trap_prompt_shows_trigger_row_then_the_traps_tile_with_the_effect_
 	var r := await _trap_window()
 	assert_array(r).override_failure_message("no trap window: %s" % str(m.pending)).is_not_empty()
 	var pr := gs.prompt
-	var kids := pr.mention_row.get_children()
+	var kids := pr.strip.mention_row.get_children()
 	assert_int(kids.size()).is_equal(1)
 	assert_str(String(kids[0].get_meta("role", ""))).is_equal("attacker")
 	var trig: CardWidget = kids[0].find_children("*", "CardWidget", true, false)[0]
 	assert_int(int(trig.view["uid"])).is_equal(r[0])
-	var tiles := pr.trap_tiles.get_children()
+	var tiles := pr.strip.trap_tiles.get_children()
 	assert_int(tiles.size()).is_equal(1)
-	var tile := tiles[0] as GamePromptBanner.AnswerTile
+	var tile := tiles[0] as AnswerTile
 	var trap := tile.card
 	assert_int(int(trap.view["uid"])).is_equal(r[1])
 	assert_bool(bool(trap.view.get("face_up", false))).is_true()
 	# The tile under the well, the chevron between; the tile's card on the left, its text beside it.
-	assert_float(tile.get_global_rect().position.y).is_greater(pr.mention_box.get_global_rect().end.y)
-	assert_float(pr.trap_chevron.get_global_rect().get_center().y).is_between(pr.mention_box.get_global_rect().end.y,
+	assert_float(tile.get_global_rect().position.y).is_greater(pr.strip.mention_box.get_global_rect().end.y)
+	assert_float(pr.strip.trap_chevron.get_global_rect().get_center().y).is_between(pr.strip.mention_box.get_global_rect().end.y,
 		tile.get_global_rect().position.y)
 	assert_float(trap.get_global_rect().end.x).is_less(tile.name_label.get_global_rect().position.x)
 	# Names: the trigger's beside its card, the Trap's on its tile; no role captions.
@@ -141,7 +141,7 @@ func test_b23_trap_prompt_shows_trigger_row_then_the_traps_tile_with_the_effect_
 	assert_str(tile.name_label.text).is_equal(String(trap.view["name"]))
 	assert_int(pr.ctx_banner.find_children("*", "Label", true, false).filter(func(l): return l.has_meta("role_caption")).size()).is_equal(0)
 	# Only the Trap's effect text.
-	assert_str(tile.effect_label.text).is_equal(GamePromptBanner.response_effect_text(trap.view))
+	assert_str(tile.effect_label.text).is_equal(PromptRules.response_effect_text(trap.view))
 	assert_str(tile.effect_label.text).not_contains("On Activation")
 	assert_bool(tile.effect_label.is_visible_in_tree()).is_true()
 
@@ -154,10 +154,10 @@ func test_b24_the_traps_tile_activates_it_above_the_skips() -> void:
 	var pr := gs.prompt
 	var col := pr.decline_col.get_children()
 	assert_array(col.map(func(b): return (b as Button).text)).is_equal([EffectEngine.TRAP_SKIP, EffectEngine.TRAP_PASS_TURN])
-	var tile := pr.trap_tiles.get_child(0) as GamePromptBanner.AnswerTile
+	var tile := pr.strip.trap_tiles.get_child(0) as AnswerTile
 	var skip := col[0] as Button
 	var turn := col[1] as Button
-	assert_bool(pr.mention_box.is_ancestor_of(tile)).is_false()
+	assert_bool(pr.strip.mention_box.is_ancestor_of(tile)).is_false()
 	assert_float(skip.global_position.y).is_greater(tile.get_global_rect().end.y)
 	assert_float(tile.size.x).is_equal_approx(skip.size.x, 0.5)
 	# The two Skips read in one text colour.
@@ -178,18 +178,18 @@ func test_b22_well_groups_head_each_source_only_when_there_are_several() -> void
 	var theirs := {"i": 3, "label": "d", "card": _card(1, 504, "spent", 1)}
 	var field := {"i": 4, "label": "e", "ref": {"p": me, "zone": "unit", "slot": 0}, "card": _card(1, 505, "unit", me)}
 	# One source: one group, no header.
-	var one := GamePromptBanner.well_groups({"options": [sp, sp2]}, [sp, sp2], me)
+	var one := PromptRules.well_groups({"options": [sp, sp2]}, [sp, sp2], me)
 	assert_int(one.size()).is_equal(1)
 	assert_str(String(one[0][0])).is_empty()
 	# Several: a group per source in reading order (Draw listed first still reads after Spent).
-	var two := GamePromptBanner.well_groups({"options": [dr, sp, sp2, theirs]}, [dr, sp, sp2, theirs], me)
+	var two := PromptRules.well_groups({"options": [dr, sp, sp2, theirs]}, [dr, sp, sp2, theirs], me)
 	assert_array(two.map(func(g): return String(g[0]))).is_equal(["Spent", "Draw", "Opponent's Spent"])
 	assert_array((two[0][1] as Array).map(func(o): return int(o["i"]))).is_equal([0, 2])
 	# A Field card picked on the board still makes the list's own cards headed.
-	var mixed := GamePromptBanner.well_groups({"options": [field, sp]}, [sp], me)
+	var mixed := PromptRules.well_groups({"options": [field, sp]}, [sp], me)
 	assert_array(mixed.map(func(g): return String(g[0]))).is_equal(["Spent"])
-	assert_str(GamePromptBanner.option_source(field, me)).is_equal("Field")
-	assert_str(GamePromptBanner.option_source({"i": 9, "label": "Skip"}, me)).is_empty()
+	assert_str(PromptRules.option_source(field, me)).is_equal("Field")
+	assert_str(PromptRules.option_source({"i": 9, "label": "Skip"}, me)).is_empty()
 
 
 ## D3 (owner, 7 Dec 2026) replaced B22's one card wide: two cards a row (ui_feedback_2026_12_07c_prompt_test).
@@ -197,7 +197,7 @@ func test_b22_list_is_two_cards_wide_with_a_header_per_source() -> void:
 	var me := gs.me()
 	await _pile_pick([_card(1, 601, "spent", me), _card(110, 602, "draw", me), _card(120, 603, "spent", me)])
 	var pr := gs.prompt
-	assert_bool(pr.tray.visible).is_true()
+	assert_bool(pr.well.tray.visible).is_true()
 	assert_array(_heads()).is_equal(["Spent", "Draw"])
 	var cards := _well_cards()
 	assert_int(cards.size()).is_equal(3)
@@ -207,8 +207,8 @@ func test_b22_list_is_two_cards_wide_with_a_header_per_source() -> void:
 	assert_float(r[1].position.x).is_greater(r[0].end.x)
 	assert_float(r[2].position.y).is_greater(r[0].end.y)
 	for c in cards:
-		assert_float((c as Control).size.x).is_greater_equal(GamePromptBanner.WELL_CARD_MIN)
-		assert_float((c as Control).get_global_rect().end.x).is_less_equal(pr.tray.get_global_rect().end.x)
+		assert_float((c as Control).size.x).is_greater_equal(PromptWell.CARD_MIN)
+		assert_float((c as Control).get_global_rect().end.x).is_less_equal(pr.well.tray.get_global_rect().end.x)
 	# One source: no header.
 	await _pile_pick([_card(1, 611, "spent", me), _card(110, 612, "spent", me)])
 	assert_array(_heads()).is_empty()
@@ -259,10 +259,10 @@ func test_b18_hovering_a_list_card_shows_it_in_card_details_over_the_selection()
 	assert_int(int(gs.details.log_card.get("uid", -1))).is_equal(802)
 	assert_str(gs.details.subject()).is_equal("log:%d" % int(w.view["id"]))
 	assert_str(gs.sidebar.tabs.current).is_equal(SideTabs.DETAILS)
-	assert_object(gs.prompt.peeked()).is_same(w)
+	assert_object(gs.prompt.peek.card()).is_same(w)
 	w.mouse_exited.emit()
 	await await_idle_frame()
-	assert_object(gs.prompt.peeked()).is_null()
+	assert_object(gs.prompt.peek.card()).is_null()
 	assert_int(gs.selected_uid).is_equal(sel)                   # the selection comes back
 	assert_bool(gs.details.log_card.is_empty()).is_true()
 
@@ -271,15 +271,15 @@ func test_b18_hovering_the_trap_prompts_cards_shows_them_and_a_hidden_card_shows
 	var r := await _trap_window()
 	assert_array(r).is_not_empty()
 	# #1 (16 Dec 2026): hovering anywhere on the Trap's tile shows its card.
-	var tile := gs.prompt.trap_tiles.get_child(0) as GamePromptBanner.AnswerTile
+	var tile := gs.prompt.strip.trap_tiles.get_child(0) as AnswerTile
 	tile.mouse_entered.emit()
 	await await_idle_frame()
 	assert_int(int(gs.details.log_card.get("uid", -1))).is_equal(r[1])
 	tile.mouse_exited.emit()
 	await await_idle_frame()
 	assert_bool(gs.details.log_card.is_empty()).is_true()
-	assert_bool(GamePromptBanner.can_peek({"hidden": true, "zone": "backrow"})).is_false()
-	assert_bool(GamePromptBanner.can_peek({})).is_false()
+	assert_bool(PromptRules.can_peek({"hidden": true, "zone": "backrow"})).is_false()
+	assert_bool(PromptRules.can_peek({})).is_false()
 
 
 func test_b18_the_peek_ends_with_the_choice() -> void:
@@ -287,16 +287,16 @@ func test_b18_the_peek_ends_with_the_choice() -> void:
 	await _pile_pick([_card(1, 901, "spent", me)])
 	var w := _well_cards()[0] as CardWidget
 	w.mouse_entered.emit()
-	assert_object(gs.prompt.peeked()).is_same(w)
+	assert_object(gs.prompt.peek.card()).is_same(w)
 	gs.mv["pending"] = {}
 	gs.prompt.prompt_sig = 0
 	gs.prompt.render()
-	assert_object(gs.prompt.peeked()).is_null()
+	assert_object(gs.prompt.peek.card()).is_null()
 	assert_bool(gs.details.log_card.is_empty()).is_true()
 
 
 ## Owner, 9 Dec 2026, batch 4: a Trap prompt's Activate was taller (it felt cramped at the confirm height). #1 (16 Dec
 ## 2026): the Activate is now the Trap's choice tile, never shorter than that Activate was.
 func test_batch4_the_traps_activate_is_never_cramped() -> void:
-	assert_float(GamePromptBanner.TILE_MIN_ROOM).is_greater_equal(GamePromptBanner.CONFIRM_H)
-	assert_float(GamePromptBanner.CONFIRM_H).is_greater(GamePromptBanner.SKIP_H)   # 10 Dec 2026: every gold answer this tall
+	assert_float(AnswerTile.MIN_ROOM).is_greater_equal(PromptButtons.CONFIRM_H)
+	assert_float(PromptButtons.CONFIRM_H).is_greater(PromptButtons.SKIP_H)   # 10 Dec 2026: every gold answer this tall

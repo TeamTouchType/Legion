@@ -62,6 +62,7 @@ func fade(host: Control, swap: Callable, p_quick: bool = false) -> void:
 	tw.tween_callback(func():
 		swap.call()
 		host.move_child(black, -1)
+		@warning_ignore("missing_await")   # fire and forget: it fades back in over the next frames
 		_fade_back(host, black, d[1], d[2]))
 
 

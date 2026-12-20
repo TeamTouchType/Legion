@@ -9,12 +9,10 @@ extends RefCounted
 ## on for a normal (unscripted) run, so tests, screenshot drivers and dev tools never write the
 ## player's settings file; the list then lives in memory.
 
-## Settings file the list lives in (the same file as UIStyle's options).
-const PATH := "user://ui_settings.cfg"
 const SECTION := "tutorial"
 const KEY := "done"
 
-## True only in a normal run (Main sets it): the list is then read from and written to PATH.
+## True only in a normal run (Main sets it): the list is then read from and written to the settings file (UserSettings).
 static var persist: bool = false
 static var _done: PackedStringArray = []
 static var _loaded: bool = false
@@ -38,12 +36,8 @@ static func mark_done(id: String) -> void:
 	if id == "" or id in _done:
 		return
 	_done.append(id)
-	if not persist:
-		return
-	var cf := ConfigFile.new()
-	cf.load(PATH)   # keep the other sections; a missing file is fine
-	cf.set_value(SECTION, KEY, Array(_done))
-	cf.save(PATH)
+	if persist:
+		UserSettings.store(SECTION, {KEY: Array(_done)})
 
 
 ## Index of the lesson to recommend among `lessons` (Array of {id, ...}): the first one not
@@ -80,8 +74,6 @@ static func _load() -> void:
 	_loaded = true
 	if not persist:
 		return
-	var cf := ConfigFile.new()
-	if cf.load(PATH) == OK:
-		for v in cf.get_value(SECTION, KEY, []):
-			if String(v) != "" and not (String(v) in _done):
-				_done.append(String(v))
+	for v in UserSettings.value(SECTION, KEY, []):
+		if String(v) != "" and not (String(v) in _done):
+			_done.append(String(v))

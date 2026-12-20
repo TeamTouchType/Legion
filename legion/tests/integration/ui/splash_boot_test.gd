@@ -6,6 +6,10 @@ extends GdUnitTestSuite
 var main: Node
 
 
+func after() -> void:
+	PlayerProgress.persist = true   # its default, for the suites after this one
+
+
 func before_test() -> void:
 	SeriesStore.DIR = "user://test_saves_splash_boot"
 	PlayerProgress.persist = false
@@ -52,7 +56,7 @@ func test_showing_a_screen_during_the_splashes_drops_them() -> void:
 	main._show_splashes()
 	var s: SplashScreens = main._splash
 	# Act
-	main._show_menu()
+	main.show_menu()
 	await await_idle_frame()
 	# Assert
 	assert_bool(is_instance_valid(s)).is_false()

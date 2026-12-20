@@ -7,10 +7,6 @@ const TAG_TEAM_X := 12             # once per turn: lose 1 AP to summon a unit w
 const INTO_THE_VOID := 101
 
 
-func port() -> int:
-	return 24812
-
-
 func test_client_effect_summon_offers_the_stance_and_honours_defense() -> void:
 	# Arrange
 	var m: MatchEngine = await _client_turn2()

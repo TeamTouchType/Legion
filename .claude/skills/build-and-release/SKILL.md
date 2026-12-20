@@ -76,8 +76,8 @@ Run `uname -s` (Bash) or check `$IsWindows` (PowerShell). Use the matching colum
   `cd legion && <godot> --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests --ignoreHeadlessMode -c > <scratch>/suite.log 2>&1`.
   Strip ANSI codes and read the "Overall Summary" line. Any failure: stop and report the failing tests.
   Never skip or disable a test to get green.
-- Release tool tests: `<py> -m unittest discover -s tools/tests -p "test_build_rules.py"`, then the same
-  for `test_macos_release.py`, `test_publish_branches.py` and `test_bump_version.py`.
+- All tool tests, from the repo root (seconds; no network, no packages): `<py> -m unittest discover -s tools/tests`.
+  It must end with `OK`. Any failure: stop and report it, whichever tool it is. Name any skipped test in the report.
 - `--skip-tests`: say in the report, by name, "Tests: NOT RUN (owner asked to skip)".
 
 ## 3. Commit

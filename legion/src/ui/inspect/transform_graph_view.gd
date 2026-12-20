@@ -154,6 +154,7 @@ func close() -> void:
 	if _closing:
 		return
 	_closing = true
+	_modal.remove_from_group(EnterKey.SCOPE_GROUP)   # fading out: the keys are the page's again
 	closed.emit()
 	if not is_inside_tree():
 		queue_free()
@@ -224,23 +225,8 @@ func _build(g: TransformGraph) -> void:
 	tag.name = "ThisCard"
 	_world.add_child(tag)
 	_place_overlays()
-	_glow_tex = _radial(HOVER_GLOW)
-	_well_tex = _radial(Color(Gilt.GOLD, 0.05))   # the well's #D4AF6A0d glow
-
-
-## A radial glow texture: `c` at the centre fading to clear at the edge.
-static func _radial(c: Color) -> GradientTexture2D:
-	var t := GradientTexture2D.new()
-	var gr := Gradient.new()
-	gr.set_color(0, c)
-	gr.set_color(1, Color(c, 0.0))
-	t.gradient = gr
-	t.fill = GradientTexture2D.FILL_RADIAL
-	t.fill_from = Vector2(0.5, 0.5)
-	t.fill_to = Vector2(1.0, 0.5)
-	t.width = 128
-	t.height = 128
-	return t
+	_glow_tex = RadialTexture.of([HOVER_GLOW, Color(HOVER_GLOW, 0.0)], [0.0, 1.0], 128)
+	_well_tex = RadialTexture.of([Color(Gilt.GOLD, 0.05), Color(Color(Gilt.GOLD, 0.05), 0.0)], [0.0, 1.0], 128)   # the well's #D4AF6A0d glow
 
 
 func _ready() -> void:
@@ -255,7 +241,6 @@ func _add_card(id: int) -> void:
 	var w := CardWidget.new()
 	w.name = "Card%d" % id
 	w.auto_hover = false
-	w.show_tooltip = false
 	var face := MatchView.def_view(id)
 	face["face_up"] = true
 	w.setup(face, "big")
@@ -454,17 +439,13 @@ func _appear() -> void:
 	Sfx.play("panel_open")
 	if UIStyle.reduce_motion:
 		return
-	modulate.a = 0.0
-	_modal.panel.scale = Vector2(0.97, 0.97)
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(self, "modulate:a", 1.0, UIStyle.dur(0.16))
-	tw.tween_property(_modal.panel, "scale", Vector2.ONE, UIStyle.dur(0.2)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	GiltModal.play_open(self, _modal.panel)
 
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if _closing:
 		return
-	if ev.is_action_pressed("ui_cancel"):
+	if KeyBinds.is_cancel(ev):
 		get_viewport().set_input_as_handled()
 		close()
 		return

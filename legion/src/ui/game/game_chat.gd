@@ -263,6 +263,12 @@ func is_open() -> bool:
 	return panel.is_open()
 
 
+## Hides it at once, without its closing motion (another popover opens in its place).
+func hide_now() -> void:
+	if panel != null:
+		panel.visible = false
+
+
 ## True while the input line has the keyboard (game shortcuts must not fire).
 func typing() -> bool:
 	return panel.visible and input.has_focus()
@@ -523,6 +529,8 @@ class ChatPeek:
 	var _more: Label
 	var _text: Label
 	var _tip_x := PW - 40.0
+	## Where it rests (its fade rises from there).
+	var _rest_y := 0.0
 	var _tw: Tween
 	var _over := false
 
@@ -574,6 +582,7 @@ class ChatPeek:
 	func place(tip_x: float, right: float, top: float) -> void:
 		var x := minf(tip_x + 40.0, right) - PW
 		position = Vector2(x, top)
+		_rest_y = top
 		_tip_x = clampf(tip_x - x, RADIUS + TAIL, PW - RADIUS - TAIL)
 		pivot_offset = Vector2(_tip_x, 0)
 		queue_redraw()
@@ -619,23 +628,24 @@ class ChatPeek:
 			return
 		_kill()
 		modulate.a = 1.0
+		scale = Vector2.ONE
+		position.y = _rest_y
 		if _over:
 			return
 		_fade(PEEK_HOLD)
 
 	func _fade(delay: float) -> void:
 		_kill()
-		var y0 := position.y
 		_tw = create_tween()
 		if delay > 0.0:
 			_tw.tween_interval(delay)
 		_tw.tween_property(self, "modulate:a", 0.0, 0.35)
 		if not UIStyle.reduce_motion:
-			_tw.parallel().tween_property(self, "position:y", y0 - 6.0, 0.35)
+			_tw.parallel().tween_property(self, "position:y", _rest_y - 6.0, 0.35)
 		_tw.tween_callback(func():
 			visible = false
 			key = ""
-			position.y = y0)
+			position.y = _rest_y)
 
 	func _kill() -> void:
 		if _tw != null and _tw.is_valid():
@@ -673,47 +683,6 @@ class ChatPeek:
 		for x in [0.0, PW]:
 			var d := Vector2(x, TAIL)
 			draw_colored_polygon(PackedVector2Array([d + Vector2(0, -3.5), d + Vector2(3.5, 0), d + Vector2(0, 3.5), d + Vector2(-3.5, 0)]), Gilt.GOLD)
-
-
-## A drawn speech bubble with three dots (the chat glyph of the preview and the mute toggle).
-class ChatGlyph:
-	extends Control
-	## Main colour of the bubble outline and dots.
-	var col: Color = UIStyle.GOLD_HI:
-		set(v):
-			col = v
-			queue_redraw()
-	## Draws the red strike of a muted chat.
-	var struck := false:
-		set(v):
-			struck = v
-			queue_redraw()
-
-	func _init(px: float = 30.0) -> void:
-		custom_minimum_size = Vector2(px, px)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var s := minf(size.x, size.y)
-		var o := (size - Vector2(s, s)) / 2.0
-		var r := Rect2(o + Vector2(s * 0.06, s * 0.12), Vector2(s * 0.88, s * 0.62))
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(col.darkened(0.7), 0.95)
-		sb.border_color = col
-		sb.set_border_width_all(maxi(1, int(round(s / 15.0))))
-		sb.set_corner_radius_all(int(s * 0.22))
-		sb.anti_aliasing = true
-		draw_style_box(sb, r)
-		var tail := PackedVector2Array([o + Vector2(s * 0.26, s * 0.72), o + Vector2(s * 0.2, s * 0.92), o + Vector2(s * 0.46, s * 0.72)])
-		draw_colored_polygon(tail, Color(col.darkened(0.7), 0.95))
-		draw_polyline(PackedVector2Array([tail[0], tail[1], tail[2]]), col, maxf(1.0, s / 15.0), true)
-		for i in 3:
-			draw_circle(o + Vector2(s * (0.3 + 0.2 * i), s * 0.43), s * 0.055, col)
-		if struck:
-			var a := o + Vector2(s * 0.1, s * 0.9)
-			var b := o + Vector2(s * 0.9, s * 0.1)
-			draw_line(a, b, Color(0.08, 0.02, 0.01, 0.9), s / 6.0, true)
-			draw_line(a, b, Color("e0604f"), s / 10.0, true)
 
 
 ## O31 (owner, 7 Dec 2026): the series pages' top-bar Chat tool, a bare icon like the settings cog beside it

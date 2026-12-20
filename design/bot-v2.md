@@ -1,5 +1,9 @@
 # Bot v2: planning, memory, possible worlds (owner, 8 Dec 2026)
 
+> Superseded in part by [bot-v4.md](bot-v4.md) (19 Dec 2026): plans now race in possible worlds, the bot builds decks
+> on what won its own games, and there are four difficulty levels. The weights `worlds`, `replan_worlds`,
+> `blend`, `risk` and `score_cap` below are gone.
+
 Owner's brief: "build a way for it to plan moves ahead ... give it knowledge of opponent's cards it's
 seen ... the bot should always know its whole deck ... only know the cards of your opponent's it's
 already seen ... be aware of the current opponent field context, what your opponent is likely to do on
@@ -70,23 +74,26 @@ follows card changes:
 
 ## Tuning knobs (to tone it down later)
 
-| Knob | Where | Default | Effect |
-|---|---|---|---|
-| `BotBrain.DEEP` | bot_brain.gd | true | false: the L27 one-move search (no plans, no worlds) |
-| `BotPlanner.BEAM` | bot_planner.gd | 3 | positions kept per phase per step |
-| `BotPlanner.MAX_STEPS` | | 12 | longest plan |
-| `BotPlanner.GREEDY` | | true | also test the one-move search's line |
-| `BotPlanner.PLANS` | | 4 | beam plans tested in worlds |
-| `BotPlanner.WORLDS` | | 8 | worlds per plan (3 when planning again mid-turn) |
-| `BotPlanner.BLEND` | | 0.5 | weight of the world test against the beam score |
-| `BotPlanner.RISK` | | 0.1 | 0 = average world, 1 = worst world |
-| `BotPlanner.MOVE_COST` | | 0.4 | cost per move: no pointless moves on a tie |
-| `BotPlanner.PLAN_SIMS` | | 1500 | search budget per plan (copies of the match) |
-| `BotPlanner.TIME_CAP_MS` | | 10000 | longest one decision may think (owner, 8 Dec: up to 10 s is fine) |
-| `BotWorlds` weights, `DECK_SHARE` | bot_worlds.gd | | how strongly it expects cards it has seen; the deck shape it assumes |
-| `BotDeckScore` weights | bot_deck_score.gd | | deck building (`BotDeckScore.tune`) |
+Every weight and budget is in `legion/data/bot_config.json`; `src/ai/bot_weights.gd` says what each one means. The ones
+that set how strong the bot is:
 
-All can be set in the arena with `--tune=K=V` (`BotBrain.tune`).
+| Knob | Default | Effect |
+|---|---|---|
+| `deep` | true | false: the L27 one-move search (no plans, no worlds) |
+| `beam` | 3 | positions kept per phase per step |
+| `max_steps` | 12 | longest plan |
+| `greedy` | true | also test the one-move search's line |
+| `plans` | 4 | beam plans tested in worlds (`replan_plans` when planning again mid-turn) |
+| `worlds` | 8 | worlds per plan (`replan_worlds` when planning again mid-turn) |
+| `blend` | 0.5 | weight of the world test against the beam score |
+| `risk` | 0.1 | 0 = average world, 1 = worst world |
+| `move_cost` | 0.4 | cost per move: no pointless moves on a tie |
+| `plan_sims` | 1500 | search budget per plan (copies of the match) |
+| `time_cap_ms` | 10000 | longest one decision may think (owner, 8 Dec: up to 10 s is fine) |
+| section `worlds` | | how strongly it expects cards it has seen; the deck shape it assumes |
+| sections `decks`, `cards` | | deck building |
+
+All can be set in the arenas with `--tune=K=V` (`BotWeights.tune`).
 
 ## Measuring
 

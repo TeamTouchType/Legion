@@ -1,16 +1,11 @@
 class_name CardSpinScreen
-extends Control
-## The Treasure Spin and its result (owner, 10 Dec 2026, evening; design/card-collection.md; designs card-spin.png,
-## card-result-common.png, card-result-holographic.png): "screens for the card-spin card-result-common and
-## card-result-holographic ... with fancy appropriate animations ... the card spin wheel should have a small ding every
-## time it ticks over into a new section and we should play that ding manually rather than relying on a full long
-## sound effect."
+extends ScreenPage
+## The Treasure Spin and its result (design/card-collection.md).
 ##
 ## Opened over the Customise Card screen (dimmed and blurred behind). The spin is paid and decided FIRST
 ## (CardCollection.spin); the strip of finished card backs is then built around that result (build_strip: random by
 ## the odds, a few rarer cards guaranteed in the run-up, sometimes a rarer card waiting right beside the landing) so it
-## lands exactly on a card of the won finish. First the wind-up (owner, 11 Dec 2026, #3: "more of a wind up to the spin
-## animation with a wind up sound ... the spin should take longer and slow down slower"): the strip eases backwards
+## lands exactly on a card of the won finish. First the wind-up: the strip eases backwards
 ## against the pointer, which glows and draws in tight under a climbing shimmer while "spin_windup" ratchets up to its
 ## peak, then it is let go ("spin_start") into the fast run. The run is a wheel slowed by drag and friction (run_curve
 ## over SPIN_S): fast, a long gentle slow-down, the last cards crawling past; it stops a little past or short of the
@@ -35,7 +30,7 @@ signal finished(copy: Dictionary)
 
 enum Phase { WINDUP, SPIN, LANDED, LIFT, RESULT, CLOSING }
 
-const STAGE := Vector2(1600, 1000)
+const STAGE := StageLayout.STAGE
 ## The strip: card size, the distance between card centres, the cards' centre line, the pointer's x.
 const CARD := Vector2(150, 225)
 const PITCH := 176.0
@@ -105,9 +100,6 @@ const BLUR_SHADER := "res://assets/shaders/canvas_ui_backdrop_blur.gdshader"
 const BLUR_PX := 5.0
 const DIM := Color("070605c8")
 const FADE_S := 0.25
-## The names a variant takes in the result's lines ("" = plain Common).
-const VARIANT_WORDS := {"common": "", "foil": "Foil", "gilded": "Gilded", "holo": "Holographic",
-	"alt_rare": "Rare Alt Art", "alt_super": "Super Alt Art", "alt_ultra": "Ultra Alt Art"}
 const RARITY_WORDS := {"rare": "RARE", "super": "SUPER RARE", "ultra": "ULTRA RARE"}
 
 var card_id := 0
@@ -166,7 +158,6 @@ var _clock := 0.0
 var _tick_age := 1.0
 var _flare := 0.0
 var _gloss_k := -1.0
-var _tweens: Array = []
 var _alt_done := false
 
 
@@ -194,7 +185,7 @@ static func open(parent: Control, p_card_id: int, rng: RandomNumberGenerator = n
 
 func _init() -> void:
 	name = "CardSpinScreen"
-	EnterKey.scope(self)   # owner, 14 Dec 2026 (#21): on the result Enter claims (Done), never spends on Spin again
+	EnterKey.scope(self)   # on the result Enter claims (Done), never spends on Spin again
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = UiLayers.POST_GAME
@@ -210,7 +201,7 @@ func _ready() -> void:
 	resized.connect(_fit)
 	_fit()
 	modulate.a = 0.0
-	_tw().tween_property(self, "modulate:a", 1.0, UIStyle.dur(FADE_S)).set_trans(Tween.TRANS_SINE)
+	own_tween().tween_property(self, "modulate:a", 1.0, UIStyle.dur(FADE_S)).set_trans(Tween.TRANS_SINE)
 	_begin()
 	grab_focus.call_deferred()
 
@@ -247,7 +238,7 @@ static func build_strip(result: String, p_land: int, length: int, rng: RandomNum
 			if out[i] != "holo":
 				out[i] = "gilded"
 			guard += 1
-	var rank := CardSpinFx.tier_of(result)
+	var rank := FinishLook.tier(result)
 	if rank < 3 and rng.randf() < NEAR_MISS_CHANCE:
 		var side := 1 if rng.randf() < 0.6 else -1
 		out[p_land + side] = "holo" if rng.randf() < 0.45 else CardCollection.FINISHES[mini(rank + 1, 3)]
@@ -336,7 +327,7 @@ static func key_of(c: Dictionary) -> String:
 
 ## The result's name line for copy `c` of a card named `card_name` ("Holographic Myth Wukong", "Myth Wukong").
 static func variant_title(c: Dictionary, card_name: String) -> String:
-	var w := String(VARIANT_WORDS.get(key_of(c), ""))
+	var w := String(FinishLook.PREFIX.get(key_of(c), ""))
 	return card_name if w == "" else "%s %s" % [w, card_name]
 
 
@@ -457,7 +448,7 @@ func _tick_sound() -> void:
 ## The strip has settled on the result: the slot and pointer flare, then the card lifts out.
 func _landed() -> void:
 	phase = Phase.LANDED
-	var t := _tw()
+	var t := own_tween()
 	t.tween_method(func(k): _flare = k; pointer.flare = k; pointer.queue_redraw(), 0.0, 1.0, UIStyle.dur(0.16))
 	t.tween_method(func(k): _flare = k; pointer.flare = k; pointer.queue_redraw(), 1.0, 0.35, UIStyle.dur(0.3))
 	t.tween_interval(UIStyle.dur(maxf(0.0, LANDED_S - 0.46)))
@@ -476,7 +467,7 @@ func _lift() -> void:
 	lift.position = Vector2(CENTRE_X, STRIP_Y) - RESULT_CARD.size / 2.0
 	lift.rotation = 0.0
 	_slot_for(land).visible = false
-	var t := _tw().set_parallel(true)
+	var t := own_tween().set_parallel(true)
 	t.tween_property(lift, "position", RESULT_CARD.position, UIStyle.dur(LIFT_S)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	t.tween_property(lift, "scale", Vector2.ONE, UIStyle.dur(LIFT_S)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_property(spin_root, "modulate:a", 0.0, UIStyle.dur(LIFT_S * 0.8))
@@ -491,7 +482,7 @@ func skip() -> void:
 		return
 	if phase == Phase.WINDUP:
 		Sfx.stop(WINDUP_SFX)
-	_kill_tweens()
+	_rest()
 	pointer.wind = 0.0
 	pointer.flare = 0.0
 	_x = land * PITCH
@@ -512,9 +503,9 @@ func _reveal(still: bool, quick: bool = false) -> void:
 	var look := String(copy.get("finish", "common"))
 	_set_card_look(false)
 	fx.alt_at = ALT_BEAT_S
-	fx.start(CardSpinFx.tier_of(look), _is_alt(), still)
+	fx.start(FinishLook.tier(look), _is_alt(), still)
 	title.still = still
-	title.set_word(String(CardSpinFx.LABELS.get(look, "Common")).to_upper(), look)
+	title.set_word(String(FinishLook.NAMES.get(look, "Common")).to_upper(), look)
 	_set_count(false)
 	_refresh_buttons()
 	alt_ribbon.visible = false
@@ -524,7 +515,7 @@ func _reveal(still: bool, quick: bool = false) -> void:
 		if _is_alt():
 			_alt_beat(true)
 		result_root.modulate.a = 0.0
-		_tw().tween_property(result_root, "modulate:a", 1.0, UIStyle.motion("reduced"))
+		own_tween().tween_property(result_root, "modulate:a", 1.0, UIStyle.motion("reduced"))
 		_set_count(true)
 		for c in [eyebrow, name_label, count_label, buttons]:
 			(c as Control).modulate.a = 1.0
@@ -536,16 +527,16 @@ func _reveal(still: bool, quick: bool = false) -> void:
 	if quick:
 		card_widget.scale = Vector2(0.9, 0.9)
 		card_widget.modulate.a = 0.0
-		var q := _tw().set_parallel(true)
+		var q := own_tween().set_parallel(true)
 		q.tween_property(card_widget, "scale", Vector2.ONE, UIStyle.dur(0.35)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		q.tween_property(card_widget, "modulate:a", 1.0, UIStyle.dur(0.18))
 	else:
 		card_widget.modulate.a = 1.0
 		card_widget.scale = Vector2(0.0, 1.0)
-		_tw().tween_property(card_widget, "scale:x", 1.0, UIStyle.dur(FLIP_OUT_S)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		own_tween().tween_property(card_widget, "scale:x", 1.0, UIStyle.dur(FLIP_OUT_S)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	# One glint across the card.
 	_gloss_k = 0.0
-	var g := _tw()
+	var g := own_tween()
 	g.tween_interval(UIStyle.dur(0.2))
 	g.tween_method(func(k): _gloss_k = k; gloss.queue_redraw(), 0.0, 1.0, UIStyle.dur(0.75)).set_trans(Tween.TRANS_SINE)
 	# The words: YOU GOT, the title's letters, the name and the count, then the buttons.
@@ -554,17 +545,17 @@ func _reveal(still: bool, quick: bool = false) -> void:
 	_rise(name_label, 0.35)
 	_rise(count_label, ALT_BEAT_S + 0.3 if _is_alt() else 0.45)
 	_rise(buttons, 0.75)
-	var c := _tw()
+	var c := own_tween()
 	c.tween_interval(UIStyle.dur(0.85))
 	if not _is_alt():
 		c.tween_callback(func(): _set_count(true))
 	if is_new:
 		_stamp(new_ribbon, 0.7, deg_to_rad(9.0))
 	if _is_alt():
-		var a := _tw()
+		var a := own_tween()
 		a.tween_interval(UIStyle.dur(ALT_BEAT_S))
 		a.tween_callback(func(): _alt_beat(false))
-	var f := _tw()
+	var f := own_tween()
 	f.tween_interval(UIStyle.dur(0.8))
 	f.tween_callback(func(): if is_instance_valid(done_button): done_button.grab_focus())
 
@@ -584,25 +575,25 @@ func _alt_beat(still: bool) -> void:
 	alt_ribbon.title = String(RARITY_WORDS.get(String(copy.get("alt_rarity", "rare")), "RARE"))
 	alt_ribbon.rainbow = look == "holo"
 	alt_ribbon.fill = {"foil": Color("3a4656"), "gilded": Color("7a5418"), "holo": Color("5a2a78")}.get(look, Color("3a4656"))
-	alt_ribbon.edge = Color(CardSpinFx.edge_color(look, 0.0))
+	alt_ribbon.edge = Color(FinishLook.edge(look, 0.0))
 	alt_ribbon.visible = true
 	alt_ribbon.queue_redraw()
-	fx.escalate(CardSpinFx.tier_of(look))
+	fx.escalate(FinishLook.tier(look))
 	_set_count(still)
 	if still:
 		return
-	var cnt := _tw()
+	var cnt := own_tween()
 	cnt.tween_interval(UIStyle.dur(0.75))
 	cnt.tween_callback(func(): _set_count(true))
 	Sfx.play(ALT_SFX)
 	title.play()
 	_stamp(alt_ribbon, 0.0, 0.0)
 	card_widget.pivot_offset = RESULT_CARD.size / 2.0
-	var t := _tw()
+	var t := own_tween()
 	t.tween_property(card_widget, "scale", Vector2(1.05, 1.05), UIStyle.dur(0.12)).set_trans(Tween.TRANS_SINE)
 	t.tween_property(card_widget, "scale", Vector2.ONE, UIStyle.dur(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_gloss_k = 0.0
-	var g := _tw()
+	var g := own_tween()
 	g.tween_method(func(k): _gloss_k = k; gloss.queue_redraw(), 0.0, 1.0, UIStyle.dur(0.6)).set_trans(Tween.TRANS_SINE)
 
 
@@ -641,7 +632,7 @@ func _set_count(final: bool) -> void:
 	count_label.set_meta("n", shown)
 	if final and was >= 0 and was != shown and not UIStyle.reduce_motion and count_label.is_inside_tree():
 		count_label.pivot_offset = Vector2(STAGE.x / 2.0, 10.0)
-		var t := _tw()
+		var t := own_tween()
 		t.tween_property(count_label, "scale", Vector2(1.06, 1.06), UIStyle.dur(0.1)).set_trans(Tween.TRANS_SINE)
 		t.tween_property(count_label, "scale", Vector2.ONE, UIStyle.dur(0.25)).set_trans(Tween.TRANS_SINE)
 
@@ -678,18 +669,18 @@ func _on_spin_again() -> void:
 		Sfx.play("deny")
 		_refresh_buttons()
 		return
-	_kill_tweens()
+	_rest()
 	_take(c)
 	count_label.set_meta("n", -1)
 	if UIStyle.reduce_motion:
 		_begin()
 		return
-	var t := _tw()
+	var t := own_tween()
 	t.tween_property(result_root, "modulate:a", 0.0, UIStyle.dur(0.2))
 	t.tween_callback(func():
 		_begin()
 		spin_root.modulate.a = 0.0
-		_tw().tween_property(spin_root, "modulate:a", 1.0, UIStyle.dur(0.2)))
+		own_tween().tween_property(spin_root, "modulate:a", 1.0, UIStyle.dur(0.2)))
 	phase = Phase.CLOSING   # holds input until the new spin starts
 	set_process(false)
 
@@ -699,7 +690,7 @@ func close() -> void:
 	if phase == Phase.CLOSING:
 		return
 	phase = Phase.CLOSING
-	_kill_tweens()
+	_rest()
 	var t := create_tween()
 	t.tween_property(self, "modulate:a", 0.0, UIStyle.dur(FADE_S)).set_trans(Tween.TRANS_SINE)
 	t.tween_callback(func():
@@ -720,7 +711,6 @@ func _process(delta: float) -> void:
 	if lift != null and lift.visible:
 		lift.set_clock(_clock)
 		lift.queue_redraw()
-
 
 
 func _half_view() -> float:
@@ -750,7 +740,7 @@ func _layout_strip() -> void:
 		var dx := absf(cx - CENTRE_X)
 		s.modulate.a = 1.0 - 0.88 * smoothstep(240.0, 800.0, dx)
 		s.set_smear(clampf(v * SMEAR_K, 0.0, SMEAR_MAX))
-		s.seed = float(i) * 0.137
+		s.spin_seed = float(i) * 0.137
 		if phase == Phase.WINDUP:
 			s.flare = pointer.wind * 0.7 if i == START_INDEX else 0.0
 		else:
@@ -767,9 +757,7 @@ func _slot_for(i: int) -> CardSpinFx.Slot:
 
 
 func _fit() -> void:
-	var k := minf(size.x / STAGE.x, size.y / STAGE.y) if size.x > 0.0 and size.y > 0.0 else 1.0
-	stage.scale = Vector2(k, k)
-	stage.position = ((size - STAGE * k) / 2.0).floor()
+	var k := StageLayout.place(stage, size)
 	if blur != null and blur.material != null:
 		(blur.material as ShaderMaterial).set_shader_parameter("radius", BLUR_PX * k)
 	_layout_strip()
@@ -820,11 +808,7 @@ func _build() -> void:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
-	stage = Control.new()
-	stage.name = "Stage"
-	stage.size = STAGE
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(stage)
+	stage = StageLayout.make(self)
 	_build_spin()
 	lift = CardSpinFx.Slot.new()
 	lift.name = "Lift"
@@ -843,7 +827,7 @@ func _build_spin() -> void:
 	spin_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(spin_root)
 	var nm := String(CardDB.get_def(card_id).get("name", "")).to_upper()
-	spin_eyebrow = _centred(Gilt._label("TREASURE SPIN   ·   %s" % nm, 15, Gilt.GOLD, Gilt.label_font(6.0)), 150.0)
+	spin_eyebrow = _centred(Gilt.label("TREASURE SPIN   ·   %s" % nm, 15, Gilt.GOLD, Gilt.label_font(6.0)), 150.0)
 	spin_eyebrow.name = "Eyebrow"
 	spin_root.add_child(spin_eyebrow)
 	spin_title = PostGameText.new("Spinning...", Gilt.font("h", 600, 6.0), 46)
@@ -894,9 +878,9 @@ func _build_spin() -> void:
 		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var fin := String(f)
-		sw.draw.connect(func(): CardSpinFx.swatch(sw, Vector2(7, 7), 14.0, fin))
+		sw.draw.connect(func(): FinishLook.draw_dot(sw, Vector2(7, 7), 14.0, fin))
 		item.add_child(sw)
-		item.add_child(Gilt._label("%s  %s" % [CardSpinFx.LABELS[f], _pct(float(odds.get(f, 0.0)))], 16, Gilt.PARCH, Gilt.body_font()))
+		item.add_child(Gilt.label("%s  %s" % [FinishLook.NAMES[f], _pct(float(odds.get(f, 0.0)))], 16, Gilt.PARCH, Gilt.body_font()))
 		legend.add_child(item)
 	legend.position = Vector2(0, 758)
 	legend.size = Vector2(STAGE.x, 24)
@@ -942,7 +926,7 @@ func _build_result() -> void:
 	fx.name = "Fx"
 	fx.card = RESULT_CARD
 	result_root.add_child(fx)
-	eyebrow = _centred(Gilt._label("YOU GOT", 15, Gilt.GOLD, Gilt.label_font(6.0)), 90.0)
+	eyebrow = _centred(Gilt.label("YOU GOT", 15, Gilt.GOLD, Gilt.label_font(6.0)), 90.0)
 	eyebrow.name = "YouGot"
 	result_root.add_child(eyebrow)
 	title = CardSpinFx.TitleLetters.new(56, 12.0)
@@ -980,7 +964,7 @@ func _build_result() -> void:
 	name_label = _centred(Gilt.heading("", 22, Gilt.IVORY, 2.0), 704.0)
 	name_label.name = "Name"
 	result_root.add_child(name_label)
-	count_label = _centred(Gilt._label("", 16, Gilt.MUTED, Gilt.body_font()), 742.0)
+	count_label = _centred(Gilt.label("", 16, Gilt.MUTED, Gilt.body_font()), 742.0)
 	count_label.name = "Count"
 	result_root.add_child(count_label)
 	# DONE / CLAIM on the left, SPIN AGAIN on the right with its gem price under it (owner, 11 Dec 2026, #3); the two
@@ -1024,8 +1008,8 @@ func _build_result() -> void:
 	buttons.add_child(col)
 	for b in [spin_again, done_button, skip_button]:
 		var bb := b as GiltButton
-		bb.focus_entered.connect(func(): bb._set_hover(true))
-		bb.focus_exited.connect(func(): if not bb.get_global_rect().has_point(bb.get_global_mouse_position()): bb._set_hover(false))
+		bb.focus_entered.connect(func(): bb.light(true))
+		bb.focus_exited.connect(func(): if not bb.get_global_rect().has_point(bb.get_global_mouse_position()): bb.light(false))
 	done_button.focus_neighbor_right = done_button.get_path_to(spin_again)
 	spin_again.focus_neighbor_left = spin_again.get_path_to(done_button)
 	result_root.add_child(buttons)
@@ -1062,7 +1046,7 @@ func _rise(c: Control, delay: float) -> void:
 	c.set_meta("rest", rest)
 	c.modulate.a = 0.0
 	c.position = rest + Vector2(0, 10)
-	var t := _tw().set_parallel(true)
+	var t := own_tween().set_parallel(true)
 	t.tween_property(c, "modulate:a", 1.0, UIStyle.dur(0.4)).set_delay(UIStyle.dur(delay))
 	t.tween_property(c, "position", rest, UIStyle.dur(0.5)).set_delay(UIStyle.dur(delay)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
@@ -1072,33 +1056,21 @@ func _stamp(r: Control, delay: float, rot: float) -> void:
 	r.modulate.a = 0.0
 	r.scale = Vector2(1.8, 1.8)
 	r.rotation = rot - deg_to_rad(8.0)
-	var t := _tw().set_parallel(true)
+	var t := own_tween().set_parallel(true)
 	t.tween_property(r, "modulate:a", 1.0, UIStyle.dur(0.12)).set_delay(UIStyle.dur(delay))
 	t.tween_property(r, "scale", Vector2.ONE, UIStyle.dur(0.32)).set_delay(UIStyle.dur(delay)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_property(r, "rotation", rot, UIStyle.dur(0.32)).set_delay(UIStyle.dur(delay)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## A tween owned by the screen (killed by skip, spin again and close).
-func _tw() -> Tween:
-	var t := create_tween()
-	_tweens.append(t)
-	if _tweens.size() > 40:
-		_tweens = _tweens.filter(func(x): return x is Tween and (x as Tween).is_valid())
-	return t
-
-
-func _kill_tweens() -> void:
-	for t in _tweens:
-		if t is Tween and (t as Tween).is_valid():
-			(t as Tween).kill()
-	_tweens.clear()
+## Stops everything the screen set moving, and puts the result at rest.
+func _rest() -> void:
+	kill_tweens()
 	modulate.a = 1.0
 	if card_widget != null:
 		card_widget.scale = Vector2.ONE
 		card_widget.modulate.a = 1.0
-	for c in [eyebrow, name_label, count_label, buttons if spin_again != null else null]:
-		if c != null:
-			(c as Control).modulate.a = 1.0
-			(c as Control).scale = Vector2.ONE
-			if (c as Control).has_meta("rest"):
-				(c as Control).position = (c as Control).get_meta("rest")
+	for c: Control in [eyebrow, name_label, count_label, buttons]:
+		c.modulate.a = 1.0
+		c.scale = Vector2.ONE
+		if c.has_meta("rest"):
+			c.position = c.get_meta("rest")

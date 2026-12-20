@@ -93,7 +93,7 @@ func test_rules_back_name_and_race_line_are_one_line_each() -> void:
 	for n in ["Anduras, Fisherman of the Ocean Tribe", "Tiger Mage, Councillor of The Order", "Noble Arthur", "Akiramari"]:
 		var v := _view(n)
 		for ps in [HAND, BIG]:
-			var plan := GiltCardFace.back_plan(v, ps)
+			var plan := CardRulesBack.plan(v, ps)
 			var box: Rect2 = plan["rect"]
 			var items: Array = plan["lay"]["items"]
 			assert_str(String(items[0]["kind"])).is_equal("name")
@@ -114,7 +114,7 @@ func test_rules_back_header_always_sits_at_the_top() -> void:
 		var w := _widget(v, "big")
 		w.flip_t = 1.0
 		var trace := await _traced(w)
-		var plan := GiltCardFace.back_plan(v, w.card_rect().size)
+		var plan := CardRulesBack.plan(v, w.card_rect().size)
 		var box: Rect2 = plan["rect"]
 		var name_h := float(plan["lay"]["items"][0]["h"])
 		var rows := trace.filter(func(r): return r[0] == "line" and String(r[1]) == String(v["name"]))
@@ -130,7 +130,7 @@ func test_rules_back_spacing_is_tighter() -> void:
 	assert_float(float(b[1])).is_less(82.0)
 	assert_float(float(b[2])).is_greater(616.0)
 	var v := _view("Akiramari")
-	var lay := GiltCardFace._layout_at(v, GiltRulesBlock.sections_of(v), 600.0, 1.0, 1.0)
+	var lay := CardRulesBack.layout_at(v, GiltRulesBlock.sections_of(v), 600.0, 1.0, 1.0)
 	var items: Array = lay["items"]
 	# The race line close under the name (6 Dec: 26 x 0.6), a trigger right on its text. Owner, 10 Dec 2026 (ribbon
 	# headers): the title now sits on a ribbon that pads it, so the ribbon keeps a small gap (CardRulesBack.RIB_GAP)
@@ -142,10 +142,10 @@ func test_rules_back_spacing_is_tighter() -> void:
 			assert_float(float(it["gap"])).is_less(CardRulesBack.SEC_GAP / 2.0)
 	# Long texts get more of the card: Akiramari's text is set larger than in the 6 Dec box at hand size.
 	var old_box := Vector2(616.0, GiltCardFace.H - 82.0 - 90.0) * (HAND.x / GiltCardFace.W)
-	var plan := GiltCardFace.back_plan(v, HAND)
+	var plan := CardRulesBack.plan(v, HAND)
 	# The new box sets the text at least as large as the old box could (the keywords' bold, 7 Dec 2026, widened
 	# the text, so at hand size both now reach the same 1% step of the scale search).
-	var old_k := float(GiltCardFace._back_layout(v, old_box.x, old_box.y, HAND.x / GiltCardFace.W)["k"])
+	var old_k := float(CardRulesBack.layout_fit(v, old_box.x, old_box.y, HAND.x / GiltCardFace.W)["k"])
 	assert_float(float(plan["lay"]["k"])).is_greater_equal(old_k)
 
 

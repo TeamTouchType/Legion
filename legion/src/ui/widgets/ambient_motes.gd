@@ -76,15 +76,15 @@ const DUST_COLOR := Color("ffd9a0")
 
 
 ## Sparse warm dust for the duel table (#23): `count` round motes on the DUST profile.
-static func dust(count: int = DUST_COUNT, seed_value: int = 2310) -> AmbientMotes:
-	var m := AmbientMotes.new(count, [DUST_COLOR], seed_value, DUST)
+static func dust(mote_count: int = DUST_COUNT, seed_value: int = 2310) -> AmbientMotes:
+	var m := AmbientMotes.new(mote_count, [DUST_COLOR], seed_value, DUST)
 	m.name = "TableDust"
 	return m
 
 
 ## `count` motes in `cols`, from `seed`. `profile` overrides the size, life, alpha and rise ranges
 ## (Vector2 min / max), the sway (px) and whether the first colour draws petals ("petals").
-func _init(count: int = 26, cols: Array = [], seed_value: int = 1606, profile: Dictionary = {}) -> void:
+func _init(mote_count: int = 26, cols: Array = [], seed_value: int = 1606, profile: Dictionary = {}) -> void:
 	if not cols.is_empty():
 		colors = cols
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -104,7 +104,7 @@ func _init(count: int = 26, cols: Array = [], seed_value: int = 1606, profile: D
 	core_k = float(profile.get("core", core_k))
 	halo_k = float(profile.get("halo", halo_k))
 	halo_a = float(profile.get("halo_a", halo_a))
-	for i in count:
+	for i in mote_count:
 		_motes.append({
 			"x": rng.randf(), "y": rng.randf(),
 			"size": rng.randf_range(sz.x, sz.y),

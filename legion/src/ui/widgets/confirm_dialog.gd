@@ -185,7 +185,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
+	if GiltPress.is_click(e):
 		if not modal.panel.get_global_rect().has_point((e as InputEventMouseButton).global_position):
 			accept_event()
 			close()
@@ -199,7 +199,8 @@ func _button(c: Dictionary, stacked: bool) -> BaseButton:
 			kind = "primary"
 		"danger":
 			kind = "danger"
-	var b := DialogButton.new(String(c["text"]), kind)
+	var b := GiltButton.new(String(c["text"]), kind)
+	b.focus_ring = true
 	b.name = "Choice_" + String(c["text"]).replace(" ", "")
 	b.set_meta(Sfx.FAMILY_META, style if style != "" else "secondary")
 	b.focus_mode = Control.FOCUS_ALL   # keyboard: Tab / arrows move, Enter presses (cancel by default)
@@ -223,18 +224,3 @@ func _button(c: Dictionary, stacked: bool) -> BaseButton:
 			act.call())
 	return b
 
-
-## A dialog button: the Gilt button with a pale-gold focus ring while it holds the keyboard focus.
-class DialogButton extends GiltButton:
-	func _init(p_text: String = "", p_kind: String = "secondary") -> void:
-		super(p_text, p_kind)
-		focus_entered.connect(queue_redraw)
-		focus_exited.connect(queue_redraw)
-
-	func _draw() -> void:
-		super()
-		if has_focus():
-			var r := Rect2(Vector2.ZERO, size).grow(3.0)
-			if kind == "primary":
-				r = Rect2(Vector2(8, 6), size - Vector2(16, 12)).grow(3.0)
-			GiltDraw.box(self, r, Color.TRANSPARENT, Color(Gilt.GOLD_L, 0.55), 4.0)

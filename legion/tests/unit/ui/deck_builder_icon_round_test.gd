@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## J1 (owner, 22 Oct: "edit/delete icons are not round, they should be"); Gilt redesign 5 Dec 2026: the
 ## rename pencils (the deck builder's deck name, the Decks page's Selected Deck) are round icon buttons
 ## with a square box, so they draw a circle, and a taller row never stretches them into a pill.
@@ -15,14 +15,6 @@ func after_test() -> void:
 	DeckStore.delete_deck(DECK)
 
 
-func _host() -> Control:
-	var host := Control.new()
-	host.size = Vector2(1600, 1000)
-	add_child(host)
-	auto_free(host)
-	return host
-
-
 func _settle() -> void:
 	for i in 4:
 		await get_tree().process_frame
@@ -31,7 +23,7 @@ func _settle() -> void:
 func test_builder_pencil_is_square_so_it_draws_round() -> void:
 	# Arrange
 	var db := DeckBuilder.new()
-	_host().add_child(db)
+	host_control().add_child(db)
 	db.open_saved(DECK)
 	# Act
 	await _settle()
@@ -45,7 +37,7 @@ func test_builder_pencil_is_square_so_it_draws_round() -> void:
 func test_deck_list_pencil_is_square_so_it_draws_round() -> void:
 	# Arrange
 	var dl := DeckListScreen.new()
-	_host().add_child(dl)
+	host_control().add_child(dl)
 	# Act
 	await _settle()
 	# Assert

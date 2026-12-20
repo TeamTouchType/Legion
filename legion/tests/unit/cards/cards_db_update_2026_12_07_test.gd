@@ -17,13 +17,6 @@ const BEAST := 4                   # Basic Beast (Water)
 const PHYS_DRAGON := 116           # Basic Dragon (Physical)
 
 
-func _answer_all(m: MatchEngine, n: int = 12) -> void:
-	for i in n:
-		if m.pending.is_empty():
-			return
-		m.submit(m.pending["player"], {"t": "choose", "id": m.pending["id"], "indices": [0]})
-
-
 func _transform_idx(m: MatchEngine, uid: int) -> int:
 	var abs: Array = m.script_of(uid).get("abilities", [])
 	for i in abs.size():
@@ -99,7 +92,7 @@ func test_c021_shen_in_defence_weakens_an_opposing_summon_by_eight() -> void:
 	var m := CF.p1_main()
 	TB.unit(m, 0, SHEN, 0, "def")
 	var k := TB.summon(m, 1, BATTLE_KOMODO, 0)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.atk_of(k)).is_equal(12 - 8)
 
 
@@ -108,7 +101,7 @@ func test_c021_shen_in_attack_does_nothing_to_a_summon() -> void:
 	var m := CF.p1_main()
 	TB.unit(m, 0, SHEN, 0, "atk")
 	var k := TB.summon(m, 1, BATTLE_KOMODO, 0)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.atk_of(k)).is_equal(12)
 
 
@@ -117,7 +110,7 @@ func test_c021_shen_loss_lasts_while_the_unit_is_on_the_field() -> void:
 	var m := CF.p1_main()
 	TB.unit(m, 0, SHEN, 0, "def")
 	var k := TB.summon(m, 1, BATTLE_KOMODO, 0)
-	_answer_all(m)
+	TB.answer_all(m)
 	m.move_to_pile(k, "hand")
 	m.place_unit(k, 1, 1, "atk")
 	assert_int(m.atk_of(k)).is_equal(12)                          # not "permanently": gone after leaving
@@ -127,7 +120,7 @@ func test_c021_shen_loss_lasts_while_the_unit_is_on_the_field() -> void:
 func test_c021_shen_has_no_on_summon_cleanse() -> void:
 	var m := TB.make()
 	var s := TB.summon(m, 0, SHEN, 0)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.status_count(s, "cleanse")).is_equal(0)
 
 
@@ -169,10 +162,10 @@ func test_c040_alasdair_transforms_after_you_fusion_summon() -> void:
 	assert_str(TB.ability(m, al, 0)).is_equal("")                  # its own Fusion Summon (Field)
 	for v in [owl, b, dr, 1]:
 		assert_str(m.submit(0, {"t": "choose", "id": m.pending["id"], "values": [v]})).is_empty()
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(String(m.cards[owl]["zone"])).is_equal("unit")
 	assert_str(TB.ability(m, al, _transform_idx(m, al))).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(int(m.cards[al]["id"])).is_equal(INVOKER)
 
 
@@ -192,5 +185,5 @@ func test_c040_a_regular_summon_does_not_count() -> void:
 	var m := TB.make()
 	var al := TB.unit(m, 0, INVENTOR, 0)
 	TB.summon(m, 0, BEAST, 1)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_bool(m.cards[al].get("marks", {}).has("fusion_summoned")).is_false()

@@ -2,8 +2,7 @@ class_name GoldPurse
 extends HBoxContainer
 ## The gold left to spend on rewards (owner, 8 Dec 2026: reward points became gold, in every mode; it replaces
 ## the PICKS LEFT gems): a gold coins icon and the amount. A hovered reward previews its cost (owner, 9 Dec 2026,
-## batch 4): the gold now, an arrow, and what would be left in the dimmer gold, while the pointer is on it. Same API as PickPips (left, spend,
-## pop_in) so the rewards page drives either.
+## batch 4): the gold now, an arrow, and what would be left in the dimmer gold, while the pointer is on it.
 
 ## How long the preview stays after the pointer leaves a reward (owner, 10 Dec 2026, batch b #51: "delay the updated
 ## coin value disappearing so swapping options doesn't flicker"): moving to the next reward within it keeps the
@@ -18,8 +17,6 @@ var left: int = 0:
 	set(v):
 		left = v
 		_sync()
-## Kept for PickPips' callers (the most gold shown); unused.
-var total: int = 0
 ## Gold a hovered reward would spend (0: none): the figure shows what would be left.
 var spend: int = 0:
 	set(v):
@@ -89,7 +86,7 @@ func _sync() -> void:
 
 
 ## The rewards opening (design review #63): the purse pops in (scale 0.8 -> 1, BACK OUT) after `delay`.
-func pop_in(delay: float = 0.0, _step: float = 0.0) -> void:
+func pop_in(delay: float = 0.0) -> void:
 	if UIStyle.reduce_motion or not is_inside_tree():
 		return
 	pivot_offset = size / 2.0

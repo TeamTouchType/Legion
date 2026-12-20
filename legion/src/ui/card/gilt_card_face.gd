@@ -1,7 +1,7 @@
 class_name GiltCardFace
 extends RefCounted
-## The Gilt card (UI redesign, owner 5 Dec 2026; design ~/Pictures/legion/card-reference and giltlib.js
-## buildCard / buildBack / rulesCard), composed of modular parts drawn from assets/art/card_parts:
+## The Gilt card's front and card backs, composed of modular parts drawn from assets/art/card_parts (the rules back a card
+## turns to is CardRulesBack):
 ##   full-bleed art (cover) under a dark foot gradient and an inner shadow;
 ##   the gilt border, the name banner and the category lines, tinted by category (CardParts, Gilt.part_for);
 ##   the race pennant (grey, owner 7 Dec 2026, O22; without an icon for a unit without race) with the race icon;
@@ -12,10 +12,6 @@ extends RefCounted
 ## A "compact" face (field tokens) drops the category line and pennant, enlarges the badges (COMPACT_K) and
 ## shows the name in a wide banner just above them, sized to read at field size (owner, 5 Dec 2026: "the
 ## cards on the field should have the name as well").
-## The rules back (hover flip off the field) shows name, race / type / category, the rules sections and
-## upgrades, the text scaled to fill the back (owner, 6 Dec 2026: no ATK / DEF on the back). Owner, 7 Dec 2026:
-## the name and race line always sit at the top, the name on one line (CA1); tighter spacing and a smaller
-## margin round the back so long texts get room (CA3).
 ## Owner, 7 Dec 2026: the front's name sits a little higher and spans almost the full width (CA2); the cost,
 ## type, ATK and DEF icons are ICON_K larger (F9); a face-down Trap shows its owner its name (O13).
 ##
@@ -39,7 +35,6 @@ const BORDER := Rect2(12, 12, 740, 1122)
 ## stays clear above it. The field token's starts higher and lighter (its 1080 stops were 50% / 66%).
 const FOOT_STOPS := [[692.0, 0.0], [887.0, 0.702], [H, 0.922]]
 const COMPACT_FOOT_STOPS := [[606.0, 0.0], [779.0, 0.55], [H, 0.86]]
-const UNIT_CATS := ["basic_unit", "unit", "fusion", "arcane", "spirit"]
 const COMPACT_K := 1.45
 ## F9 (owner, 7 Dec 2026: "card icons slightly larger"): the cost gem, type ring and ATK / DEF badges grow by
 ## this much about their corner, on every face (the field token's on top of COMPACT_K).
@@ -119,7 +114,7 @@ static func _rr(pt: CardPainter, x: float, y: float, w: float, h: float) -> Rect
 
 
 static func is_unit(v: Dictionary) -> bool:
-	return String(v.get("category", "")) in UNIT_CATS
+	return CardDB.is_unit_category(String(v.get("category", "")))
 
 
 ## The card's corner radius (px) for a face `pt.ps` wide.
@@ -147,10 +142,7 @@ static func tex_rounded(ci: CanvasItem, tex: Texture2D, rect: Rect2, rad: float,
 	if tex == null:
 		return
 	var pts := CardGeometry.round_rect_pts(rect, rad, corner_seg(rad))
-	var uvs := PackedVector2Array()
-	for p in pts:
-		uvs.append((p - rect.position) / rect.size)
-	ci.draw_colored_polygon(pts, modulate, uvs, tex)
+	ci.draw_colored_polygon(pts, modulate, CardGeometry.uvs_in(pts, rect), tex)
 
 
 # ---------------------------------------------------------------- front
@@ -161,7 +153,6 @@ const NEUTRAL_FRAME := "neutral_frame"
 ## The card front in face space (call after pt.set_face_transform()).
 static func draw_front(pt: CardPainter, compact: bool = false) -> void:
 	var v := pt.view
-	var m := _m(pt)
 	var face := Rect2(Vector2.ZERO, pt.ps)
 	var rad := corner_radius(pt)
 	var cat := String(v.get("category", "unit"))
@@ -200,14 +191,7 @@ static func _art(pt: CardPainter, face: Rect2, rad: float, compact: bool) -> voi
 	if pt.art_external:
 		pass   # P2 (10 Dec 2026): a finished card's art is drawn under the face by CardCosmeticLayers, with its finish.
 	elif t != null:
-		var ts := Vector2(t.get_size())
-		var kk := maxf(face.size.x / ts.x, face.size.y / ts.y)
-		var vis := face.size / (ts * kk)
-		var off := (Vector2.ONE - vis) / 2.0
-		var uvs := PackedVector2Array()
-		for p in pts:
-			uvs.append(off + (p / face.size) * vis)
-		pt.ci.draw_colored_polygon(pts, Color.WHITE, uvs, t)
+		pt.ci.draw_colored_polygon(pts, Color.WHITE, CardGeometry.uvs_in(pts, face, CardGeometry.cover_uv(t.get_size(), face.size)), t)
 	else:
 		var tc := Gilt.type_color(String(pt.view.get("type", "")))
 		pt.ci.draw_colored_polygon(pts, Color("0f0c0b"))
@@ -216,12 +200,12 @@ static func _art(pt: CardPainter, face: Rect2, rad: float, compact: bool) -> voi
 	var stops := []
 	for st in (COMPACT_FOOT_STOPS if compact else FOOT_STOPS):
 		stops.append([float(st[0]) / H, float(st[1])])
-	_vgrad_in(pt, face, rad, stops, FOOT)
+	vgrad_in(pt, face, rad, stops, FOOT)
 
 
 ## Vertical alpha gradient of `col` over the rounded face, stops [[y fraction, alpha]...]. Each band between
 ## two stops is the face's rounded outline cut to that slab (C2: full-width bands squared the top corners off).
-static func _vgrad_in(pt: CardPainter, face: Rect2, rad: float, stops: Array, col: Color) -> void:
+static func vgrad_in(pt: CardPainter, face: Rect2, rad: float, stops: Array, col: Color) -> void:
 	var h := face.size.y
 	var w := face.size.x
 	var outline := CardGeometry.round_rect_pts(face, rad, corner_seg(rad))
@@ -241,32 +225,29 @@ static func _vgrad_in(pt: CardPainter, face: Rect2, rad: float, stops: Array, co
 
 
 static func _name_banner(pt: CardPainter, cat: String) -> void:
-	var b := NAME_BANNER
+	var m := _m(pt)
+	_name_on(pt, cat, NAME_BANNER, Gilt.heading_font(maxf(0.0, 1.0 * m), 600), NAME_MAX_W, NAME_PX, NAME_MIN_PX, 2.0, 0.55)
+
+
+## The card's name on its category's banner `b` (master units), one line centred in it: `font` at `px` down to `min_px`
+## (master units), then condensed to `maxw`; set `dy` (master units) below the middle over a shadow of alpha `shadow_a`.
+static func _name_on(pt: CardPainter, cat: String, b: Rect2, font: Font, maxw: float, px: float, min_px: float, dy: float,
+		shadow_a: float) -> void:
+	var m := _m(pt)
 	var r := _rr(pt, b.position.x, b.position.y, b.size.x, b.size.y)
 	GiltDraw.tex(pt.ci, Gilt.part_for("name_bg", cat), r)
 	var nm := String(pt.view.get("name", ""))
-	var m := _m(pt)
-	var font := Gilt.heading_font(maxf(0.0, 1.0 * m), 600)
-	var fit := name_fit(nm, font, NAME_MAX_W * m, NAME_PX * m, NAME_MIN_PX * m)
+	var fit := name_fit(nm, font, maxw * m, px * m, min_px * m)
 	var fs := int(fit[0])
 	var xk := float(fit[1])
 	var tw := font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var asc := font.get_ascent(fs)
-	var y := r.position.y + 2.0 * m + (r.size.y - (asc + font.get_descent(fs))) / 2.0 + asc
+	var y := r.position.y + dy * m + (r.size.y - (asc + font.get_descent(fs))) / 2.0 + asc
 	var x := r.position.x + (r.size.x - tw * xk) / 2.0
 	if pt.tracing:
 		pt.trace.append(["line", nm, fs, Vector2(x, y), tw * xk, HORIZONTAL_ALIGNMENT_CENTER, xk, "name", r])
-	var back := pt._xf
-	if xk < 0.999:
-		pt.ci.draw_set_transform_matrix(back * Transform2D(0.0, Vector2(xk, 1.0), 0.0, Vector2(x, 0)))
-		x = 0.0
-	var sh := Color(0, 0, 0, 0.85)
-	pt.ci.draw_string(font, Vector2(x, y + maxf(1.0, 2.0 * m)), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(sh, 0.55),
-		TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, pt.text_os)
-	pt.ci.draw_string(font, Vector2(x, y), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, NAME_COL,
-		TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, pt.text_os)
-	if xk < 0.999:
-		pt.ci.draw_set_transform_matrix(back)
+	CardPainter.line_condensed(pt.ci, pt.xf, font, Vector2(x, y), nm, fs, NAME_COL, xk, pt.text_os,
+		Color(0, 0, 0, shadow_a), maxf(1.0, 2.0 * m))
 
 
 ## A one-line name fitted to `maxw` px: [font size px, horizontal squeeze 0..1]. From `px` the size shrinks to
@@ -283,35 +264,7 @@ static func name_fit(nm: String, font: Font, maxw: float, px: float, min_px: flo
 ## The field token's name: the tinted banner across the card above the badges, the name in Cinzel at
 ## COMPACT_NAME_PX (master units, ~10 px on the board), shrunk to COMPACT_NAME_MIN and then condensed to fit.
 static func _compact_name(pt: CardPainter, cat: String) -> void:
-	var b := COMPACT_BANNER
-	var r := _rr(pt, b.position.x, b.position.y, b.size.x, b.size.y)
-	GiltDraw.tex(pt.ci, Gilt.part_for("name_bg", cat), r)
-	var nm := String(pt.view.get("name", ""))
-	var m := _m(pt)
-	var font := Gilt.heading_font(0.0, 600)
-	var maxw := (b.size.x - 70.0) * m
-	var fsf := COMPACT_NAME_PX
-	var tw := font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(5, roundi(fsf * m))).x
-	if tw > maxw:
-		fsf = maxf(COMPACT_NAME_MIN, fsf * maxw / maxf(1.0, tw))
-	var fs := maxi(5, roundi(fsf * m))
-	tw = font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var xk := minf(1.0, maxw / maxf(1.0, tw))
-	var asc := font.get_ascent(fs)
-	var y := r.position.y + (r.size.y - (asc + font.get_descent(fs))) / 2.0 + asc + 1.0 * m
-	var x := r.position.x + (r.size.x - tw * xk) / 2.0
-	if pt.tracing:
-		pt.trace.append(["line", nm, fs, Vector2(x, y), tw * xk, HORIZONTAL_ALIGNMENT_CENTER, xk, "name", r])
-	var back := pt._xf
-	if xk < 0.999:
-		pt.ci.draw_set_transform_matrix(back * Transform2D(0.0, Vector2(xk, 1.0), 0.0, Vector2(x, 0)))
-		x = 0.0
-	pt.ci.draw_string(font, Vector2(x, y + maxf(1.0, 2.0 * m)), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.6),
-		TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, pt.text_os)
-	pt.ci.draw_string(font, Vector2(x, y), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, NAME_COL,
-		TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, pt.text_os)
-	if xk < 0.999:
-		pt.ci.draw_set_transform_matrix(back)
+	_name_on(pt, cat, COMPACT_BANNER, Gilt.heading_font(0.0, 600), COMPACT_BANNER.size.x - 70.0, COMPACT_NAME_PX, COMPACT_NAME_MIN, 1.0, 0.6)
 
 
 ## The category word's size in face px (owner, 7 Dec 2026: up from 27), its floor on small cards, and the
@@ -368,10 +321,9 @@ static func _category_lines(pt: CardPainter, cat: String) -> void:
 	var y := CATEGORY_Y * m - (asc + font.get_descent(fs)) / 2.0 + asc
 	if pt.tracing:
 		pt.trace.append(["line", word, fs, Vector2(cx - tw / 2.0, y), tw, HORIZONTAL_ALIGNMENT_CENTER, 1.0, "category"])
-	pt.ci.draw_string(font, Vector2(cx - tw / 2.0 + 4.0 * m, y + maxf(0.6, 1.5 * m)), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
-		Color(0, 0, 0, 0.5), TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, pt.text_os)
-	pt.ci.draw_string(font, Vector2(cx - tw / 2.0 + 4.0 * m, y), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Gilt.PARCH,
-		TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, pt.text_os)
+	var at := Vector2(cx - tw / 2.0 + 4.0 * m, y)
+	CardPainter.line(pt.ci, font, at + Vector2(0, maxf(0.6, 1.5 * m)), word, fs, Color(0, 0, 0, 0.5), pt.text_os)
+	CardPainter.line(pt.ci, font, at, word, fs, Gilt.PARCH, pt.text_os)
 
 
 ## The grey race pennant (O22) hanging under the cost gem, centred on it, with the race glyph (CardIcons).
@@ -465,11 +417,8 @@ static func _cost_gem(pt: CardPainter, k: float) -> void:
 	# Owner (7 Dec 2026): the Arcane rune's blue number has no outline or glow, the bright blue alone. A changed cost's
 	# bright green / red sits on a dark outline (9 Dec 2026).
 	if cost_outlined(v) and not pt.unaffordable:
-		pt.ci.draw_string_outline(font, Vector2(c.x - tw / 2.0, y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
-			maxi(2, roundi(fs * COST_OUTLINE_K)), COST_OUTLINE, TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO,
-			TextServer.ORIENTATION_HORIZONTAL, pt.text_os)
-	pt.ci.draw_string(font, Vector2(c.x - tw / 2.0, y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink if not pt.unaffordable else UNPAID_INK,
-		TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, pt.text_os)
+		CardPainter.line_outline(pt.ci, font, Vector2(c.x - tw / 2.0, y), label, fs, maxi(2, roundi(fs * COST_OUTLINE_K)), COST_OUTLINE, pt.text_os)
+	CardPainter.line(pt.ci, font, Vector2(c.x - tw / 2.0, y), label, fs, ink if not pt.unaffordable else UNPAID_INK, pt.text_os)
 	pt.upright_end()
 
 
@@ -506,6 +455,13 @@ static func grey_texture(tex: Texture2D) -> Texture2D:
 	return out
 
 
+## Bakes the greyed copy of every cost gem now (20-odd ms each), on a screen where nothing moves yet: the first card that
+## cannot be paid for then shows it at once.
+static func warm_grey_gems() -> void:
+	for p in ["cost_gem", "cost_gem_fusion", "cost_gem_arcane", "cost_gem_spirit"]:
+		grey_texture(Gilt.part(p))
+
+
 ## The cost as the gem shows it (CardFaceParts.cost_text: the live cost, "F" for Fusion). Arcane's rune stone
 ## and Spirit's silver gem show the number alone (owner, 7 Dec 2026, O20: the stone says Arcane; it was "nA").
 static func cost_label(v: Dictionary) -> String:
@@ -516,18 +472,15 @@ static func cost_label(v: Dictionary) -> String:
 ## saturated green and one above it in saturated red (COST_UP_INK / COST_DOWN_INK, owner 10 Dec 2026; the pale stat
 ## green / red on 9 Dec, deep green / red before), on a dark outline (cost_changed).
 static func cost_ink(v: Dictionary) -> Color:
-	var c := CardFaceParts.cost_color(v)
-	if c == CardFaceParts.COST_CHEAP:
-		return COST_UP_INK
-	if c == CardFaceParts.COST_DEAR:
-		return COST_DOWN_INK
+	var trend := CardFaceParts.cost_trend(v)
+	if trend != 0:
+		return COST_UP_INK if trend < 0 else COST_DOWN_INK
 	return ARCANE_INK if gem_kind(v) == "arcane" else COST_INK
 
 
 ## True when the live cost differs from the printed one (cost_ink is then COST_UP_INK or COST_DOWN_INK).
 static func cost_changed(v: Dictionary) -> bool:
-	var c := CardFaceParts.cost_color(v)
-	return c == CardFaceParts.COST_CHEAP or c == CardFaceParts.COST_DEAR
+	return CardFaceParts.cost_trend(v) != 0
 
 
 ## True when the cost number is drawn on a dark outline (COST_OUTLINE): a changed cost on the light gold or silver
@@ -559,24 +512,37 @@ static func _type_ring(pt: CardPainter, k: float) -> void:
 	pt.upright_end()
 
 
-## The value a stat badge shows and its colour: the combat preview, else the view's value, green above
-## its base and red below (the game's buff / debuff colours).
+## +1 / -1 / 0: the live ATK (`is_atk`) or DEF of a unit on the Field in `view` against its reference: the base an
+## effect set when there is one (a ?/? unit's arrival base, a copied base), else the printed stat. 0 off the Field or
+## with no reference.
+static func stat_trend(view: Dictionary, is_atk: bool) -> int:
+	var value = view.get("atk" if is_atk else "def")
+	var ref = view.get("base_atk" if is_atk else "base_def")
+	if ref == null:
+		ref = view.get("printed_atk" if is_atk else "printed_def")
+	if value == null or ref == null or view.get("zone", "") != "unit":
+		return 0
+	return 1 if value > ref else (-1 if value < ref else 0)
+
+
+## [text, colour] of a stat badge: the combat preview, else the view's value ("?" for one that varies, as in the details
+## pane), green above its base and red below (the game's buff / debuff colours).
 static func stat_value(pt: CardPainter, atk: bool) -> Array:
 	var v := pt.view
 	var key := "atk" if atk else "def"
 	var raw = v.get(key)
-	var val := int(raw) if raw != null else 0
+	var txt := "?" if raw == null else str(int(raw))
 	var col := NAME_COL
 	if pt.pv_stat == key:
-		val = pt.pv_value
+		txt = str(pt.pv_value)
 		col = Color("ffe08a") if pt.pv_bonus == 0 else (PREVIEW_UP if pt.pv_bonus > 0 else PREVIEW_DOWN)
 	else:
-		var tr := CardStatBadge.trend(v, atk)
-		if tr > 0:
+		var trend := stat_trend(v, atk)
+		if trend > 0:
 			col = STAT_UP
-		elif tr < 0:
+		elif trend < 0:
 			col = STAT_DOWN
-	return [val, col]
+	return [txt, col]
 
 
 static func _stat(pt: CardPainter, atk: bool, k: float) -> void:
@@ -598,7 +564,7 @@ static func _stat(pt: CardPainter, atk: bool, k: float) -> void:
 		fs0 = 62.0
 		GiltDraw.tex(pt.ci, Gilt.part("def_badge"), r)
 	var sv := stat_value(pt, atk)
-	var s := str(sv[0])
+	var s: String = sv[0]
 	var fs := maxi(5, roundi(fs0 * ik * m * (0.86 if s.length() >= 3 else 1.0)))
 	var font := Gilt.heading_font(0.0, 700)
 	var c := box.get_center()
@@ -609,10 +575,8 @@ static func _stat(pt: CardPainter, atk: bool, k: float) -> void:
 	if pt.tracing:
 		pt.trace.append(["centred", s, fs, Vector2(c.x - tw / 2.0, y), "atk" if atk else "def"])
 	var sh := maxf(0.6, 2.0 * k * m)
-	pt.ci.draw_string(font, Vector2(c.x - tw / 2.0, y + sh), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.6),
-		TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, pt.text_os)
-	pt.ci.draw_string(font, Vector2(c.x - tw / 2.0, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, sv[1],
-		TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, pt.text_os)
+	CardPainter.line(pt.ci, font, Vector2(c.x - tw / 2.0, y + sh), s, fs, Color(0, 0, 0, 0.6), pt.text_os)
+	CardPainter.line(pt.ci, font, Vector2(c.x - tw / 2.0, y), s, fs, sv[1], pt.text_os)
 	# Combat preview bonus tag ("+6" / "-4") above the badge.
 	if pt.pv_stat == ("atk" if atk else "def") and pt.pv_bonus != 0:
 		var tag := ("+%d" if pt.pv_bonus > 0 else "%d") % pt.pv_bonus
@@ -625,8 +589,8 @@ static func _stat(pt: CardPainter, atk: bool, k: float) -> void:
 		var gap := 10.0 * k * m
 		var tx := (box.end.x + gap) if atk else (box.position.x - gap - ttw)
 		var tpos := Vector2(tx, y - (asc - font.get_ascent(tfs)) * 0.5)
-		pt.ci.draw_string_outline(tf, tpos, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, maxi(3, roundi(9.0 * m * k)), Color(0, 0, 0, 0.85))
-		pt.ci.draw_string(tf, tpos, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, tc)
+		CardPainter.line_outline(pt.ci, tf, tpos, tag, tfs, maxi(3, roundi(9.0 * m * k)), Color(0, 0, 0, 0.85), 0.0)
+		CardPainter.line(pt.ci, tf, tpos, tag, tfs, tc, 0.0)
 	pt.upright_end()
 
 
@@ -681,14 +645,11 @@ static func _status_chips(pt: CardPainter, compact: bool) -> void:
 	var fs := maxi(6, roundi(chip_h * 0.56))
 	var gap := chip_h * 0.16
 	var widths: Array = []
-	var total := 0.0
 	for e in list:
 		var cw := icon
 		if int(e["n"]) > 1 or String(e["key"]) == "rune":
 			cw += font.get_string_size(str(e["n"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + chip_h * 0.12
 		widths.append(cw)
-		total += cw + gap
-	total -= gap
 	var maxw := pt.ps.x - 2.0 * 30.0 * m
 	# Rows: wrap to a second row above when there is no room.
 	var rows: Array = [[]]
@@ -728,11 +689,8 @@ static func _status_chips(pt: CardPainter, compact: bool) -> void:
 				var asc := font.get_ascent(fs)
 				var ty := r.position.y + (chip_h - (asc + font.get_descent(fs))) / 2.0 + asc
 				var tp := Vector2(ir.end.x + chip_h * 0.1, ty)
-				pt.ci.draw_string_outline(font, tp, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, roundi(fs * 0.28)),
-					Color(0.04, 0.03, 0.02, 0.9), TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO,
-					TextServer.ORIENTATION_HORIZONTAL, pt.text_os)
-				pt.ci.draw_string(font, tp, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, NAME_COL,
-					TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, pt.text_os)
+				CardPainter.line_outline(pt.ci, font, tp, s, fs, maxi(2, roundi(fs * 0.28)), Color(0.04, 0.03, 0.02, 0.9), pt.text_os)
+				CardPainter.line(pt.ci, font, tp, s, fs, NAME_COL, pt.text_os)
 			pt.hits.append({"rect": pt.face_xform() * r.grow(1.0), "label": String(e["label"]),
 				"detail": StatusHelp.describe(key) if key != "rune" else "", "key": key})
 			x += float(widths[i]) + gap
@@ -766,14 +724,7 @@ static func cover_rounded(ci: CanvasItem, tex: Texture2D, r: Rect2, rad: float, 
 	if tex == null:
 		return
 	var pts := CardGeometry.round_rect_pts(r, rad, corner_seg(rad))
-	var ts := Vector2(tex.get_size())
-	var kk := maxf(r.size.x / ts.x, r.size.y / ts.y)
-	var vis := r.size / (ts * kk)
-	var off := (Vector2.ONE - vis) * focus
-	var uvs := PackedVector2Array()
-	for p in pts:
-		uvs.append(off + ((p - r.position) / r.size) * vis)
-	ci.draw_colored_polygon(pts, modulate, uvs, tex)
+	ci.draw_colored_polygon(pts, modulate, CardGeometry.uvs_in(pts, r, CardGeometry.cover_uv(tex.get_size(), r.size, focus)), tex)
 
 
 ## A face-down card lying in a Trap / Spell zone (the design's "Set Card"): the back with a gold line and a fine
@@ -812,13 +763,12 @@ static func set_card_turned(r: Rect2) -> bool:
 static func set_back_uvs(pts: PackedVector2Array, r: Rect2, ts: Vector2) -> PackedVector2Array:
 	var turned := set_card_turned(r)
 	var fsz := Vector2(r.size.y, r.size.x) if turned else r.size
-	var kk := maxf(fsz.x / ts.x, fsz.y / ts.y)
-	var vis := fsz / (ts * kk)
-	var off := (Vector2.ONE - vis) / 2.0
+	var uv := CardGeometry.cover_uv(ts, fsz)
+	if not turned:
+		return CardGeometry.uvs_in(pts, r, uv)
 	var uvs := PackedVector2Array()
 	for p in pts:
-		var q := Vector2(p.y - r.position.y, r.end.x - p.x) if turned else p - r.position
-		uvs.append(off + (q / fsz) * vis)
+		uvs.append(uv.position + (Vector2(p.y - r.position.y, r.end.x - p.x) / fsz) * uv.size)
 	return uvs
 
 
@@ -856,47 +806,5 @@ static func set_card_name(ci: CanvasItem, r: Rect2, nm: String, cat: String, tex
 	var asc := font.get_ascent(fs)
 	var y := b.position.y + (b.size.y - (asc + font.get_descent(fs))) / 2.0 + asc + b.size.y * 0.02
 	var x := b.position.x + (b.size.x - tw * xk) / 2.0
-	if xk < 0.999:
-		ci.draw_set_transform_matrix(xf * Transform2D(0.0, Vector2(xk, 1.0), 0.0, Vector2(x, 0)))
-		x = 0.0
-	ci.draw_string(font, Vector2(x, y + maxf(1.0, fs * 0.08)), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.7),
-		TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, text_os)
-	ci.draw_string(font, Vector2(x, y), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, NAME_COL,
-		TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, text_os)
-	if xk < 0.999:
-		ci.draw_set_transform_matrix(xf)
+	CardPainter.line_condensed(ci, xf, font, Vector2(x, y), nm, fs, NAME_COL, xk, text_os, Color(0, 0, 0, 0.7), maxf(1.0, fs * 0.08))
 	return {"text": nm, "fs": fs, "xk": xk, "rect": b}
-
-
-## The rules back shown when a card flips (CardRulesBack, owner 10 Dec 2026: ribbon headers): the art faint under
-## a dark wash, the tinted border, the name, "Race · Type · Category", a short divider and the rules sections, each
-## under a ribbon in its section's colour, the text with its keywords in bold and colour (CardKeywords). Owner, 6 Dec
-## 2026 (C3): no ATK / DEF badges on the back, and the text is set at the largest size that fits the back.
-static func draw_rules_back(pt: CardPainter) -> void:
-	CardRulesBack.draw(pt)
-
-
-## How the rules back of a face `ps` px is laid out: {"rect": content box (face space), "lay": the layout}
-## (CardRulesBack.plan).
-static func back_plan(v: Dictionary, ps: Vector2) -> Dictionary:
-	return CardRulesBack.plan(v, ps)
-
-
-## "Warrior · Light · Unit" (units) or the category name (CardRulesBack.sub_line).
-static func sub_line(v: Dictionary) -> String:
-	return CardRulesBack.sub_line(v)
-
-
-## The rules back laid out for a content box `w` x `h` px at the largest scale that fits (CardRulesBack.layout_fit).
-static func _back_layout(v: Dictionary, w: float, h: float, m: float) -> Dictionary:
-	return CardRulesBack.layout_fit(v, w, h, m)
-
-
-## The rules back laid out at type scale `k` (CardRulesBack.layout_k).
-static func _layout_k(v: Dictionary, sections: Array, w: float, m: float, k: float) -> Dictionary:
-	return CardRulesBack.layout_k(v, sections, w, m, k)
-
-
-## The rules back's items at body scale `s` and head scale `hs` (CardRulesBack.layout_at).
-static func _layout_at(v: Dictionary, sections: Array, w: float, s: float, m: float, hs: float = -1.0) -> Dictionary:
-	return CardRulesBack.layout_at(v, sections, w, s, m, hs)

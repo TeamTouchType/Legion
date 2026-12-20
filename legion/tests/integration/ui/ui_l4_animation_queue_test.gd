@@ -35,12 +35,13 @@ func before_test() -> void:
 	gs = auto_free(GameScreen.new())
 	gs.size = Vector2(1600, 1000)
 	add_child(gs)
-	GameScreen._coin_shown[String(host.series.view_for(a).get("save_id", "local"))] = true
+	GameOpening.coin_shown[String(host.series.view_for(a).get("save_id", "local"))] = true
 	await gs.attach(host.seats[a])
 	await await_idle_frame()
 
 
 func after_test() -> void:
+	Engine.time_scale = 1.0
 	FxPlayer.sequence_views = was_seq
 	UIStyle.reduce_motion = was_rm
 
@@ -69,9 +70,11 @@ func _widget(slot: int) -> CardWidget:
 
 ## Waits (frames) until the effects and the queue are done, at most `secs`.
 func _settle(secs: float = 6.0) -> void:
+	Engine.time_scale = 4.0   # only the wait for the end is sped up; what is in flight is checked at play speed
 	var t0 := Time.get_ticks_msec()
 	while (gs.fx.gating() or not gs.fx.views.is_empty()) and Time.get_ticks_msec() - t0 < int(secs * 1000.0):
 		await get_tree().process_frame
+	Engine.time_scale = 1.0
 
 
 func test_a_second_attack_waits_for_the_first_to_play_out() -> void:

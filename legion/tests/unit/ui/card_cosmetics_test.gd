@@ -249,7 +249,7 @@ func test_a_dissolving_card_burns_its_layers_with_it() -> void:
 	var w := _card(_v({"finish": "holo", "border": "elemental"}))
 	await _settle()
 	var m := ShaderMaterial.new()
-	m.shader = load(FxCardEffects.DISSOLVE_SHADER)
+	m.shader = load(FxGfx.DISSOLVE_SHADER)
 	w.material = m
 	w.setup(_v({"finish": "holo", "border": "elemental", "atk": 4}), "hand")
 	await _settle()
@@ -280,12 +280,11 @@ func test_the_dim_reaches_the_layers() -> void:
 
 func _strip(v: Dictionary) -> Control:
 	var p: CardDetailsPanel = auto_free(CardDetailsPanel.new())
-	p.gilt = true
 	p.art_crop = true
 	add_child(p)
 	p.show_card(v)
 	for c in p.get_children():
-		if c is CardDetailsPanel.GiltArt:
+		if c is CardDetailsPanel.ArtCrop:
 			return c
 	return null
 

@@ -108,8 +108,8 @@ func test_g07_attack_mode_from_a_remote_client_accepted_and_type_checked() -> vo
 # ---------------------------------------------------------------- F02-04
 
 func test_f02_04_ability_buttons_use_short_labels_full_text_kept() -> void:
-	assert_str(CardScripts.short_label("Apply 1 Pierce to a unit")).is_equal("Apply Pierce")
-	assert_str(CardScripts.short_label("Apply 7 Frobnicate to a unit")).is_equal("Apply Frobnicate")
+	assert_str(CardScriptText.short_label("Apply 1 Pierce to a unit")).is_equal("Apply Pierce")
+	assert_str(CardScriptText.short_label("Apply 7 Frobnicate to a unit")).is_equal("Apply Frobnicate")
 	var m := TB.make()
 	var found := 0
 	var tbl: Dictionary = CardScripts._build()

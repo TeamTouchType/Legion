@@ -27,6 +27,8 @@ const TITLE := "The Cartographer's Road"
 ## data/starter_decks.json). 2 (owner, 9 Dec 2026, batch 4): campaign decks (room "deck_id", CampaignDecks), and the
 ## run's gems. A version 1 save still loads and plays: its rooms keep their Structure decks, its gems start at 0.
 const SAVE_VERSION := 2
+## The player's max HP when neither the campaign settings nor a save give one.
+const MAX_HP_FALLBACK := 60
 ## Where new runs draw their enemy decks from (a test hook: a fixture file).
 static var decks_path := CampaignDecks.PATH
 
@@ -38,15 +40,13 @@ var state: String = "draft"
 ## The player's deck (card ids) and each copy's upgrades (parallel), HP and gold.
 var deck: Array = []
 var upgrades: Array = []
-var hp: int = 60
-var max_hp: int = 60
+var hp: int = MAX_HP_FALLBACK
+var max_hp: int = MAX_HP_FALLBACK
 var gold: int = 0
-## Gems earned so far (owner, 9 Dec 2026, batch 4: "track behind the scenes how many gems you're accumulating (not
-## gold which the player sees)"): GemBank.amount of each fight won ("combat", "elite", "boss") and each rest or ?
-## room visited ("rest", "unknown"). Never shown during the run; paid into GemBank when the run ends, won or lost
-## (main.gd, the post-game screen), and (owner, 10 Dec 2026: "if they quit a series or campaign it should still award
-## them gems they have accumulated") whenever the player leaves the run: to the main menu, quitting, abandoning it
-## (bank_gems, abandon_saved). `gems_banked` counts what is already in GemBank, so nothing is paid twice.
+## Gems earned so far: GemBank.amount of each fight won ("combat", "elite", "boss") and each rest or ? room visited
+## ("rest", "unknown"). Never shown during the run; paid into GemBank when the run ends, won or lost (main.gd, the
+## post-game screen), and whenever the player leaves the run: to the main menu, quitting, abandoning it (bank_gems,
+## abandon_saved). `gems_banked` counts what is already in GemBank, so nothing is paid twice.
 var gems: int = 0
 ## The share of the run's gems already banked (saved with the run).
 var gems_banked: int = 0
@@ -55,57 +55,6 @@ var gems_banked: int = 0
 var gems_paid := false
 
 
-## The gems the run pays when it ends: those earned, plus (owner, 9 Dec 2026, batch 4) GemBank.amount("spare_gold_gems")
-## for each full GemBank.amount("spare_gold_per") gold left unspent, won or lost (20 per 100 since the owner's 14 Dec 2026
-## "Double all gem rewards").
-func final_gems() -> int:
-	var per := GemBank.amount("spare_gold_per", 100)
-	return gems + (int(gold / per) * GemBank.amount("spare_gold_gems", 20) if per > 0 else 0)
-
-
-## The gems the run still owes: of a run that has ended, final_gems() (spare gold included); of one under way (being
-## left), the gems earned so far; less what is already banked.
-func owed_gems() -> int:
-	var due := final_gems() if state in ["won", "lost"] else gems
-	return maxi(0, due - gems_banked)
-
-
-## Banks owed_gems() into GemBank with no screen and records it (in the run's save too, when this run is the one
-## saved, so a run continued later pays only what it earns after). A run that has ended counts as paid. Returns the
-## gems added.
-func bank_gems() -> int:
-	var n := owed_gems()
-	if state in ["won", "lost"]:
-		gems_paid = true
-	if n <= 0:
-		return 0
-	GemBank.add(n)
-	gems_banked += n
-	_store_banked()
-	return n
-
-
-## Writes gems_banked into the saved run when it is this run's (same seed); nothing when no run is saved.
-func _store_banked() -> void:
-	if not FileAccess.file_exists(path()):
-		return
-	var d = JSON.parse_string(FileAccess.get_file_as_string(path()))
-	if not (d is Dictionary) or String(d.get("seed_code", "")) != seed_code:
-		return
-	d["gems_banked"] = gems_banked
-	var f := FileAccess.open(path(), FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify(d))
-
-
-## Abandons the saved run (the menus' Abandon campaign, a new run over a saved one): banks the gems it earned, then
-## deletes its save. Returns the gems added.
-static func abandon_saved() -> int:
-	var run := load_saved()
-	var n := run.bank_gems() if run != null else 0
-	RunHistory.record_campaign(run, "abandoned")   # the game history (owner, 10 Dec 2026 b, #13)
-	delete_save()
-	return n
 ## The map (CampaignMap.generate) and the room the player stands on (-1: before the first floor).
 var map: Dictionary = {}
 var position: int = -1
@@ -126,7 +75,7 @@ var _clock_ms: int = Time.get_ticks_msec()
 
 ## Seconds the run has been played: the earlier sessions' and this one's so far.
 func played_secs() -> int:
-	return play_secs + maxi(0, Time.get_ticks_msec() - _clock_ms) / 1000
+	return play_secs + int(maxi(0, Time.get_ticks_msec() - _clock_ms) / 1000.0)
 
 
 ## A new run from seed code `code` (a random one when empty or unreadable).
@@ -137,7 +86,7 @@ static func create(code: String = "") -> CampaignRun:
 	if run.seed_code == "":
 		run.seed_code = random_code()
 	run.seed_value = code_value(run.seed_code)
-	run.max_hp = int(run.cfg.get("max_hp", 60))
+	run.max_hp = int(run.cfg.get("max_hp", MAX_HP_FALLBACK))
 	run.hp = run.max_hp
 	run.gold = int(run.cfg.get("start_gold", 0))
 	run.started_at = int(Time.get_unix_time_from_system())
@@ -332,7 +281,7 @@ func series_config(kind: String, room_id: int = -1) -> Dictionary:
 			# Owner, 9 Dec 2026, batch 4: the enemy bot prioritises bringing out its deck's main card (BotBrain.star_card).
 			c["enemy_main"] = int(dk.get("main_card", -1))
 			# Owner, 9 Dec 2026, batch 4: elites start at 80 HP and bosses at 120 (cfg "enemy_hp"; regular fights 60).
-			c["enemy_hp"] = int((cfg.get("enemy_hp", {}) as Dictionary).get(String(r["kind"]), cfg.get("max_hp", 60)))
+			c["enemy_hp"] = int((cfg.get("enemy_hp", {}) as Dictionary).get(String(r["kind"]), cfg.get("max_hp", MAX_HP_FALLBACK)))
 			c["earn"] = int((cfg.get("gold", {}) as Dictionary).get(String(r["kind"]), 0))
 			c["rewards"] = (cfg.get("combat_rewards", ["claim", "draft", "remove"]) as Array).duplicate()
 			c["spoils"] = spoils(foe, derive("spoils:%d" % room_id), int(dk["main_card"]))
@@ -343,17 +292,17 @@ func series_config(kind: String, room_id: int = -1) -> Dictionary:
 ## The card offer after beating deck `foe` (owner, 9 Dec 2026, batch 4: "pick 1 of three card options, the main card
 ## from the deck (in the center) and then randomly pick two other cards from the deck (excluding basics)"): the deck's
 ## main card `main_card` in the middle and spoils_offer - 1 other distinct non-basic cards of the deck around it, drawn
-## from `seed`. With fewer cards the offer is shorter (the main card first of two; alone when it is the only one).
+## from `roll_seed`. With fewer cards the offer is shorter (the main card first of two; alone when it is the only one).
 ## Without a main card that can be offered (a Structure deck's room of an old save may show a card that is not), every
 ## card is drawn at random.
-func spoils(foe: Array, seed: int, main_card: int = -1) -> Array:
+func spoils(foe: Array, roll_seed: int, main_card: int = -1) -> Array:
 	# Owner, 9 Dec 2026, batch 4 (later): the other cards may be basics too ("both options can be a basic if they are
 	# randomly picked"): drawn from every copy in the deck (a card with more copies is likelier), never the same card
 	# twice, never the main card again.
 	var copies := []
 	for id in foe:
 		var d := CardDB.get_def(int(id))
-		if d.is_empty() or not Series.is_offerable(int(id)):
+		if d.is_empty() or not CardOffers.is_offerable(int(id)):
 			continue
 		copies.append(int(id))
 	var n := int(cfg.get("spoils_offer", 3))
@@ -362,7 +311,7 @@ func spoils(foe: Array, seed: int, main_card: int = -1) -> Array:
 		copies = copies.filter(func(c): return int(c) != main_card)
 		n -= 1
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
+	rng.seed = roll_seed
 	var others := []
 	while not copies.is_empty() and others.size() < n:
 		var pick := int(copies[rng.randi_range(0, copies.size() - 1)])
@@ -371,13 +320,13 @@ func spoils(foe: Array, seed: int, main_card: int = -1) -> Array:
 	if not main_ok:
 		return others
 	# The main card in the centre: half the others before it, the rest after.
-	var half := others.size() / 2 if others.size() != 1 else 0
+	var half := int(others.size() / 2.0) if others.size() != 1 else 0
 	return others.slice(0, half) + [main_card] + others.slice(half)
 
 
 static func _offerable_spoil(id: int) -> bool:
 	var d := CardDB.get_def(id)
-	return not d.is_empty() and String(d["category"]) != "basic_unit" and Series.is_offerable(id)
+	return not d.is_empty() and String(d["category"]) != "basic_unit" and CardOffers.is_offerable(id)
 
 
 ## Takes the result of the run's draft or of the room being played from its finished Series `s`: the deck, HP
@@ -425,6 +374,66 @@ func _arrive(id: int) -> void:
 	current = -1
 
 
+# ---------------------------------------------------------------- gems
+
+## The gems the run pays when it ends, won or lost: those earned, plus GemBank.amount("spare_gold_gems") for each full
+## GemBank.amount("spare_gold_per") gold left unspent.
+func final_gems() -> int:
+	var per := GemBank.amount("spare_gold_per", 100)
+	return gems + (int(gold / float(per)) * GemBank.amount("spare_gold_gems", 20) if per > 0 else 0)
+
+
+## The gems the run still owes: of a run that has ended, final_gems() (spare gold included); of one under way (being
+## left), the gems earned so far; less what is already banked.
+func owed_gems() -> int:
+	var due := final_gems() if state in ["won", "lost"] else gems
+	return maxi(0, due - gems_banked)
+
+
+## Banks owed_gems() into GemBank with no screen. Returns the gems added.
+##
+## GemBank records what the run was paid in the same write as the gems; the run's own save is marked after it. A crash before
+## the first write leaves the gems owed, and a crash between the two changes nothing (load_saved reads GemBank's record).
+## Gems that could not be written stay owed; with `last` (the run ended, or its save is about to go) there is no later time
+## to pay them, so they count for this session and go to disk with the next change of the total.
+func bank_gems(last: bool = state in ["won", "lost"]) -> int:
+	var key := _key(seed_code, started_at)
+	var n := GemBank.pay_run(key, gems_banked + owed_gems(), gems_banked)
+	gems_banked = maxi(gems_banked, GemBank.paid_to_run(key))
+	if n == 0 and last and owed_gems() > 0:
+		n = owed_gems()
+		GemBank.add(n)
+		gems_banked += n
+	if n > 0:
+		_store_banked()
+	gems_paid = state in ["won", "lost"]
+	return n
+
+
+## What identifies a run on this install: one seed can be played again.
+static func _key(code: String, started: int) -> String:
+	return "%s:%d" % [code, started]
+
+
+## Writes gems_banked into the saved run when it is this run's; nothing when no run is saved.
+func _store_banked() -> void:
+	var d: Variant = AtomicFile.read_json(path())
+	if not (d is Dictionary) or _key(String(d.get("seed_code", "")), int(d.get("started_at", 0))) != _key(seed_code, started_at):
+		return
+	d["gems_banked"] = gems_banked
+	AtomicFile.write_json(path(), d)
+
+
+## Abandons the saved run (the menus' Abandon campaign, a new run over a saved one): banks the gems it earned, then
+## deletes its save. Returns the gems added.
+static func abandon_saved() -> int:
+	var run := load_saved()
+	var n := run.bank_gems(true) if run != null else 0
+	RunHistory.record_campaign(run, "abandoned")
+	delete_save()
+	return n
+
+
 # ---------------------------------------------------------------- saving
 
 ## The save as a Dictionary.
@@ -436,7 +445,7 @@ func to_save() -> Dictionary:
 
 
 ## A run from save `d`, or null when it is not one this version can read.
-static func from_save(d) -> CampaignRun:
+static func from_save(d: Variant) -> CampaignRun:
 	if not (d is Dictionary) or not d.has("seed_code") or not d.has("map") or not (d["map"] is Dictionary):
 		return null
 	var run := CampaignRun.new()
@@ -446,8 +455,8 @@ static func from_save(d) -> CampaignRun:
 	run.state = String(d.get("state", "map"))
 	run.deck = (d.get("deck", []) as Array).map(func(i): return int(i))
 	run.upgrades = d.get("upgrades", [])
-	run.max_hp = int(d.get("max_hp", 60))
-	run.hp = clampi(int(d.get("hp", 60)), 0, run.max_hp)   # #12 (owner, 10 Dec 2026 b): never above the max
+	run.max_hp = int(d.get("max_hp", MAX_HP_FALLBACK))
+	run.hp = clampi(int(d.get("hp", MAX_HP_FALLBACK)), 0, run.max_hp)   # #12 (owner, 10 Dec 2026 b): never above the max
 	run.gold = int(d.get("gold", 0))
 	run.gems = maxi(0, int(d.get("gems", 0)))       # version 1: no gems yet
 	run.gems_banked = clampi(int(d.get("gems_banked", 0)), 0, run.gems)   # before 10 Dec 2026: none banked mid-run
@@ -485,18 +494,16 @@ func save() -> void:
 		delete_save()
 		return
 	DirAccess.make_dir_recursive_absolute(path().get_base_dir())
-	var f := FileAccess.open(path(), FileAccess.WRITE)
-	if f == null:
+	if AtomicFile.write_json(path(), to_save()) != OK:
 		push_warning("CampaignRun: cannot write %s" % path())
-		return
-	f.store_string(JSON.stringify(to_save()))
 
 
 ## The saved run, or null.
 static func load_saved() -> CampaignRun:
-	if not FileAccess.file_exists(path()):
-		return null
-	return from_save(JSON.parse_string(FileAccess.get_file_as_string(path())))
+	var run := from_save(AtomicFile.read_json(path()))
+	if run != null:
+		run.gems_banked = maxi(run.gems_banked, GemBank.paid_to_run(_key(run.seed_code, run.started_at)))
+	return run
 
 
 ## True while a run is saved.
@@ -511,10 +518,9 @@ static func saved_summary() -> Dictionary:
 	if run == null:
 		return {}
 	return {"floor": run.floor_no(), "floors": run.floors(), "hp": run.hp, "max_hp": run.max_hp, "gold": run.gold,
-		"seed": run.seed_code, "saved_at": String(JSON.parse_string(FileAccess.get_file_as_string(path())).get("saved_at", ""))}
+		"seed": run.seed_code, "saved_at": String(AtomicFile.read_json(path()).get("saved_at", ""))}
 
 
 ## Removes the saved run.
 static func delete_save() -> void:
-	if FileAccess.file_exists(path()):
-		DirAccess.remove_absolute(path())
+	AtomicFile.remove(path())

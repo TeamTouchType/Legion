@@ -203,8 +203,8 @@ func test_bindings_are_saved_beside_the_other_settings_and_read_back() -> void:
 
 func test_automated_runs_never_use_the_players_file() -> void:
 	KeyBinds.settings_path_override = ""
-	assert_str(KeyBinds.settings_path()).is_equal(KeyBinds.TEST_SETTINGS_PATH)
-	assert_str(KeyBinds.settings_path()).is_not_equal(UIStyle.SETTINGS_PATH)
+	assert_str(KeyBinds.settings_path()).is_equal(UserSettings.TEST_PATH)
+	assert_str(KeyBinds.settings_path()).is_not_equal(UserSettings.PLAYER_PATH)
 	KeyBinds.settings_path_override = FILE
 
 

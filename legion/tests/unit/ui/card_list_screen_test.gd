@@ -211,7 +211,7 @@ func test_category_filter_and_sort_by_name() -> void:
 func test_search_matches_race_and_type_words() -> void:
 	for d in CardDB.all():
 		if d["type"] != null and String(d["type"]) != "":
-			assert_bool(CardBrowser.matches(d, String(d["type"]), [], [], [], [])).is_true()
+			assert_bool(CardQuery.matches(d, String(d["type"]), [], [], [], [])).is_true()
 			break
 
 

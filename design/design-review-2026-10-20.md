@@ -201,7 +201,7 @@ in the light cone (~10).
 #### 1.4.6 Sound vocabulary
 
 Existing files cover clicks and gameplay well. The gaps are in UI feedback. New sounds go in
-`tools/gen_sfx.py` (procedural), are registered in `Sfx`, and are kept at -18 to -24 LUFS short-term
+the retired procedural `gen_sfx.py` (since replaced by `tools/sfx_master.py`), are registered in `Sfx`, and are kept at -18 to -24 LUFS short-term
 so they sit under the music. Visual mood to match: warm wood, brass and soft magical shimmer, never
 an electronic beep. (The audio-director owns the layers, mix and triggers. This table is the visual
 event list that needs a cue.)
@@ -425,7 +425,7 @@ hover state, the §1.4.2 spacing, and the T2 title. Check it in the WP-8 sweep.
 One UI programmer, in order. Each package ends with before/after screenshots in
 `production/qa/evidence/2026-10-20-release-batch/h1-<wp>/`, read back and judged. Shaders and
 particles go to the technical-artist; new sound cues go to the audio-director, via
-`tools/gen_sfx.py`. Everything respects `UIStyle.reduce_motion` and `UIStyle.dur()`.
+the retired procedural `gen_sfx.py` (now `tools/sfx_master.py`). Everything respects `UIStyle.reduce_motion` and `UIStyle.dur()`.
 
 | WP | Name | Findings | Content | Depends on | Size |
 |---|---|---|---|---|---|

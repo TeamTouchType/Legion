@@ -41,16 +41,16 @@ func _empty_zone_bg() -> CardWidget:
 
 func test_b3_draft_list_left_open_when_the_game_starts_returns_to_card_details() -> void:
 	# Arrange: the panel still holds the draft list (the game began in the update that ended my draft)
-	gs.details.pile_zone = GameDetails.DRAFT_ZONE
-	gs.details.render_pile_list()
-	assert_bool(gs.details.pile_scroll.visible).is_true()
+	gs.piles.zone = GamePileList.DRAFT_ZONE
+	gs.piles.render()
+	assert_bool(gs.piles.scroll.visible).is_true()
 	# Act
 	gs.render_all()
 	# Assert: the normal card details panel
-	assert_str(gs.details.pile_zone).is_equal("")
-	assert_bool(gs.details.pile_scroll.visible).is_false()
+	assert_str(gs.piles.zone).is_equal("")
+	assert_bool(gs.piles.scroll.visible).is_false()
 	assert_bool(gs.details.details_scroll.visible).is_true()
-	assert_str(gs.details.details_title.text).is_equal("Card details")
+	assert_bool(gs.piles.title.visible).is_false()
 
 
 # ---------------------------------------------------------------- B4
@@ -81,11 +81,11 @@ func test_b4_a_selected_card_stays_shown_while_another_is_hovered() -> void:
 
 
 func test_b4_an_open_pile_list_keeps_the_panel_while_hovering() -> void:
-	gs.details.show_pile("spent")
+	gs.piles.open("spent")
 	gs.hover.debug_hover_hand(0)
 	await await_idle_frame()
 	assert_int(gs.details.details_uid()).is_equal(-1)
-	assert_bool(gs.details.pile_scroll.visible).is_true()
+	assert_bool(gs.piles.scroll.visible).is_true()
 	gs.hover.debug_clear()
 
 

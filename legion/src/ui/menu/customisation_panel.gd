@@ -41,7 +41,7 @@ func _init() -> void:
 	for t in Customisation.TABLES:
 		if n % PER_ROW == 0:
 			row = HBoxContainer.new()
-			row.name = "TableRow%d" % (n / PER_ROW)
+			row.name = "TableRow%d" % int(n / float(PER_ROW))
 			row.add_theme_constant_override("separation", TILE_GAP)
 			add_child(row)
 		var id := String(t["id"])
@@ -85,6 +85,17 @@ func _init() -> void:
 		back_tiles[id] = tile
 
 
+## Takes the rows this picker does not fill off the design's height of its panel `leaf` (made for two rows of tables).
+static func fit(leaf: MenuLeaf) -> void:
+	var rows := ceili(Customisation.TABLES.size() / float(PER_ROW))
+	var spare := (2 - rows) * (THUMB_H + 8.0 + 18.0 + 8.0 + 16.0 + 14.0)
+	if spare > 0.0:
+		var r := leaf.rect
+		r.size.y -= spare + 30.0
+		r.position.y = roundf(500.0 - r.size.y / 2.0)
+		leaf.set_rect(r)
+
+
 ## Chooses table `id` (saved at once), marks its tile and emits `table_picked`. A pick of the
 ## table already chosen changes nothing.
 func pick_table(id: String) -> void:
@@ -103,27 +114,6 @@ func pick_card_back(id: String) -> void:
 	for k in back_tiles:
 		(back_tiles[k] as BackTile).chosen = k == id
 	card_back_picked.emit(id)
-
-
-## Draws the gold check badge (24 px gradient disc, dark edge, dark check) centred at `c`.
-static func draw_check_badge(ci: CanvasItem, c: Vector2, px: float = 24.0) -> void:
-	var r := px / 2.0
-	ci.draw_circle(c + Vector2(0, 1.5), r + 1.0, Color(0, 0, 0, 0.45), true, -1.0, true)
-	var n := 40
-	var pts := PackedVector2Array()
-	var cols := PackedColorArray()
-	for i in n:
-		var a := TAU * float(i) / float(n)
-		var p := c + Vector2(cos(a), sin(a)) * r
-		pts.append(p)
-		var k := clampf((p.y - (c.y - r)) / (2.0 * r), 0.0, 1.0)
-		cols.append(Gilt.GOLD_GRAD[0].lerp(Gilt.GOLD_GRAD[1], k / 0.55) if k < 0.55 else Gilt.GOLD_GRAD[1].lerp(Gilt.GOLD_GRAD[2], (k - 0.55) / 0.45))
-	ci.draw_polygon(pts, cols)
-	ci.draw_arc(c, r - 0.5, 0.0, TAU, 48, Color("2a1c0c"), 1.0, true)
-	var ic := Gilt.icon("check")
-	if ic != null:
-		var s := px * 0.58
-		ci.draw_texture_rect(ic, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), false, Color("2a1c0c"))
 
 
 ## Shared tile behaviour: an eased hover amount and the customise_select click.
@@ -204,7 +194,7 @@ class TableTile extends _Tile:
 			GiltDraw.tex_cover(self, _thumb, r.grow(-1.0), Color(m, m, m))
 		_rim(r, 3.0)
 		if chosen:
-			CustomisationPanel.draw_check_badge(self, Vector2(r.end.x - 20.0, r.position.y + 20.0))
+			GiltDraw.check_badge(self, Vector2(r.end.x - 20.0, r.position.y + 20.0))
 		var hf := Gilt.heading_font(1.5)
 		var y := LIFT + THUMB_H + 8.0 + hf.get_ascent(NAME_PX)
 		var col := Gilt.GOLD_L if chosen else Gilt.IVORY.lerp(Gilt.GOLD_L, hover)

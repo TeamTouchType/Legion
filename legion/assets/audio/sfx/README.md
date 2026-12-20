@@ -19,8 +19,8 @@ on the machine that made them; `production/audio-staging/index.md` lists them). 
 2. Run `uv run --no-project --with numpy --with scipy python -I tools/sfx_master.py master attack`.
 3. Run `$G --headless --path legion --import`.
 
-**Do not run `tools/gen_sfx.py` into this folder.** It is the retired procedural generator (F02-13 to K1), and
-it now refuses to write here.
+The retired procedural generator `gen_sfx.py` (F02-13 to K1) is gone from `tools/`; git history keeps it. Only
+`tools/sfx_master.py` writes here.
 
 **Names.** Each file is `<name>.wav`, where `<name>` is in `Sfx.NAMES` (`src/ui/audio/sfx.gd`). A name with no
 file is silent. `Sfx.asset_path` also accepts `<name>.ogg`, but the whole set ships as WAV so that every test

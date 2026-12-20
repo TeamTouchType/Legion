@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://src/dev/dev_driver.gd"
 ## Dev-only, windowed (perf 2026-11-05, design/perf-2026-11-05.md): renders one fixed sheet of card
 ## widgets (every kind, both orientations, statuses, preview, dim, selection, ready, empty zones, a
 ## dissolve material, an FX scale and a hover lift) on the table and saves it as a PNG, so the sheet
@@ -7,19 +7,23 @@ extends SceneTree
 ## Compare two sheets with `-- --diff=<a.png>,<b.png>` (prints "PARITY diff=N px, worst=W").
 
 const IDS := [36, 147, 45, 182, 185, 1, 12, 60, 101, 150]
+var _out_file := "user://card_parity.png"
 
 
-func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
-	for a in args:
-		if a.begins_with("--diff="):
-			var p := a.trim_prefix("--diff=").split(",")
-			_diff(p[0], p[1])
-			quit()
-			return
-	DisplayServer.window_set_size(Vector2i(1600, 1000))
-	root.size = Vector2i(1600, 1000)
-	_run.call_deferred(args[0] if args.size() > 0 else "user://card_parity.png")
+func _configure(args: PackedStringArray) -> void:
+	windowed = flag_value(args, "diff") == ""   # a diff opens no window
+	if args.size() > 0:
+		_out_file = args[0]
+
+
+func _prepare() -> void:
+	var diff := flag_value(OS.get_cmdline_user_args(), "diff")
+	if diff != "":
+		var p := diff.split(",")
+		_diff(p[0], p[1])
+		quit()
+		return
+	_run.call_deferred(_out_file)
 
 
 func _view(id: int, zone: String) -> Dictionary:
@@ -79,7 +83,7 @@ func _run(out: String) -> void:
 	# A dissolve material (FX ghosts), an FX scale and a hover lift.
 	var g := _card(host, _view(12, "unit"), "board", Vector2(20, 820))
 	var mat := ShaderMaterial.new()
-	mat.shader = load(FxCardEffects.DISSOLVE_SHADER)
+	mat.shader = load(FxGfx.DISSOLVE_SHADER)
 	mat.set_shader_parameter("edge_color", Color(1, 0.6, 0.9))
 	mat.set_shader_parameter("dissolve", 0.35)
 	g.material = mat

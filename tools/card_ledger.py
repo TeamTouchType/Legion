@@ -5,13 +5,19 @@ rules test is listed in RULES_TESTS below. Scripted-but-untested cards are liste
 explicitly so they are never mistaken for verified behaviour.
 Run from the repo root:  python -I tools/card_ledger.py
 """
-import json
+
+import sys
+if sys.argv[1:] in (["-h"], ["--help"]):   # help first: nothing runs and no library below is needed
+    print(__doc__)
+    sys.exit(0)
 import os
 import re
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TESTS = os.path.join(ROOT, "legion", "tests")
-SCRIPTS = os.path.join(ROOT, "legion", "src", "core", "card_scripts.gd")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import project_files  # noqa: E402
+
+TESTS = os.path.join(project_files.GAME, "tests")
+SCRIPTS = os.path.join(project_files.GAME, "src", "core", "card_scripts.gd")
 
 # Cards exercised by scenario tests in tests/unit/rules (file 05 acceptance checks).
 RULES_TESTS = {
@@ -95,7 +101,7 @@ NOTES = {
 
 
 def main():
-    cards = json.load(open(os.path.join(ROOT, "legion", "data", "cards.json"), encoding="utf-8"))["cards"]
+    cards = project_files.read_cards()
     tested = {}
     for dirpath, _, files in os.walk(TESTS):
         for f in files:
@@ -138,9 +144,8 @@ def main():
         "| ID | Name | Category | Status | Evidence | Interpretation notes |",
         "| --- | --- | --- | --- | --- | --- |",
     ] + rows
-    path = os.path.join(ROOT, "docs", "card-support-ledger.md")
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write("\n".join(out) + "\n")
+    path = os.path.join(project_files.ROOT, "docs", "card-support-ledger.md")
+    project_files.write_text(path, "\n".join(out) + "\n")
     print(counts)
     print("untested:", [r.split(" | ")[1] for r in rows if "scripted, untested" in r])
 

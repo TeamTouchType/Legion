@@ -70,7 +70,7 @@ func _appear() -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
+	if GiltPress.is_click(e):
 		close()
 		accept_event()
 

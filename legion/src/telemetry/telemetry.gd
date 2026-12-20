@@ -11,9 +11,11 @@ extends Node
 ## uploader stops and the local queue of not-yet-sent records is deleted. Records already sent
 ## stay in the database until the owner deletes them (firebase/tools: delete-uid).
 
-## Storage roots; tests point these at a scratch folder so they never touch real player files.
-static var DIR := "user://telemetry"
-static var SETTINGS_PATH := "user://ui_settings.cfg"
+## Storage roots (automated runs: TEST_DIR and the settings' test file); tests may point them at a scratch folder.
+static var DIR := RunMode.user_path(PLAYER_DIR, TEST_DIR)
+static var SETTINGS_PATH := UserSettings.PATH
+const PLAYER_DIR := "user://telemetry"
+const TEST_DIR := "user://test_telemetry_run"
 const PRIVACY_NOTE := "Sends anonymous match statistics (draft picks, decks, cards played, game times and results) to help balance Legion, and keeps your own statistics and game history with a one-way code made from your Steam account so they follow you to other computers. It also backs up the name, icon and decks you save. No Steam name, chat or Steam profile details are sent. Turning this off stops collection and syncing and deletes statistics not yet sent."
 
 ## The running service, or null.
@@ -103,10 +105,7 @@ static func share_enabled() -> bool:
 	if not _share_loaded or _share_path != SETTINGS_PATH:
 		_share_path = SETTINGS_PATH
 		_share_loaded = true
-		_share = true
-		var cf := ConfigFile.new()
-		if cf.load(SETTINGS_PATH) == OK:
-			_share = bool(cf.get_value("privacy", "share_gameplay_stats", true))
+		_share = bool(UserSettings.value("privacy", "share_gameplay_stats", true, SETTINGS_PATH))
 	return _share
 
 
@@ -114,32 +113,9 @@ static func share_enabled() -> bool:
 static func set_share_enabled(on: bool) -> void:
 	share_enabled()
 	_share = on
-	var cf := ConfigFile.new()
-	cf.load(SETTINGS_PATH)
-	cf.set_value("privacy", "share_gameplay_stats", on)
-	cf.save(SETTINGS_PATH)
+	UserSettings.store("privacy", {"share_gameplay_stats": on}, SETTINGS_PATH)
 	if instance != null and is_instance_valid(instance):
 		instance._apply_share()
-
-
-## The Settings row: the checkbox and its privacy note (main menu and in-game settings).
-static func settings_control(font_size: int = 14) -> Control:
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 2)
-	var cb := CheckBox.new()
-	cb.text = "Share anonymous gameplay statistics"
-	cb.button_pressed = share_enabled()
-	cb.add_theme_font_size_override("font_size", font_size)
-	cb.toggled.connect(func(on): Telemetry.set_share_enabled(on))
-	box.add_child(cb)
-	var note := Label.new()
-	note.text = PRIVACY_NOTE
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size = Vector2(320, 0)
-	note.add_theme_font_size_override("font_size", maxi(font_size - 3, 10))
-	note.modulate = Color(1, 1, 1, 0.7)
-	box.add_child(note)
-	return box
 
 
 # ------------------------------------------------------------------ service
@@ -152,8 +128,7 @@ func setup(cfg: TelemetryConfig, transport = null) -> void:
 	_load_state()
 	session_id = Series.new_telemetry_id()
 	steam_hash = _steam_hash()
-	var root := DIR if config.target == "live" else DIR.path_join(config.target)
-	outbox = TelemetryOutbox.new(root.path_join("outbox"), int(config.outbox["max_items"]), int(config.outbox["max_bytes"]), int(config.outbox["quarantine_max"]))
+	outbox = TelemetryOutbox.new(_root_dir().path_join("outbox"), int(config.outbox["max_items"]), int(config.outbox["max_bytes"]), int(config.outbox["quarantine_max"]))
 	if transport == null:
 		http = TelemetryHttp.new()
 		add_child(http)
@@ -162,11 +137,8 @@ func setup(cfg: TelemetryConfig, transport = null) -> void:
 	auth = TelemetryAuth.new(transport, config.signup_url(), config.refresh_url(), config.credential_path(DIR))
 	auth.timeout_s = float(config.upload["http_timeout_s"])
 	uploader = TelemetryUploader.new(outbox, auth, transport, config.firestore_base())
-	uploader.timeout_s = float(config.upload["http_timeout_s"])
-	uploader.backoff_base_s = float(config.upload["backoff_base_s"])
-	uploader.backoff_cap_s = float(config.upload["backoff_cap_s"])
+	_tune(uploader)
 	uploader.idle_poll_s = float(config.upload["idle_poll_s"])
-	uploader.rng.randomize()
 	collector = TelemetryCollector.new()
 	collector.emit_item = _emit_item
 	collector.max_events = int(config.collect["max_events_per_game"])
@@ -194,72 +166,81 @@ func setup(cfg: TelemetryConfig, transport = null) -> void:
 	_maybe_start_cloud_profile()
 
 
-## Starts the cloud copy of the player's profile and decks (docs/cloud-profiles.md). Off with sharing off,
-## the kill switch, or in any automated run (whose deck and settings files are the test ones).
+## Where this target's outbox and link file live (emulator and test data never mix with the live ones).
+func _root_dir() -> String:
+	return DIR if config.target == "live" else DIR.path_join(config.target)
+
+
+## Gives a cloud client the configured waits.
+func _tune(client: CloudClient) -> void:
+	client.timeout_s = float(config.upload["http_timeout_s"])
+	client.backoff_base_s = float(config.upload["backoff_base_s"])
+	client.backoff_cap_s = float(config.upload["backoff_cap_s"])
+	client.rng.randomize()
+
+
+## True when a cloud copy with `settings` (a TelemetryConfig section) may start.
+func _may_start(settings: Dictionary) -> bool:
+	return config != null and config.active() and bool(settings.get("enabled", true))
+
+
+static func _debounce_ms(settings: Dictionary, seconds: float) -> int:
+	return int(float(settings.get("debounce_s", seconds)) * 1000.0)
+
+
+## The Steam account's hash, asked again while there is none: Steam may come up after the game. "" without Steam.
+func _known_steam_hash() -> String:
+	if steam_hash == "":
+		steam_hash = _steam_hash()
+		collector.steam_hash = steam_hash
+	return steam_hash
+
+
+## Starts the cloud copy of the player's profile and decks (docs/cloud-profiles.md). Never in an automated run, whose deck
+## and settings files are the test ones.
 func _maybe_start_cloud_profile() -> void:
-	if cloud_profile != null or config == null or not config.active() or not bool(config.cloud_profile.get("enabled", true)):
+	if cloud_profile != null or not _may_start(config.cloud_profile):
 		return
 	if DeckStore.PATH == DeckStore.TEST_PATH or not share_enabled():
 		return
 	var cp := CloudProfile.new(_transport, auth, config.firestore_base(), config.profile_collection(),
 		config.environment, config.build_label())
-	cp.timeout_s = float(config.upload["http_timeout_s"])
-	cp.backoff_base_s = float(config.upload["backoff_base_s"])
-	cp.backoff_cap_s = float(config.upload["backoff_cap_s"])
-	cp.debounce_ms = int(float(config.cloud_profile.get("debounce_s", 5)) * 1000.0)
+	_tune(cp)
+	cp.debounce_ms = _debounce_ms(config.cloud_profile, 5)
 	cp.steam_hash_provider = func() -> String: return steam_hash
 	cp.restored_cb = func(parts: Array) -> void: cloud_profile_restored.emit(parts)
 	cp.diag = _diag
-	cp.rng.randomize()
 	cloud_profile = cp
 
 
-## Starts the cloud statistics copy once Steam is known (C1). Without Steam, with sharing off or
-## the kill switch set, statistics stay on this computer only.
+## Starts the cloud copy of the statistics. Without Steam or with sharing off they stay on this computer, and an automated
+## run's test file never reaches anyone's copy.
 func _maybe_start_sync() -> void:
-	if stats_sync != null or config == null or not config.active() or not bool(config.stats_sync.get("enabled", true)):
+	if stats_sync != null or not _may_start(config.stats_sync):
 		return
 	if PlayerStats.PATH == PlayerStats.TEST_PATH:
-		# Automated runs record into the test file: it must never reach anyone's cloud copy.
 		StatsSync.set_status("local", "automated run")
 		return
 	if not share_enabled():
 		StatsSync.set_status("local", "statistics sharing is off")
 		return
-	if steam_hash == "":
-		steam_hash = _steam_hash()
-		collector.steam_hash = steam_hash
-	if steam_hash == "":
+	if _known_steam_hash() == "":
 		StatsSync.set_status("local", "Steam is not running")
 		return
-	stats_sync = StatsSync.new(_transport, auth, config.firestore_base(), steam_hash,
-		(DIR if config.target == "live" else DIR.path_join(config.target)).path_join("stats_sync.cfg"))
-	stats_sync.timeout_s = float(config.upload["http_timeout_s"])
-	stats_sync.backoff_base_s = float(config.upload["backoff_base_s"])
-	stats_sync.backoff_cap_s = float(config.upload["backoff_cap_s"])
-	stats_sync.debounce_ms = int(float(config.stats_sync.get("debounce_s", 4)) * 1000.0)
-	stats_sync.rng.randomize()
+	stats_sync = StatsSync.new(_transport, auth, config.firestore_base(), steam_hash, _root_dir().path_join("stats_sync.cfg"))
+	_tune(stats_sync)
+	stats_sync.debounce_ms = _debounce_ms(config.stats_sync, 4)
 
 
-## Starts the cloud copy of the game history (HistorySync, beside the statistics' copy: same Steam hash, same
-## conditions). Off without Steam, with sharing off, the kill switch (`history_sync.enabled`) or in automated runs.
+## Starts the cloud copy of the game history, under the same conditions and with the same link file.
 func _maybe_start_history_sync() -> void:
-	if history_sync != null or config == null or not config.active() or not bool(config.history_sync.get("enabled", true)):
+	if history_sync != null or not _may_start(config.history_sync):
 		return
-	if RunHistory.PATH == RunHistory.TEST_PATH or not share_enabled():
+	if RunHistory.PATH == RunHistory.TEST_PATH or not share_enabled() or _known_steam_hash() == "":
 		return
-	if steam_hash == "":
-		steam_hash = _steam_hash()
-		collector.steam_hash = steam_hash
-	if steam_hash == "":
-		return
-	history_sync = HistorySync.new(_transport, auth, config.firestore_base(), steam_hash,
-		(DIR if config.target == "live" else DIR.path_join(config.target)).path_join("stats_sync.cfg"))
-	history_sync.timeout_s = float(config.upload["http_timeout_s"])
-	history_sync.backoff_base_s = float(config.upload["backoff_base_s"])
-	history_sync.backoff_cap_s = float(config.upload["backoff_cap_s"])
-	history_sync.debounce_ms = int(float(config.history_sync.get("debounce_s", 4)) * 1000.0)
-	history_sync.rng.randomize()
+	history_sync = HistorySync.new(_transport, auth, config.firestore_base(), steam_hash, _root_dir().path_join("stats_sync.cfg"))
+	_tune(history_sync)
+	history_sync.debounce_ms = _debounce_ms(config.history_sync, 4)
 
 
 ## The History page opened: fetch the cloud copy of the history again if it is a minute old.
@@ -350,13 +331,13 @@ func _emit_item(kind: String, doc_id: String, state: String, mode: String, body:
 	var b := body.duplicate()
 	b["meta"] = meta
 	var text := JSON.stringify(b)
-	if text.length() > 200000 and b.has("events"):
+	if text.length() > CloudClient.MAX_BODY and b.has("events"):
 		var n: int = (b["events"] as Array).size()
 		b["events"] = []
 		b["completeness"]["events"] = false
 		b["completeness"]["events_dropped"] = n
 		text = JSON.stringify(b)
-	if text.length() > 200000:
+	if text.length() > CloudClient.MAX_BODY:
 		_diag("record %s too large (%d)" % [doc_id, text.length()])
 		return
 	outbox.put({"id": doc_id, "kind": kind, "state": state, "created_at": created, "updated_at": _now(),
@@ -387,38 +368,30 @@ func _state_path() -> String:
 
 func _next_seq() -> int:
 	_seq += 1
-	var cf := ConfigFile.new()
-	cf.load(_state_path())
-	cf.set_value("state", "seq", _seq)
-	cf.set_value("state", "install_pid", install_pid)
-	cf.save(_state_path())
+	_store_state({"seq": _seq, "install_pid": install_pid})
 	return _seq
+
+
+func _store_state(values: Dictionary) -> void:
+	AtomicFile.update_config(_state_path(), "state", values)
 
 
 func _load_state() -> void:
 	DirAccess.make_dir_recursive_absolute(DIR)
-	var cf := ConfigFile.new()
-	cf.load(_state_path())
+	var cf := AtomicFile.read_config(_state_path())
 	_seq = int(cf.get_value("state", "seq", 0))
 	install_pid = String(cf.get_value("state", "install_pid", ""))
 	if install_pid == "":
 		install_pid = "pp_" + Series.new_telemetry_id()
-		cf.set_value("state", "install_pid", install_pid)
-		cf.set_value("state", "seq", _seq)
-		cf.save(_state_path())
+		_store_state({"install_pid": install_pid, "seq": _seq})
 
 
 func _profile_sent() -> bool:
-	var cf := ConfigFile.new()
-	cf.load(_state_path())
-	return bool(cf.get_value("state", "profile_queued_" + config.target, false))
+	return bool(AtomicFile.read_config(_state_path()).get_value("state", "profile_queued_" + config.target, false))
 
 
 func _mark_profile_sent() -> void:
-	var cf := ConfigFile.new()
-	cf.load(_state_path())
-	cf.set_value("state", "profile_queued_" + config.target, true)
-	cf.save(_state_path())
+	_store_state({"profile_queued_" + config.target: true})
 
 
 ## Salted one-way HMAC-SHA256 of the Steam ID (first 32 hex chars), "" without Steam. Pseudonymous

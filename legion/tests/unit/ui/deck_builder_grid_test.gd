@@ -80,10 +80,10 @@ func test_grid_has_one_cell_per_catalogue_card() -> void:
 	# default (Transformed ticked) and hides the disabled cards (Disabled unticked).
 	assert_int(db.browser.grid.get_child_count()).is_equal(CardDB.all().size())
 	# D1 (7 Dec 2026): the Basic Units are hidden until Basic is lit.
-	assert_int(db.visible_cell_count()).is_equal(CardDB.all().filter(func(d): return not CardDB.is_disabled(int(d["id"])) \
+	assert_int(db.browser.visible_count()).is_equal(CardDB.all().filter(func(d): return not CardDB.is_disabled(int(d["id"])) \
 		and String(d["category"]) != "basic_unit").size())
 	db.set_filters("zzzz-no-such-card")
-	assert_int(db.visible_cell_count()).is_equal(0)
+	assert_int(db.browser.visible_count()).is_equal(0)
 
 
 func test_left_click_selects_exact_variant_and_adds_one() -> void:
@@ -158,8 +158,11 @@ func test_curve_and_types_follow_the_deck() -> void:
 	# Assert
 	var want := [0, 3, 0, 0, 0]
 	want[mini(int(CardDB.get_def(b)["cost"]), 4)] += 1
-	assert_array(db.curve_values()).is_equal(want)
-	var types := db.type_values()
+	var curve := [0, 0, 0, 0, 0]
+	for e in db.stats().costs:
+		curve[mini(int(e[0]), 4)] += int(e[1])
+	assert_array(curve).is_equal(want)
+	var types := db.stats().types
 	assert_array(types[0]).is_equal([String(CardDB.get_def(a)["type"]), 3])
 	assert_array(types[1]).is_equal([String(CardDB.get_def(b)["type"]), 1])
 	assert_str(db.count_text()).is_equal("4")
@@ -271,7 +274,7 @@ func test_unnamed_save_shows_inline_error_by_name_field() -> void:
 	assert_bool(db.save()).is_false()
 	assert_str(db.name_error()).contains("name")
 	assert_bool(db._name_err.is_visible_in_tree()).is_true()
-	assert_bool(db._status_panel.visible).is_false()
+	assert_bool(db._toast.visible).is_false()
 	db.deck_name_edit.text_changed.emit("x")
 	assert_str(db.name_error()).is_equal("")
 
@@ -332,8 +335,8 @@ func test_deck_order_is_catalogue_order_regardless_of_insertion() -> void:
 
 
 func test_catalogue_sorted_uses_index_not_id() -> void:
-	assert_array(DeckBuilder.catalogue_sorted([5, 9, 2], {9: 0, 2: 1, 5: 2})).is_equal([9, 2, 5])
-	assert_array(DeckBuilder.catalogue_sorted([7, 1], {1: 0})).is_equal([1, 7])
+	assert_array(DeckCardGrid.sorted_ids([5, 9, 2], {9: 0, 2: 1, 5: 2})).is_equal([9, 2, 5])
+	assert_array(DeckCardGrid.sorted_ids([7, 1], {1: 0})).is_equal([1, 7])
 
 
 ## F16: Add becomes unavailable at 99 combined or 15 Extra; nothing goes past the caps.
@@ -345,15 +348,15 @@ func test_caps_block_add_through_availability() -> void:
 	var db := _builder()
 	assert_int(db.add_card(extra, 20)).is_equal(15)
 	db.show_preview(extra)
-	assert_bool(db.can_add_shown()).is_false()
+	assert_str(db.add_block_reason(db.preview_id())).is_not_empty()
 	assert_bool(db.ui_add()).is_false()
 	assert_int(int(db.counts[extra])).is_equal(15)
 	assert_int(db.add_card(main, 100)).is_equal(84)
 	db.show_preview(main)
-	assert_bool(db.can_add_shown()).is_false()
+	assert_str(db.add_block_reason(db.preview_id())).is_not_empty()
 	assert_int(DeckBuilder.counts_to_cards(db.counts).size()).is_equal(99)
 	db.ui_remove()
-	assert_bool(db.can_add_shown()).is_true()
+	assert_str(db.add_block_reason(db.preview_id())).is_empty()
 
 
 ## Existing oversized saves open intact, can shrink, and cannot be saved until legal.
@@ -438,10 +441,10 @@ func test_escape_runs_back_flow_and_respects_inspector() -> void:
 	db.add_card(id)   # unsaved edits: Esc asks first
 	db._input(_esc())
 	assert_int(closed[0]).is_equal(0)
-	assert_bool(db._modal_open()).is_true()
-	db._input(_esc())   # Esc again cancels the question
+	assert_bool(db.popup_open()).is_true()
+	get_viewport().push_input(_esc())   # Esc again cancels the question
 	await get_tree().process_frame
-	assert_bool(db._modal_open()).is_false()
+	assert_bool(db.popup_open()).is_false()
 	assert_int(closed[0]).is_equal(0)
 	db.dirty = false
 	db._input(_esc())
@@ -464,19 +467,8 @@ func test_rapid_ui_edits_are_exact() -> void:
 	assert_object(db.deck_widget(id)).is_null()
 
 
-func test_dominant_types_ranks_by_frequency() -> void:
-	var water := -1
-	var fire := -1
-	for d in CardDB.all():
-		if d["type"] == "Water" and water < 0:
-			water = int(d["id"])
-		if d["type"] == "Fire" and fire < 0:
-			fire = int(d["id"])
-	assert_array(DeckBuilder.dominant_types([fire, water, water])).is_equal(["Water", "Fire"])
-
-
 ## F19: deck-construction stats show the value, a dynamic stat reads "?"; owner G7 (7 Dec 2026): no base
-## line outside a game (the stats are the base); live-match panels keep it where a stat differs.
+## line outside a game (the stats are the base).
 func test_construction_stats_have_no_base_split() -> void:
 	var db := _builder()
 	var dyn := -1
@@ -497,9 +489,6 @@ func test_construction_stats_have_no_base_split() -> void:
 	CardInspector.close_all()
 	var ins2 := db.inspect_card(dyn)
 	assert_int(ins2.details().count_text("ATK ?")).is_equal(1)
-	var live: CardDetailsPanel = auto_free(CardDetailsPanel.new())
-	live.show_card(MatchView.summary_view(Series.card_summary(plain)))
-	assert_int(live.count_text("Base:")).is_equal(2)
 
 
 # ---------------------------------------------------------------- owner feedback 6 Dec 2026
@@ -508,7 +497,7 @@ func _first_n(extra: bool, n: int) -> Array:
 	var out := []
 	for d in CardDB.all():
 		if CardDB.is_extra_category(d["category"]) == extra and not CardDB.is_disabled(int(d["id"])) \
-				and not CardBrowser.is_transform_only(int(d["id"])):
+				and not CardQuery.is_transform_only(int(d["id"])):
 			out.append(int(d["id"]))
 		if out.size() == n:
 			break
@@ -630,7 +619,7 @@ func test_stats_count_races_categories_and_average() -> void:
 	db.add_card(spell, 1)
 	var cards := DeckBuilder.counts_to_cards(db.counts)
 	var st := db.stats()
-	assert_array(st.races).is_equal(DeckFacts.race_counts(cards))
+	assert_array(st.races).is_equal(DeckFacts.composition(cards)["race"])
 	assert_array(st.categories).is_equal([["unit", 3], ["spell", 1]])
 	var want := (2.0 * float(CardDB.get_def(unit)["cost"]) + float(CardDB.get_def(basic)["cost"]) + float(CardDB.get_def(spell)["cost"])) / 4.0
 	assert_float(st.avg).is_equal_approx(want, 0.0001)

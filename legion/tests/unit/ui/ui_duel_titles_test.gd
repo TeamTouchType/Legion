@@ -22,35 +22,6 @@ func test_short_prompt_title_keeps_its_size() -> void:
 	assert_int(GamePromptBanner.headline_px("Choose a zone.", 200.0, 21)).is_equal(21)
 
 
-func test_card_name_shrinks_before_it_wraps() -> void:
-	var font := TitleText.tier_font(TitleText.Tier.SCREEN)
-	var name := "Grandmother Kaya"
-	var w := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 1.0   # fits at 18, not at 20
-	var plan := CardDetailsPanel.name_fit(name, w, 20, 16)
-	assert_int(int(plan["size"])).is_equal(18)
-	assert_str(String(plan["text"])).is_equal(name)
-	assert_bool(bool(plan["wrap"])).is_false()
-
-
-func test_long_card_name_splits_after_its_comma() -> void:
-	var plan := CardDetailsPanel.name_fit("Boom, Councillor of the Order", 240.0, 20, 16)
-	assert_str(String(plan["text"])).is_equal("Boom,\nCouncillor of the Order")
-	assert_int(int(plan["size"])).is_equal(16)
-
-
-func test_name_without_comma_wraps_at_the_floor_size() -> void:
-	var plan := CardDetailsPanel.name_fit("Bastion Wyrm the Eternal Guardian of the Obsidian Citadel", 200.0, 20, 16)
-	assert_bool(bool(plan["wrap"])).is_true()
-	assert_int(int(plan["size"])).is_equal(16)
-
-
-func test_sidebar_header_is_a_section_title() -> void:
-	var h: Control = auto_free(GameUi.header("Game log"))
-	var t := _overlay(h.get_child(0) as Label)
-	assert_object(t).is_not_null()
-	assert_int(t.tier).is_equal(TitleText.Tier.SECTION)
-
-
 ## Gilt (owner 5 Dec 2026): the house headline is a Cinzel title in ivory over a Gilt rule, its size as asked.
 func test_house_headline_is_a_gilt_title_over_a_rule() -> void:
 	var p: HousePanel = auto_free(HousePanel.new("x"))

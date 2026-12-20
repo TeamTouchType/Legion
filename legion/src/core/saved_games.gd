@@ -22,8 +22,6 @@ static func entries() -> Array:
 	var out: Array = []
 	var seen := {}
 	for sv in SeriesStore.list():
-		if String(sv.get("mode", "")) == "lan" and not NetSession.lan_enabled:
-			continue   # a LAN series of an older build stays on disk, out of sight, until LAN comes back
 		var k := String(sv.get("kind", SeriesStore.kind_of(String(sv.get("mode", "")))))
 		if seen.has(k):
 			continue

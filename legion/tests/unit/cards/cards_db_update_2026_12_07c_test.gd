@@ -19,13 +19,6 @@ const OWLBEAR := 189               # Fusion: Beast Unit + Physical Unit
 const TAG_TEAM_L := 26             # a non-Basic unit
 
 
-func _answer_all(m: MatchEngine, n: int = 12) -> void:
-	for i in n:
-		if m.pending.is_empty():
-			return
-		m.submit(m.pending["player"], {"t": "choose", "id": m.pending["id"], "indices": [0]})
-
-
 func _ability_idx(id: int, label_part: String) -> int:
 	var abs: Array = CardScripts.get_entry(id).get("abilities", [])
 	for i in abs.size():
@@ -92,7 +85,7 @@ func test_c089_fusion_laboratory_fusion_summon_does_not_lose_ap() -> void:
 	m.players[0]["ap"] = 0
 	assert_str(m.submit(0, {"t": "ability", "uid": lab, "idx": 0})).is_equal("")
 	assert_str(CF.finish_fusion(m, fu, [b, d], "Front row, column 1")).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, fu)).is_equal("unit")
 	assert_int(CF.ap(m, 0)).is_equal(0)
 	assert_str(TB.ability(m, lab)).is_equal("Already used this turn.")
@@ -144,7 +137,7 @@ func test_c146_akiramari_destroys_an_adjacent_basic_unit_of_yours_for_4_atk_def(
 		assert_str(String(m.d(u)["category"])).is_equal("basic_unit")
 		assert_int(int(m.cards[u]["ctl"])).is_equal(0)
 	assert_str(TB.choose_uids(m, [basic])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, basic)).is_equal("spent")
 	assert_int(m.atk_of(aki)).is_equal(28)
 	assert_int(m.def_of(aki)).is_equal(28)
@@ -160,7 +153,7 @@ func test_c146_akiramari_gains_nothing_when_the_unit_is_not_destroyed() -> void:
 	m.apply_status(basic, "eternal", 1)
 	assert_str(TB.ability(m, aki, _ability_idx(AKIRAMARI, "Destroy an adjacent Basic Unit"))).is_equal("")
 	assert_str(TB.choose_uids(m, [basic])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_bool(m.unit_on_field(basic)).is_true()
 	assert_int(m.atk_of(aki)).is_equal(24)
 
@@ -172,11 +165,11 @@ func test_c146_akiramari_gain_lasts_while_it_stays_on_the_field() -> void:
 	var basic := TB.unit(m, 0, MAGE_WATER, 0)
 	assert_str(TB.ability(m, aki, _ability_idx(AKIRAMARI, "Destroy an adjacent Basic Unit"))).is_equal("")
 	assert_str(TB.choose_uids(m, [basic])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	CF.end_turn(m)
-	_answer_all(m)
+	TB.answer_all(m)
 	CF.end_turn(m)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.atk_of(aki)).is_equal(28)                      # no "this turn": it stays
 	var mods: Array = m.cards[aki]["mods"]
 	assert_str(String(mods[-1]["until"])).is_equal("field")      # not "permanently": lost if it leaves
@@ -201,6 +194,6 @@ func test_c104_earthquake_changes_only_the_chosen_opposing_unit() -> void:
 	var b := TB.unit(m, 1, MAGE_WATER, 1, "atk")
 	TB.cast(m, 0, EARTHQUAKE)
 	assert_str(TB.choose_uids(m, [b])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(String(m.cards[b]["stance"])).is_equal("def")
 	assert_str(String(m.cards[a]["stance"])).is_equal("atk")

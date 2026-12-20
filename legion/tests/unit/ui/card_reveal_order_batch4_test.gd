@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## Owner, 9 Dec 2026, batch 4: the shared one-by-one card reveal (CardReveal: its timings, the cap for a long list,
 ## reduce motion, cancel, the cards out of sight) and the shared listing order of every pile and deck viewer
 ## (CardOrder: the card list's index order, never cost or pile order).
@@ -48,11 +48,6 @@ func _grid_host(n: int, clip_h: float = 2000.0) -> Array:
 	return [host, ws]
 
 
-func _frames(n: int) -> void:
-	for i in n:
-		await get_tree().process_frame
-
-
 # ------------------------------------------------------------------ timings
 
 func test_step_is_the_deal_step_for_a_short_list() -> void:
@@ -90,7 +85,7 @@ func test_play_hides_the_cards_then_shows_every_one_in_place() -> void:
 	var made := _grid_host(8)
 	var host: Control = made[0]
 	var ws: Array = made[1]
-	await _frames(2)
+	await settle(2)
 	var rest: Array = ws.map(func(w): return (w as Control).position)
 	# Act
 	var started := CardReveal.play(host, ws, Vector2.INF, false)
@@ -99,11 +94,11 @@ func test_play_hides_the_cards_then_shows_every_one_in_place() -> void:
 	assert_bool(CardReveal.is_playing(host)).is_true()
 	for w in ws:
 		assert_float((w as Control).modulate.a).is_equal(0.0)
-	await _frames(3)
+	await settle(3)
 	var tw := CardReveal.tween_of(host)
 	assert_object(tw).is_not_null()
 	await tw.finished
-	await _frames(2)
+	await settle(2)
 	assert_bool(CardReveal.is_playing(host)).is_false()
 	for i in ws.size():
 		var w: CardWidget = ws[i]
@@ -132,9 +127,9 @@ func test_cancel_settles_every_card_at_once() -> void:
 	var made := _grid_host(6)
 	var host: Control = made[0]
 	var ws: Array = made[1]
-	await _frames(2)
+	await settle(2)
 	CardReveal.play(host, ws, Vector2.INF, false)
-	await _frames(3)
+	await settle(3)
 	# Act
 	CardReveal.cancel(host)
 	# Assert
@@ -150,7 +145,7 @@ func test_cancel_before_the_start_keeps_the_reveal_from_starting() -> void:
 	var host: Control = made[0]
 	CardReveal.play(host, made[1], Vector2.INF, false)
 	CardReveal.cancel(host)
-	await _frames(4)
+	await settle(4)
 	assert_object(CardReveal.tween_of(host)).is_null()
 	for w in made[1]:
 		assert_float((w as Control).modulate.a).is_equal(1.0)
@@ -161,11 +156,11 @@ func test_cards_scrolled_out_of_sight_show_at_once() -> void:
 	var made := _grid_host(20, 300.0)
 	var host: Control = made[0]
 	var ws: Array = made[1]
-	await _frames(2)
+	await settle(2)
 	# Act
 	CardReveal.play(host, ws, Vector2.INF, false)
-	await _frames(2)
-	await _frames(1)
+	await settle(2)
+	await settle(1)
 	# Assert: the last row (far below the clip) is already shown; the reveal runs for the cards in sight.
 	assert_object(CardReveal.tween_of(host)).is_not_null()
 	for i in range(15, 20):
@@ -177,9 +172,9 @@ func test_cards_scrolled_out_of_sight_show_at_once() -> void:
 func test_a_new_play_replaces_the_running_one() -> void:
 	var made := _grid_host(5)
 	var host: Control = made[0]
-	await _frames(2)
+	await settle(2)
 	CardReveal.play(host, made[1], Vector2.INF, false)
-	await _frames(3)
+	await settle(3)
 	var first := CardReveal.tween_of(host)
 	CardReveal.play(host, made[1], Vector2.INF, false)
 	assert_bool(first.is_valid()).is_false()
@@ -241,7 +236,7 @@ func test_every_pile_sorts_by_index_not_by_cost() -> void:
 	var views := [MatchView.def_view(int(b["id"])), MatchView.def_view(int(a["id"]))]
 	# Act / assert: Draw (once listed by cost) and every other pile list a before b.
 	for zone in PileBrowser.ZONES:
-		var out := PileBrowser.sorted(zone, views)
+		var out := PileBrowser.sorted(views)
 		assert_int(int(out[0]["id"])).is_equal(int(a["id"]))
 		assert_int(int(out[1]["id"])).is_equal(int(b["id"]))
 
@@ -281,7 +276,7 @@ func test_pile_browser_rebuilt_mid_deal_keeps_dealing() -> void:
 		v["uid"] = 200 + i
 		spent.append(v)
 	var pb := PileBrowser.open_piles(host, {"draw": [], "spent": spent, "exhaust": [], "extra": []}, "spent")
-	await _frames(3)
+	await settle(3)
 	# Act: a new view lands mid-deal with one more card spent.
 	var more := spent.duplicate()
 	var extra := MatchView.def_view(int(ids[5]))
@@ -360,12 +355,12 @@ func test_pile_browser_with_every_kind_keeps_its_width_and_centre() -> void:
 			seen[cat] = int(seen.get(cat, 0)) + 1
 			spent.append(MatchView.def_view(int(d["id"])))
 	var pb := PileBrowser.open_piles(host, {"draw": [spent[0]], "spent": spent, "exhaust": [], "extra": []}, "spent")
-	await _frames(3)
+	await settle(3)
 	# Assert: the legend drops under the tabs; the panel keeps the design width, centred, on every tab.
 	assert_bool(pb.legend_below()).is_true()
 	for z in ["spent", "draw"]:
 		pb.show_zone(z)
-		await _frames(3)
+		await settle(3)
 		assert_float(pb._panel.size.x).is_equal_approx(PileBrowser.PANEL.x, 0.5)
 		assert_float(pb._panel.position.x * 2.0 + pb._panel.size.x).is_equal_approx(host.size.x, 1.5)
 	assert_bool(pb.legend_below()).is_false()
@@ -406,7 +401,7 @@ func test_campaign_and_series_deck_views_share_one_layout() -> void:
 	var want := DeckView.card_size(m.panel_size.x)
 	var cards := m.find_children("*", "CardWidget", true, false)
 	assert_vector((cards[0] as Control).custom_minimum_size).is_equal(want)
-	var list_w := m.panel_size.x - GameSeriesOverlay.DECK_MODAL_CHROME
-	var per := int(floorf((list_w + GameSeriesOverlay.FLOW_H_GAP) / (want.x + GameSeriesOverlay.FLOW_H_GAP)))
-	assert_float(list_w - (per * want.x + (per - 1) * GameSeriesOverlay.FLOW_H_GAP)).is_less(float(per))
+	var list_w := m.panel_size.x - DeckView.MODAL_CHROME
+	var per := int(floorf((list_w + DeckView.FLOW_H_GAP) / (want.x + DeckView.FLOW_H_GAP)))
+	assert_float(list_w - (per * want.x + (per - 1) * DeckView.FLOW_H_GAP)).is_less(float(per))
 	CampaignRun.delete_save()

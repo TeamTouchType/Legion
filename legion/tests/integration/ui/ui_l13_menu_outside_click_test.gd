@@ -4,6 +4,8 @@ extends GdUnitTestSuite
 ## cue (panel_close) and motion; the click goes no further (it does not reach the board).
 ## Story: design/owner-feedback-2026-11-05.md L12 L13.
 
+const FastWait := preload("res://tests/helpers/fast_wait.gd")
+
 const DIR := "user://test_saves_l13"
 
 
@@ -57,7 +59,7 @@ func test_l13_click_off_the_menu_closes_it_with_its_cue() -> void:
 	# Assert: the close cue plays at once, the catcher goes, the menu fades out and hides.
 	assert_array(Sfx.debug_ui).contains(["panel_close"])
 	assert_bool(m.outside_catcher.visible).is_false()
-	await get_tree().create_timer(0.5).timeout
+	await FastWait.settle(0.5)
 	assert_bool(m.game_menu.visible).is_false()
 	assert_float(m.game_menu.modulate.a).is_equal(1.0)          # left at rest for the next open
 	assert_vector(m.game_menu.scale).is_equal(Vector2.ONE)
@@ -69,7 +71,7 @@ func test_l13_right_click_off_the_menu_closes_it_too() -> void:
 	m.toggle()
 	await await_idle_frame()
 	m.outside_catcher.gui_input.emit(_press(Vector2(300, 500), MOUSE_BUTTON_RIGHT))
-	await get_tree().create_timer(0.5).timeout
+	await FastWait.settle(0.5)
 	assert_bool(m.game_menu.visible).is_false()
 
 
@@ -87,12 +89,12 @@ func test_l13_reopening_during_the_close_shows_it_at_rest() -> void:
 	var gs := await _screen()
 	var m := gs.menu
 	m.toggle()
-	await get_tree().create_timer(0.4).timeout
+	await FastWait.settle(0.4)
 	var rest := m.game_menu.position
 	assert_bool(m.close_menu()).is_true()
 	await await_idle_frame()
 	m.toggle()   # the Menu button again, mid-close
-	await get_tree().create_timer(0.5).timeout
+	await FastWait.settle(0.5)
 	assert_bool(m.game_menu.visible).is_true()
 	assert_bool(m.outside_catcher.visible).is_true()
 	assert_float(m.game_menu.modulate.a).is_equal(1.0)
@@ -113,5 +115,4 @@ func test_l13_menu_items_still_work_and_hide_the_catcher() -> void:
 
 func test_l12_offline_screen_has_no_view_lobby_button() -> void:
 	var gs := await _screen()
-	assert_bool(gs.spectate.lobby_button.visible).is_false()
-	assert_bool(gs.menu.top_strip.find_children("LobbyButton", "", true, false).all(func(b): return not (b as Control).visible)).is_true()
+	assert_object(gs.menu.top_strip.find_child("LobbyButton", true, false)).is_null()   # View lobby is in the menu only

@@ -8,13 +8,6 @@ const SHEN := 21
 const BATTLE_KOMODO := 35          # 12/6, cost 1, no On Summon
 
 
-func _answer_all(m: MatchEngine, n: int = 12) -> void:
-	for i in n:
-		if m.pending.is_empty():
-			return
-		m.submit(m.pending["player"], {"t": "choose", "id": m.pending["id"], "indices": [0]})
-
-
 ## The "trigger" fx (the bounce and cue at a card) logged since entry `from`, at Shen's position.
 func _trigger_fx_at(m: MatchEngine, uid: int, from: int) -> int:
 	var at: Dictionary = m.fx_pos(uid)
@@ -43,7 +36,7 @@ func test_shen_in_attack_stance_does_not_trigger_on_an_opposing_summon() -> void
 	var from := m.log_entries.size()
 	# Act
 	var k := TB.summon(m, 1, BATTLE_KOMODO, 0)
-	_answer_all(m)
+	TB.answer_all(m)
 	# Assert: no bounce / cue, no log line, and the summoned unit keeps its ATK.
 	assert_int(_trigger_fx_at(m, shen, from)).is_equal(0)
 	assert_array(_trigger_lines(m, from)).is_empty()
@@ -58,7 +51,7 @@ func test_shen_in_defence_stance_triggers_and_weakens_the_summon() -> void:
 	var from := m.log_entries.size()
 	# Act
 	var k := TB.summon(m, 1, BATTLE_KOMODO, 0)
-	_answer_all(m)
+	TB.answer_all(m)
 	# Assert: the trigger plays at Shen once and the summon loses 8 ATK.
 	assert_int(_trigger_fx_at(m, shen, from)).is_equal(1)
 	assert_int(_trigger_lines(m, from).size()).is_equal(1)
@@ -74,7 +67,7 @@ func test_shen_switched_to_defence_starts_triggering() -> void:
 	var from := m.log_entries.size()
 	# Act
 	var k := TB.summon(m, 1, BATTLE_KOMODO, 0)
-	_answer_all(m)
+	TB.answer_all(m)
 	# Assert
 	assert_int(_trigger_fx_at(m, shen, from)).is_equal(1)
 	assert_int(m.atk_of(k)).is_equal(12 - 8)

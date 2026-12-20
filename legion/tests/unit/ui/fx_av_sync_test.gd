@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## 7 Dec 2026 audit: each effect sound lands on the animation moment it belongs to, and each effect fits the
 ## time its batch reserves for it. Visual times are measured on the real tweens: _run() steps every gating
 ## tween of the FxPlayer on a simulated clock (Tween.custom_step), so the tests are deterministic and need
@@ -23,13 +23,6 @@ func before_test() -> void:
 func after_test() -> void:
 	UIStyle.fast_anim = _fast
 	UIStyle.reduce_motion = _reduced
-
-
-func _screen() -> GameScreen:
-	var gs: GameScreen = auto_free(GameScreen.new())
-	gs.size = Vector2(1600, 1000)
-	add_child(gs)
-	return gs
 
 
 ## Steps every gating tween of `fx` by DT until none runs (or `limit` simulated seconds), advancing
@@ -71,7 +64,7 @@ func _measure_summon(gs: GameScreen, kind: String) -> Dictionary:
 			seen["high"] = true
 		elif bool(seen["high"]) and float(seen["slam"]) < 0.0:
 			seen["slam"] = float(clock["t"])
-	gs.fx._summon.play(kind, 0, 2, [], {"k": "summon", "p": 0, "slot": 2, "id": SPELL_ID}, {})
+	gs.fx.summon.play(kind, 0, 2, [], {"k": "summon", "p": 0, "slot": 2, "id": SPELL_ID}, {})
 	var end := _run(gs.fx, clock, probe)
 	gs.fx.finish_all()
 	return {"slam": float(seen["slam"]), "end": end}
@@ -79,7 +72,7 @@ func _measure_summon(gs: GameScreen, kind: String) -> Dictionary:
 
 func test_summon_land_time_is_when_the_card_really_slams_down() -> void:
 	# Arrange
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	for kind in ["fusion", "arcane", "spirit"]:
 		# Act
@@ -90,15 +83,15 @@ func test_summon_land_time_is_when_the_card_really_slams_down() -> void:
 
 func test_summon_set_pieces_end_within_the_time_they_hold_the_batch() -> void:
 	# Arrange
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	for kind in ["fusion", "arcane", "spirit"]:
 		# Act
 		var m := _measure_summon(gs, kind)
 		# Assert: the glow, vignette and blast all end before the rest of the batch plays
 		assert_float(float(m["end"])).is_less_equal(FxSummon.length_for(kind) * gs.fx.time_scale() + TOL)
-		assert_float(FxSummon.settle_end(kind)).is_less_equal(float(FxSummon.LEN[kind]))
-		assert_float(FxSummon.vignette_end(kind)).is_less_equal(float(FxSummon.LEN[kind]))
+		assert_float(FxSummon.land_time(kind) + FxSummon.SQUASH + FxSummon.STRETCH + FxSummon.glow_fade(kind)).is_less_equal(float(FxSummon.LEN[kind]))
+		assert_float(FxSummon.VIGNETTE_IN + float(FxSummon.CLIMAX[kind]) + FxSummon.VIGNETTE_PAST + FxSummon.vignette_out(kind)).is_less_equal(float(FxSummon.LEN[kind]))
 		assert_float(float(FxSummon.CLIMAX[kind]) + FxSummon.blast_life(kind)).is_less_equal(float(FxSummon.LEN[kind]))
 
 
@@ -112,7 +105,7 @@ func test_summon_lengths_and_climaxes_are_unchanged() -> void:
 
 func test_summon_lands_on_time_when_animations_are_sped_up() -> void:
 	# Arrange: fast animations and the catch-up speed of two waiting views
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	UIStyle.fast_anim = true
 	gs.fx.speed = FxViewQueue.speed_for(2)
@@ -130,7 +123,7 @@ func _attack_e() -> Dictionary:
 
 func test_attack_impact_constant_is_the_visual_impact() -> void:
 	# Arrange
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var target: CardWidget = gs.fx_slot_item(1, "unit", 0)["widget"]
 	var clock := {"t": 0.0}
@@ -139,7 +132,7 @@ func test_attack_impact_constant_is_the_visual_impact() -> void:
 		if target.fx_flash > 0.5 and float(seen["hit"]) < 0.0:
 			seen["hit"] = float(clock["t"])
 	# Act
-	gs.fx._cards.attack({"k": "attack", "from": {"p": 0, "slot": 0}, "to": {"p": 1, "slot": 0}})
+	gs.fx.cards.attack({"k": "attack", "from": {"p": 0, "slot": 0}, "to": {"p": 1, "slot": 0}})
 	_run(gs.fx, clock, probe)
 	gs.fx.finish_all()
 	# Assert
@@ -148,7 +141,7 @@ func test_attack_impact_constant_is_the_visual_impact() -> void:
 
 func test_attack_hit_cue_is_on_the_impact_even_in_a_compressed_batch() -> void:
 	# Arrange: a batch longer than MAX_BATCH_TIME (compressed), the attack in its middle
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var ev := [{"k": "ap", "p": 0, "d": 1}]
 	for i in 6:
@@ -165,13 +158,13 @@ func test_attack_hit_cue_is_on_the_impact_even_in_a_compressed_batch() -> void:
 	var hit := _tag(plan, "sfx:impact")
 	assert_int(atk.size()).is_equal(1)
 	assert_int(hit.size()).is_equal(1)
-	assert_float(float(plan[-1]["t"])).is_greater(FxPlayer.MAX_BATCH_TIME * 0.9)   # it was compressed
+	assert_float(float(plan[-1]["t"])).is_greater(FxPlan.MAX_TIME * 0.9)   # it was compressed
 	assert_float(float(hit[0]["t"]) - float(atk[0]["t"])).is_equal_approx(FxCardEffects.attack_impact_at() * UIStyle.dur(1.0), 0.001)
 
 
 func test_attack_hit_cue_is_at_once_under_reduced_motion() -> void:
 	# Arrange
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	UIStyle.reduce_motion = true
 	# Act
@@ -186,7 +179,7 @@ func test_attack_hit_cue_is_at_once_under_reduced_motion() -> void:
 
 func test_stat_cue_plays_when_the_card_glows_not_with_the_arrow() -> void:
 	# Arrange
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var up := {"k": "stat", "at": _unit(0, 0), "from": _unit(1, 1), "atk": 2, "def": 0}
 	var down := {"k": "stat", "at": _unit(1, 0), "atk": -1, "def": 0}
@@ -207,7 +200,7 @@ func test_stat_cue_plays_when_the_card_glows_not_with_the_arrow() -> void:
 func _banner_cues(gs: GameScreen, ev: Array) -> Array:
 	var clock := {"t": 0.0}
 	var calls := []
-	gs.fx._banner.play_sfx = func(n: String) -> void: calls.append([n, float(clock["t"])])
+	gs.fx.banner.play_sfx = func(n: String) -> void: calls.append([n, float(clock["t"])])
 	gs.fx.play(ev, {})
 	var plan: Array = gs.fx.last_plan
 	assert_array(_tag(plan, "sfx:phase")).is_empty()   # the banner plays its own cue as it shows
@@ -219,7 +212,7 @@ func _banner_cues(gs: GameScreen, ev: Array) -> Array:
 
 func test_phase_without_a_banner_is_silent() -> void:
 	# Arrange
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	# Act: a turn start (its Setup phase shows no banner of its own)
 	var calls := _banner_cues(gs, [{"k": "turn", "p": 0, "turn": 3}, {"k": "phase", "phase": "main1", "turn": 3}])
@@ -229,7 +222,7 @@ func test_phase_without_a_banner_is_silent() -> void:
 
 func test_phase_cue_plays_with_its_banner_never_with_the_turn_cue() -> void:
 	# Arrange
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	# Act: the turn banner and a Battle phase banner in one batch (they show one after the other)
 	var calls := _banner_cues(gs, [{"k": "turn", "p": 0, "turn": 3}, {"k": "phase", "phase": "battle", "turn": 3}])
@@ -240,7 +233,7 @@ func test_phase_cue_plays_with_its_banner_never_with_the_turn_cue() -> void:
 
 
 func test_phase_banner_alone_plays_its_cue() -> void:
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var calls := _banner_cues(gs, [{"k": "phase", "phase": "main2", "turn": 3}])
 	assert_array(calls.map(func(c): return c[0])).is_equal(["phase"])
@@ -268,7 +261,7 @@ func test_serpent_merge_still_ends_before_the_strike() -> void:
 # ---------------------------------------------------------------- 6: one time scale for sound and sight
 
 func test_time_scale_combines_fast_animations_and_catch_up_speed() -> void:
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	gs.fx.speed = 1.5
 	assert_float(gs.fx.time_scale()).is_equal_approx(1.0 / 1.5, 0.0001)
@@ -304,12 +297,12 @@ func test_cue_sync_points_land_on_their_visual_at_every_speed() -> void:
 		assert_float(_heard(sc, FxSerpent.STRIKE_CUE_LEAD)).is_equal_approx(FxSerpent.STRIKE_AT * scale, 0.0001)
 	# At normal speed nothing is skipped: every cue plays from its start.
 	assert_float(FxSummon.full_cue("arcane", 1.0).y).is_equal(0.0)
-	assert_float(FxSummon.charge_delay("fusion")).is_equal_approx(float(FxSummon.CLIMAX["fusion"]) - float(FxSummon.CHARGE_PEAK["fusion"]), 0.0001)
+	assert_float(FxSummon.charge_cue("fusion").x).is_equal_approx(float(FxSummon.CLIMAX["fusion"]) - float(FxSummon.CHARGE_PEAK["fusion"]), 0.0001)
 
 
 func test_lethal_impact_constant_is_the_visual_impact() -> void:
 	# Arrange: a killing direct attack by player 0's unit in slot 0
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var w: CardWidget = gs.fx_slot_item(0, "unit", 0)["widget"]
 	var e := {"k": "attack", "from": {"p": 0, "slot": 0}, "to": {"p": 1, "direct": true}}
@@ -321,7 +314,7 @@ func test_lethal_impact_constant_is_the_visual_impact() -> void:
 		if w.scale.x >= 1.399 and float(seen["hit"]) < 0.0:
 			seen["hit"] = float(clock["t"])
 	# Act
-	gs.fx._strike.lethal(e, info)
+	gs.fx.strike.lethal(e, info)
 	_run(gs.fx, clock, probe, 3.0)
 	gs.fx.finish_all()
 	# Assert
@@ -365,14 +358,14 @@ func _measure_landing(gs: GameScreen, node: CanvasItem, glow_at_land: float) -> 
 
 func test_summon_and_ghost_land_at_the_arrive_time() -> void:
 	# Arrange
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var w: CardWidget = gs.fx_slot_item(0, "unit", 2)["widget"]
 	w.visible = true
 	# Act / Assert: a summoned card lands (its glow) at ARRIVE_FLY, and so does the B5 ghost
-	gs.fx._cards.arrive(0, "unit", 2)
+	gs.fx.cards.arrive(0, "unit", 2)
 	assert_float(_measure_landing(gs, w, 0.7)).is_equal_approx(FxCardEffects.arrive_land_at() * gs.fx.time_scale(), TOL)
-	var g: CardWidget = gs.fx._piles.summon_ghost(0, 2, {"id": SPELL_ID}, true)
+	var g: CardWidget = gs.fx.piles.summon_ghost(0, 2, {"id": SPELL_ID}, true)
 	assert_float(_measure_landing(gs, g, 0.8)).is_equal_approx(FxCardEffects.arrive_land_at() * gs.fx.time_scale(), TOL)
 
 
@@ -394,7 +387,7 @@ func _arrival_plan(gs: GameScreen, e: Dictionary, arrive_tag: String, snd: Strin
 
 func test_arrival_hits_land_on_the_card_landing() -> void:
 	# Arrange: a summon (the card, or the B5 ghost of a unit already gone), a card played face up and one set
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var cases := [
 		[{"k": "summon", "p": 0, "slot": 2, "id": SPELL_ID}, "summon:0:2", "summon", true],
@@ -437,7 +430,7 @@ func _play_sounds(gs: GameScreen, zone: String) -> Dictionary:
 
 func test_power_play_follows_card_play_once_it_has_finished() -> void:
 	# Arrange
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var cp_len := Sfx.length_of("card_play")
 	assert_float(cp_len).is_greater(0.0)
@@ -447,18 +440,18 @@ func test_power_play_follows_card_play_once_it_has_finished() -> void:
 		# Act
 		var snd := _play_sounds(gs, "power")
 		# Assert: card_play (its hit on the landing), then power_play as soon as what is left of it ends
-		assert_array(snd.keys()).contains_exactly_in_any_order(["sfx:card_play", "sfx:" + FxPlayer.POWER_CUE])
+		assert_array(snd.keys()).contains_exactly_in_any_order(["sfx:card_play", "sfx:" + FxBatchPlanner.POWER_CUE])
 		var c := FxCardEffects.arrive_cue("card_play", gs.fx.time_scale())
-		assert_float(float(snd["sfx:" + FxPlayer.POWER_CUE]) - float(snd["sfx:card_play"])).is_equal_approx(cp_len - c.y, 0.001)
+		assert_float(float(snd["sfx:" + FxBatchPlanner.POWER_CUE]) - float(snd["sfx:card_play"])).is_equal_approx(cp_len - c.y, 0.001)
 
 
 func test_backrow_set_and_unit_play_get_no_power_flourish() -> void:
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	assert_array(_play_sounds(gs, "backrow").keys()).contains_exactly(["sfx:card_set"])
 	assert_array(_play_sounds(gs, "unit").keys()).contains_exactly(["sfx:card_play"])
-	assert_bool(Sfx.NAMES.has(FxPlayer.POWER_CUE)).is_true()
-	assert_bool(ResourceLoader.exists(Sfx.DIR + FxPlayer.POWER_CUE + ".wav")).is_true()
+	assert_bool(Sfx.NAMES.has(FxBatchPlanner.POWER_CUE)).is_true()
+	assert_bool(ResourceLoader.exists(Sfx.DIR + FxBatchPlanner.POWER_CUE + ".wav")).is_true()
 
 
 func test_arrival_hits_sit_inside_their_files() -> void:
@@ -481,16 +474,16 @@ func test_coin_flip_spin_fills_the_spin_and_ends_by_the_landing() -> void:
 
 func test_spotlight_hold_is_its_real_length() -> void:
 	# Arrange
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
-	gs.fx._spotlight.play_sfx = func(_n: String, _db: float, _from: float) -> void: pass
+	gs.fx.spotlight.play_sfx = func(_n: String, _db: float, _from: float) -> void: pass
 	var clock := {"t": 0.0}
 	var seen := {"gone": -1.0}
 	var probe := func() -> void:
-		if not gs.fx._spotlight.is_active() and float(seen["gone"]) < 0.0:
+		if not gs.fx.spotlight.is_active() and float(seen["gone"]) < 0.0:
 			seen["gone"] = float(clock["t"])
 	# Act
-	gs.fx._spotlight.enqueue({"k": "spotlight", "p": 0, "id": SPELL_ID, "how": "cast"})
+	gs.fx.spotlight.enqueue({"k": "spotlight", "p": 0, "id": SPELL_ID, "how": "cast"})
 	_run(gs.fx, clock, probe)
 	gs.fx.finish_all()
 	# Assert
@@ -503,11 +496,11 @@ func test_spotlight_hold_is_its_real_length() -> void:
 
 func test_control_move_length_is_its_real_length() -> void:
 	# Arrange
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var clock := {"t": 0.0}
 	# Act
-	gs.fx._control.move({"k": "control", "from": _unit(1, 2), "to": _unit(0, 5), "p": 0, "id": 13, "back": false})
+	gs.fx.control.move({"k": "control", "from": _unit(1, 2), "to": _unit(0, 5), "p": 0, "id": 13, "back": false})
 	var end := _run(gs.fx, clock)
 	gs.fx.finish_all()
 	# Assert
@@ -517,7 +510,7 @@ func test_control_move_length_is_its_real_length() -> void:
 
 func test_effects_after_a_control_move_wait_for_it() -> void:
 	# Owner (7 Dec): the batch holds for the Hypnotise glide, scaled like every hold (and its calm variant).
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	for mode in ["normal", "fast", "reduced"]:
 		UIStyle.fast_anim = mode == "fast"

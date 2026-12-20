@@ -1,17 +1,17 @@
 class_name SessionLauncher
 extends RefCounted
 ## Starts and owns the live play session under the Main scene: the LocalHost (bot, campaign, tutorial) or
-## NetSession (Steam; LAN while NetSession.lan_enabled) and the GameScreen attached to the local seat. All nodes are added to `root` (Main) so they inherit its theme; Main
+## NetSession (Steam, the local network or both) and the GameScreen attached to the local seat. All nodes are added to `root` (Main) so they inherit its theme; Main
 ## clears the previous screens before calling a `start_*` method.
 
 ## The game screen asked to go back to the menu (may need a "leave online series?" confirm).
 signal menu_requested
 ## The game screen already confirmed leaving; go straight back to the menu.
 signal leave_requested
-## The lobby session (Host Game screen, owner 6 Dec 2026) changed: a guest joined, left or readied, the
+## The lobby session (the Host Game page) changed: a guest joined, left or readied, the
 ## host's settings changed, or the host closed it (NetSession.lobby_state()).
 signal lobby_changed
-## The series result's Try again was pressed (owner, 14 Dec 2026, #18): Main takes the player back to the lobby the
+## The series result's Try again was pressed: Main takes the player back to the lobby the
 ## series came from (back_to_lobby for an online series).
 signal retry_requested
 ## A guest's lobby session received its first series view (the host started, or the host was never a
@@ -20,6 +20,8 @@ signal lobby_series_started
 
 ## Meta key marking a NetSession whose lobby signals are already forwarded (_watch_lobby).
 const LOBBY_WATCHED := &"lobby_watched"
+## Seconds an invite waits for Steam to create the lobby before it is given up.
+const INVITE_WAIT := 30.0
 
 ## Host of the local play session.
 var local_host: LocalHost
@@ -30,6 +32,8 @@ var screen: GameScreen
 
 var _root: Control
 var _options: SessionOptions
+## Until when (Time.get_ticks_msec) an invite asked for before its lobby existed may still open; 0: none waits.
+var _invite_until := 0
 
 
 func _init(root: Control, options: SessionOptions) -> void:
@@ -67,16 +71,15 @@ func start_scripted(cfg: Dictionary) -> void:
 
 
 ## Series against the bot: you are seat 0, the BotPlayer drives seat 1 (a random Structure deck,
-## or J24: the deck you choose for it after yours when "Choose the bot's deck" is on).
+## or J24: the deck you choose for it after yours when "Choose the bot's deck" is on), at the difficulty chosen.
 ## Your seat carries your profile name (owner, 9 Dec 2026).
 func start_bot(cfg: Dictionary) -> void:
 	cfg["names"] = [PlayerProfile.display_name(), "Bot"]
 	cfg["mode"] = "bot"
 	cfg["bot_deck_pick"] = _options.bot_deck_pick(cfg)
+	cfg["bot_level"] = _options.bot_level
 	_start_local_host(cfg)
-	var bot := BotPlayer.new()
-	local_host.add_child(bot)
-	bot.start(local_host, 1, screen)
+	_add_bot()
 
 
 ## Campaign (owner, 8 Dec 2026): one room of a run (CampaignRun.series_config): the run's draft, a fight or a
@@ -88,10 +91,30 @@ func start_campaign_room(cfg: Dictionary) -> Series:
 	cfg["names"] = names
 	_start_local_host(cfg)
 	if String(cfg.get("campaign_room", {}).get("kind", "")) == "combat":
-		var bot := BotPlayer.new()
-		local_host.add_child(bot)
-		bot.start(local_host, 1, screen)
+		_add_bot()
 	return local_host.series
+
+
+## The bot on seat 1 of the local host, at the pace of the player's animations.
+func _add_bot() -> void:
+	var bot := BotPlayer.new()
+	local_host.add_child(bot)
+	bot.start(local_host, 1, _bot_pace, _board_busy, _opening_plays)
+
+
+func _bot_pace() -> float:
+	return 0.5 if UIStyle.fast_anim else 1.0
+
+
+## True while the board is still animating the last move in a way the next one must follow (FxPlayer.blocking).
+func _board_busy() -> bool:
+	return screen != null and is_instance_valid(screen) and screen.fx != null and screen.fx.blocking()
+
+
+## True until the player has seen the game open (the coin flip's result and the deal): the bot waits for it.
+func _opening_plays() -> bool:
+	return screen != null and is_instance_valid(screen) and local_host != null and is_instance_valid(local_host) \
+		and screen.opening.holds_play(local_host.series)
 
 
 ## Guided tutorial (F03-15): a TutorialHost runs the scripted lesson; the game screen and its
@@ -109,7 +132,7 @@ func _tutorial_screen(host: TutorialHost) -> void:
 		screen.queue_free()
 	_new_screen()
 	TutorialOverlay.attach_to(screen, host)
-	screen.attach(host.seats[0])
+	_attach_seat(host.seats[0])
 
 
 func _start_local_host(cfg: Dictionary) -> void:
@@ -117,50 +140,34 @@ func _start_local_host(cfg: Dictionary) -> void:
 	_root.add_child(local_host)
 	local_host.start(cfg)
 	_new_screen()
-	screen.attach(local_host.seats[0])
+	_attach_seat(local_host.seats[0])
 
 
 # ---------------------------------------------------------------- network
 
-## Hosts a LAN (ENet) series on `port`; a failure is shown as the seat's status.
+## Hosts a series on ENet port `port` (the --host command line); a failure is shown as the seat's status.
 func start_lan_host(port: int, cfg: Dictionary) -> void:
 	cfg["mode"] = "lan"
 	_new_net()
 	_attach_net(net.host_enet(port, cfg))
 
 
-## Joins a LAN (ENet) series at `host`:`port`; a failure is shown as the seat's status.
+## Joins a series at `host`:`port` (the --join command line); a failure is shown as the seat's status.
 func start_lan_join(host: String, port: int) -> void:
 	_new_net()
 	_attach_net(net.join_enet(host, port))
 
 
-## Hosts a Steam lobby with `cfg` (the menu options when empty). Steam must be available.
-func start_steam_host(cfg: Dictionary) -> void:
-	_new_net()
-	var hc: Dictionary = cfg if not cfg.is_empty() else _options.series.duplicate(true)
-	hc["mode"] = "steam"
-	net.host_steam(hc)
-	_attach_net()
-
-
-## Joins Steam lobby `lobby_id` (invite, launch argument or a friend's lobby from Join Game).
-func join_steam_lobby(lobby_id: int) -> void:
-	_new_net()
-	_attach_net()
-	net.join_steam(lobby_id)
-
-
 # ---------------------------------------------------------------- lobby (Host Game screen, owner 6 Dec 2026)
 
-## Opens the host's friends-only Steam lobby with `cfg`, holding the series until start_lobby_series
-## (NetSession lobby). No game screen: the host stays on the Host Game screen. Replaces any lobby open.
-func open_host_lobby(cfg: Dictionary) -> void:
+## Opens the host's lobby with `cfg` over Steam (`over_steam`) and the local network (`over_lan`), holding the series
+## until start_lobby_series (NetSession lobby). No game screen: the host stays on the Host Game screen. Replaces any
+## lobby open.
+func open_host_lobby(cfg: Dictionary, over_steam: bool, over_lan: bool) -> void:
 	close_lobby()
 	_new_net()
-	cfg["mode"] = "steam"
 	_watch_lobby()
-	net.host_steam(cfg, true)
+	net.host_game(cfg, true, over_steam, over_lan)
 
 
 ## The same lobby over ENet on `port` (tests and dev drivers). Returns "" or why it failed.
@@ -181,7 +188,7 @@ func join_lobby_steam(lobby_id: int) -> void:
 	net.join_steam(lobby_id)
 
 
-## The same guest join over ENet (tests and dev drivers). Returns "" or why it failed.
+## The same guest join over the local network (Join Game's LAN games). Returns "" or why it failed.
 func join_lobby_enet(host: String, port: int) -> String:
 	close_lobby()
 	_new_net()
@@ -202,6 +209,23 @@ func close_lobby() -> void:
 		net = null
 
 
+## Host: opens Steam's invite dialog for the lobby, at once or as soon as Steam has created it (at most INVITE_WAIT s).
+func invite() -> void:
+	if not has_lobby() or not net.is_host:
+		return
+	_invite_until = Time.get_ticks_msec() + int(INVITE_WAIT * 1000.0)
+	_open_invite()
+
+
+func _open_invite() -> void:
+	if _invite_until == 0 or net.lobby_id == 0:
+		return
+	var in_time := Time.get_ticks_msec() < _invite_until
+	_invite_until = 0
+	if in_time:
+		net.invite_friend()
+
+
 ## Host: starts the lobby's series and shows its game screen. Returns "" or why not (the lobby stays).
 func start_lobby_series() -> String:
 	if not has_lobby() or not net.is_host:
@@ -215,7 +239,7 @@ func start_lobby_series() -> String:
 ## A game screen on the live network session's seat (its latest view is shown at once).
 func attach_net_screen() -> void:
 	_new_screen()
-	screen.attach(net.local_seat)
+	_attach_seat(net.local_seat)
 
 
 func _watch_lobby() -> void:
@@ -223,7 +247,10 @@ func _watch_lobby() -> void:
 	if n.has_meta(LOBBY_WATCHED):
 		return   # once per session (#18: Try again returns to the lobby on the same session)
 	n.set_meta(LOBBY_WATCHED, true)
-	n.lobby_changed.connect(func(): if n == net: lobby_changed.emit())
+	n.lobby_changed.connect(func():
+		if n == net:
+			_open_invite()
+			lobby_changed.emit())
 	n.local_seat.view_changed.connect(func(v: Dictionary):
 		# A finished series' view is no start (#18: a guest waiting after Try again, while the host still shows the result).
 		if n == net and not n.is_host and has_lobby() \
@@ -256,15 +283,22 @@ func back_to_lobby() -> String:
 
 
 func _new_net() -> void:
+	_invite_until = 0
 	net = NetSession.new()
 	_root.add_child(net)
 
 
 func _attach_net(err: String = "") -> void:
 	_new_screen()
-	screen.attach(net.local_seat)
+	_attach_seat(net.local_seat)
 	if err != "":
 		net.local_seat.status_changed.emit(err)
+
+
+## Gives the new game screen its seat. Not awaited: the screen waits for its own `ready` first, and has it by then.
+func _attach_seat(seat: SeatClient) -> void:
+	@warning_ignore("missing_await")   # fire and forget, as said above
+	screen.attach(seat)
 
 
 func _new_screen() -> void:

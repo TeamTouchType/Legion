@@ -1,26 +1,10 @@
 class_name CustomiseParts
 extends RefCounted
-## The pieces of the Customise Card screen (CustomiseCardScreen; owner, 10 Dec 2026 evening, design/card-collection.md,
-## design card-customisation.png): the finish swatches, the variant tiles of YOUR COLLECTION, the gem price buttons
+## The pieces of the Customise Card screen (CustomiseCardScreen; design/card-collection.md): the finish swatches (drawn
+## by FinishLook), the variant tiles of YOUR COLLECTION, the gem price buttons
 ## (SPIN, BUY A COPY), the ORIGINAL ART / ALT ART pill, the border chooser's framed chips and the twinkling sparkles.
 ## Display and input only: the screen owns the flow and calls CardCollection; nothing here changes game state.
 
-## The finish swatch colours (design: the 11-16 px diagonal swatches; Common is flat).
-const SWATCH := {
-	"common": [Color("6e6353")],
-	"foil": [Color("8a96a8"), Color("f2f6ff"), Color("8a96a8")],
-	"gilded": [Color("a87b3e"), Color("ffe9a0"), Color("a87b3e")],
-	"holo": [Color("ff5a7a"), Color("ffb25a"), Color("f8f07a"), Color("6af0a0"), Color("5ad0ff"), Color("8a7aff"),
-		Color("ff6ae0")],
-}
-## A variant tile's outline by its finish look (design: Common the house line, Foil frost, Gilded gold, Holo lilac).
-const OUTLINE := {"common": Color(0.788, 0.631, 0.369, 0.4), "foil": Color("dde6f0"), "gilded": Color("f3c95a"),
-	"holo": Color("c9a6f5")}
-## The spin odds' names (design "SPIN ODDS").
-const FINISH_NAMES := {"common": "Common", "foil": "Foil", "gilded": "Gilded", "holo": "Holographic"}
-## The tiles' short names, by variant key.
-const TILE_NAMES := {"common": "Common", "foil": "Foil", "gilded": "Gilded", "holo": "Holo", "alt_rare": "Rare",
-	"alt_super": "Super", "alt_ultra": "Ultra"}
 ## The border chooser's names.
 const BORDER_NAMES := {"standard": "Standard", "bronze": "Bronze", "silver": "Silver", "gold": "Gold",
 	"elemental": "Elemental"}
@@ -37,37 +21,6 @@ const REWARD_TINT := {"border_bronze": Color("d99a64"), "icon": Color("f3dda4"),
 ## The gem art of the price buttons.
 const GEM_ART := "res://assets/art/ui/gem_small.png"
 
-static var _tex_cache := {}
-
-
-## A diagonal gradient texture of finish `finish` (the design's -135deg swatch), cached.
-static func swatch_texture(finish: String) -> Texture2D:
-	if _tex_cache.has(finish):
-		return _tex_cache[finish]
-	var cols: Array = SWATCH.get(finish, SWATCH["common"])
-	var g := Gradient.new()
-	if cols.size() == 1:
-		g.colors = PackedColorArray([cols[0], cols[0]])
-		g.offsets = PackedFloat32Array([0.0, 1.0])
-	else:
-		var cs := PackedColorArray()
-		var os := PackedFloat32Array()
-		# The design's stops sit between 14.6 % and 85.4 % of the diagonal.
-		for i in cols.size():
-			cs.append(cols[i])
-			os.append(lerpf(0.146, 0.854, float(i) / float(cols.size() - 1)))
-		g.colors = cs
-		g.offsets = os
-	var t := GradientTexture2D.new()
-	t.gradient = g
-	t.width = 32
-	t.height = 32
-	t.fill_from = Vector2(1, 0)
-	t.fill_to = Vector2(0, 1)
-	_tex_cache[finish] = t
-	return t
-
-
 ## The points of a rounded rectangle (`seg` segments per corner).
 static func rounded(rect: Rect2, r: float, seg: int = 5) -> PackedVector2Array:
 	var pts := PackedVector2Array()
@@ -80,23 +33,6 @@ static func rounded(rect: Rect2, r: float, seg: int = 5) -> PackedVector2Array:
 			var a: float = a0[k] + PI / 2.0 * float(i) / float(seg)
 			pts.append(cs[k] + Vector2(cos(a), sin(a)) * r)
 	return pts
-
-
-## Draws a finish swatch (the gradient in a rounded square with the design's faint white rim) into `rect`.
-static func draw_swatch(ci: CanvasItem, rect: Rect2, finish: String, alpha: float = 1.0, radius: float = 3.0) -> void:
-	var pts := rounded(rect, radius, 3)
-	var uvs := PackedVector2Array()
-	for p in pts:
-		uvs.append((p - rect.position) / rect.size)
-	ci.draw_colored_polygon(pts, Color(1, 1, 1, alpha), uvs, swatch_texture(finish))
-	var closed := PackedVector2Array(pts)
-	closed.append(pts[0])
-	ci.draw_polyline(closed, Color(1, 1, 1, 0.33 * alpha), 1.0, true)
-
-
-## The swatch finish of variant key `key` (an alt key wears its rarity's look).
-static func look_of(key: String) -> String:
-	return String(CardCollection.variant_parts(key)["finish"])
 
 
 ## The colour of card `id`'s Elemental border: its Type's colour for a unit, its category's for a Spell / Trap /
@@ -164,7 +100,7 @@ class Swatch extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
-		CustomiseParts.draw_swatch(self, Rect2(Vector2.ZERO, size), finish, alpha, minf(4.0, size.x * 0.3))
+		FinishLook.draw_swatch(self, Rect2(Vector2.ZERO, size), finish, alpha, minf(4.0, size.x * 0.3))
 
 
 # ------------------------------------------------------------------------------------------------------ variant tile
@@ -173,7 +109,7 @@ class Swatch extends Control:
 ## the owned count in a pill at its foot (×N), and under it the finish swatch and its name. An unowned variant is
 ## dim behind a veil with a lock. The previewed tile wears a brighter 2 px line and a soft gold glow. Hovering an
 ## owned tile lifts it and lights its line; a click asks to preview it (`pressed`). pulse() is the purchase beat.
-class VariantTile extends BaseButton:
+class VariantTile extends GiltPress:
 	## The card's default size inside the tile (2:3; set_card_size changes it) and the gap to the label row.
 	const CARD := Vector2(96, 144)
 	const LABEL_GAP := 7.0
@@ -196,19 +132,18 @@ class VariantTile extends BaseButton:
 	var overlay: Control
 	var name_label: Label
 	var swatch: Swatch
-	## Animated: hover 0..1, the veil 0..1 (1 = locked), the purchase flash 0..1, the count pill's pop scale.
-	var hover_k := 0.0
+	## Animated: the veil 0..1 (1 = locked), the purchase flash 0..1, the count pill's pop scale.
 	var veil_k := 1.0
 	var flash_k := 0.0
 	var count_pop := 1.0
-	var _tw: Tween
 	var _pulse_tw: Tween
 
 	func _init(p_key: String) -> void:
+		super()
+		hover_in = UIStyle.MOTION["hover"][0]
+		hover_out = UIStyle.MOTION["hover_out"][0]
 		key = p_key
 		name = "Tile_" + p_key
-		focus_mode = Control.FOCUS_NONE
-		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		custom_minimum_size = Vector2(card_size.x, card_size.y + LABEL_GAP + LABEL_H)
 		size = custom_minimum_size
 		holder = Control.new()
@@ -226,7 +161,6 @@ class VariantTile extends BaseButton:
 		card = CardWidget.new()
 		card.name = "Card"
 		card.auto_hover = false
-		card.show_tooltip = false
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(card)
 		overlay = Control.new()
@@ -243,13 +177,14 @@ class VariantTile extends BaseButton:
 		row.position = Vector2(0, card_size.y + LABEL_GAP)
 		row.size = Vector2(card_size.x, LABEL_H)
 		add_child(row)
-		swatch = Swatch.new(CustomiseParts.look_of(key), 11.0)
+		swatch = Swatch.new(FinishLook.of(key), 11.0)
 		row.add_child(swatch)
-		name_label = Gilt.eyebrow(String(CustomiseParts.TILE_NAMES.get(key, key)).to_upper(), 11, Gilt.PARCH, 1.5)
+		name_label = Gilt.eyebrow(String(FinishLook.SHORT.get(key, key)).to_upper(), 11, Gilt.PARCH, 1.5)
 		name_label.name = "Name"
 		row.add_child(name_label)
-		mouse_entered.connect(func(): _hover(true))
-		mouse_exited.connect(func(): _hover(false))
+		mouse_entered.connect(func():
+			if owned:
+				Sfx.hover_card())
 
 	## Resizes the tile for a card of `sz` (the larger single row of a Main Deck card).
 	func set_card_size(sz: Vector2) -> void:
@@ -282,16 +217,10 @@ class VariantTile extends BaseButton:
 		swatch.alpha = 1.0 if owned else 0.55
 		_overlay_redraw()
 
-	func _hover(on: bool) -> void:
-		if _tw != null and _tw.is_valid():
-			_tw.kill()
-		if on and owned:
-			Sfx.hover_card()
-		_tw = create_tween()
-		_tw.tween_method(func(k: float):
-			hover_k = k
-			holder.position.y = -3.0 * k * (1.0 if owned and not UIStyle.reduce_motion else 0.0)
-			_overlay_redraw(), hover_k, 1.0 if on else 0.0, UIStyle.motion("hover" if on else "hover_out"))
+	## An owned tile lifts under the pointer.
+	func _lit_changed() -> void:
+		holder.position.y = -3.0 * hover_k * (1.0 if owned and not UIStyle.reduce_motion else 0.0)
+		_overlay_redraw()
 
 	func _overlay_redraw() -> void:
 		if overlay != null:
@@ -312,13 +241,11 @@ class VariantTile extends BaseButton:
 	## The purchase beat: the tile swells and settles with a gold flash, the veil lifts when it was locked, and the
 	## count pill pops from `from` to the new count. Under Reduce motion only the flash fades.
 	func pulse(from: int) -> void:
-		if _pulse_tw != null and _pulse_tw.is_valid():
-			_pulse_tw.kill()
 		var was_locked := from <= 0
 		veil_k = 1.0 if was_locked else 0.0
 		var target := count
 		count = from
-		_pulse_tw = create_tween().set_parallel(true)
+		_pulse_tw = UIStyle.retween(self, _pulse_tw).set_parallel(true)
 		flash_k = 1.0
 		_pulse_tw.tween_method(func(k: float): flash_k = k; _overlay_redraw(), 1.0, 0.0, UIStyle.dur(0.7)) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -352,7 +279,7 @@ class VariantTile extends BaseButton:
 	func _draw_overlay() -> void:
 		var r := Rect2(Vector2.ZERO, card_size)
 		var rad := GiltCardFace.radius_for(card_size.x)
-		var look := CustomiseParts.look_of(key)
+		var look := FinishLook.of(key)
 		if veil_k > 0.0:
 			GiltDraw.box(overlay, r, Color(0.043, 0.035, 0.031, 0.78 * veil_k), Color.TRANSPARENT, rad)
 			var lk := Gilt.icon("lock")
@@ -361,7 +288,7 @@ class VariantTile extends BaseButton:
 				overlay.draw_texture_rect(lk, Rect2(r.get_center() - Vector2(s, s) / 2.0, Vector2(s, s)), false,
 					Color(Gilt.MUTED, 0.9 * veil_k))
 		# The line: the finish's colour; brighter and 2 px for the previewed tile; lit on hover.
-		var line: Color = CustomiseParts.OUTLINE.get(look, Gilt.LINE)
+		var line: Color = FinishLook.LINE.get(look, Gilt.LINE)
 		if not owned and veil_k >= 1.0:
 			line = Color(line, line.a * 0.45)
 		var w := 1.2
@@ -393,50 +320,44 @@ class VariantTile extends BaseButton:
 ## price. `primary` is the warm bronze fill with a light gold line and glow (SPIN); otherwise the dark box with the
 ## gold line (BUY A COPY). Hover lifts the light, a press dips; disabled fades (its tooltip says why). set_price()
 ## changes the price (a Unit's copy costs more with every copy owned): the new number pops in with a gold glint.
-class PriceButton extends BaseButton:
+class PriceButton extends GiltPress:
 	var label := ""
 	var price := 0
 	var primary := false
 	## The price's pop after a change (1 at the change, easing to 0).
 	var price_pop := 0.0
+	## Short of gems: the button stays clickable (the click offers the gem shop, GemShortDialog) and its price reads ember
+	## red, like every short price.
+	var short := false
 	var _pop_tw: Tween
-	var _hover_k := 0.0
-	var _down := false
-	var _tw: Tween
 	var _gem: Texture2D
 
 	func _init(p_label: String, p_price: int, p_primary: bool) -> void:
+		super()
+		hover_in = UIStyle.MOTION["hover"][0]
+		hover_out = UIStyle.MOTION["hover_out"][0]
 		label = p_label
 		price = p_price
 		primary = p_primary
-		focus_mode = Control.FOCUS_NONE
-		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		custom_minimum_size = Vector2(0, 54.0 if primary else 46.0)
 		_gem = load(CustomiseParts.GEM_ART) if ResourceLoader.exists(CustomiseParts.GEM_ART) else Gilt.icon("gem")
 		set_meta(Sfx.BUTTON_META, "click_primary" if primary else "click_secondary")
-		mouse_entered.connect(func(): _ease(true))
-		mouse_exited.connect(func(): _ease(false))
-		button_down.connect(func(): _down = true; queue_redraw())
-		button_up.connect(func(): _down = false; queue_redraw())
 
 	## Shows price `p`; a change pops the number (static under Reduce motion or off screen).
 	func set_price(p: int) -> void:
 		if p == price:
 			return
 		price = p
-		if _pop_tw != null and _pop_tw.is_valid():
-			_pop_tw.kill()
 		if UIStyle.reduce_motion or not is_inside_tree():
-			price_pop = 0.0
-			queue_redraw()
+			if _pop_tw != null:
+				_pop_tw.kill()
+			_set_pop(0.0)
 			return
-		_pop_tw = create_tween()
-		_pop_tw.tween_method(func(k: float): price_pop = k; queue_redraw(), 1.0, 0.0, UIStyle.dur(0.45)) \
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_pop_tw = UIStyle.ease_to(self, _pop_tw, _set_pop, 1.0, 0.0, UIStyle.dur(0.45), Tween.TRANS_QUAD, Tween.EASE_OUT)
 
-	## Short of gems (owner, 14 Dec 2026, #13): the button stays clickable (the click offers the gem shop,
-	## GemShortDialog) and its price reads ember red, like every short price.
-	var short := false
+	func _set_pop(k: float) -> void:
+		price_pop = k
+		queue_redraw()
 
 	## Disables the button with `why` as its tooltip ("" enables it). The purse being short
 	## (GemShortDialog.is_short) keeps it enabled and `short` instead.
@@ -447,25 +368,21 @@ class PriceButton extends BaseButton:
 		mouse_default_cursor_shape = Control.CURSOR_ARROW if disabled else Control.CURSOR_POINTING_HAND
 		queue_redraw()
 
-	func _ease(on: bool) -> void:
-		if _tw != null and _tw.is_valid():
-			_tw.kill()
-		_tw = create_tween()
-		_tw.tween_method(func(k: float): _hover_k = k; queue_redraw(), _hover_k, 1.0 if on and not disabled else 0.0,
-			UIStyle.motion("hover" if on else "hover_out"))
+	## A disabled button takes no light.
+	func light(on: bool) -> void:
+		super(on and not disabled)
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
-		if _down and not disabled:
+		if down and not disabled:
 			r = r.grow(-1.0)
 		var a := 0.45 if disabled else 1.0
-		var k := _hover_k
+		var k := hover_k
 		if primary:
 			GiltDraw.shadow(self, r, Color(0.941, 0.753, 0.416, (0.33 + 0.25 * k) * a), 18.0 + 6.0 * k, 0.0, 3.0)
 			var top := Color("6a4418").lerp(Color("845620"), k)
 			var bot := Color("2a1c0c").lerp(Color("3a2610"), k)
-			draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
-				PackedColorArray([Color(top, a), Color(top, a), Color(bot, a), Color(bot, a)]))
+			GiltDraw.wash_down(self, r, Color(top, a), Color(bot, a))
 			GiltDraw.box(self, r, Color.TRANSPARENT, Color(Gilt.GOLD_L.lerp(Color.WHITE, 0.3 * k), a), 3.0, 1.5)
 		else:
 			GiltDraw.box(self, r, Color(Color("100d0b").lerp(Color("1e160e"), k), 0.93 * a),
@@ -540,15 +457,16 @@ class ArtToggle extends Control:
 	## Lights segment `i` (no signal); slides there unless `instant`.
 	func select(i: int, instant: bool = false) -> void:
 		selected = i
-		if _tw != null and _tw.is_valid():
-			_tw.kill()
 		if instant or UIStyle.reduce_motion or not is_inside_tree():
-			pos_k = float(i)
-			queue_redraw()
+			if _tw != null:
+				_tw.kill()
+			_set_pos(float(i))
 			return
-		_tw = create_tween()
-		_tw.tween_method(func(k: float): pos_k = k; queue_redraw(), pos_k, float(i), UIStyle.motion("slide")) \
-			.set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		_tw = UIStyle.ease_to(self, _tw, _set_pos, pos_k, float(i), UIStyle.motion("slide"), Tween.TRANS_QUART, Tween.EASE_OUT)
+
+	func _set_pos(k: float) -> void:
+		pos_k = k
+		queue_redraw()
 
 	func _seg_rect(i: int) -> Rect2:
 		return Rect2(PAD + i * (float(_widths[0]) + GAP), PAD, float(_widths[0]), SEG_H)
@@ -624,7 +542,7 @@ class ArtToggle extends Control:
 ## Type colour as a living glow), and its name under it. The worn border is lit (gold glow, a diamond under the
 ## name). A locked border is dim with a lock; its tooltip says what unlocks it. `pressed` on any click (the screen
 ## refuses a locked one).
-class BorderChip extends BaseButton:
+class BorderChip extends GiltPress:
 	const FRAME := Vector2(58, 82)
 	const LABEL_GAP := 8.0
 	const LABEL_H := 14.0
@@ -638,19 +556,23 @@ class BorderChip extends BaseButton:
 			queue_redraw()
 	var art: Texture2D
 	var element := Gilt.GOLD
-	var hover_k := 0.0
 	## The equip pop 1 -> 0.
 	var pop_k := 0.0
 	var _t := 0.0
-	var _tw: Tween
+	var _pop_tw: Tween
 
 	func _init(p_border: String) -> void:
+		super()
+		hover_in = UIStyle.MOTION["hover"][0]
+		hover_out = UIStyle.MOTION["hover_out"][0]
 		border = p_border
 		name = "Border_" + p_border
-		focus_mode = Control.FOCUS_NONE
 		custom_minimum_size = Vector2(FRAME.x + 18.0, FRAME.y + LABEL_GAP + LABEL_H + MARK_H)
-		mouse_entered.connect(func(): _ease(true))
-		mouse_exited.connect(func(): _ease(false))
+		mouse_entered.connect(func():
+			if unlocked and not worn:
+				Sfx.hover(self))
+
+	func _ready() -> void:
 		set_process(border == "elemental")
 
 	func set_state(p_art: Texture2D, p_element: Color, p_unlocked: bool, p_worn: bool, tip: String) -> void:
@@ -662,29 +584,17 @@ class BorderChip extends BaseButton:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if unlocked and not worn else Control.CURSOR_ARROW
 		queue_redraw()
 
-	func _ease(on: bool) -> void:
-		if _tw != null and _tw.is_valid():
-			_tw.kill()
-		if on and unlocked and not worn:
-			Sfx.hover(self)
-		_tw = create_tween()
-		_tw.tween_method(func(k: float): hover_k = k; queue_redraw(), hover_k, 1.0 if on else 0.0,
-			UIStyle.motion("hover" if on else "hover_out"))
-
 	## The equip beat: the chip swells and settles.
 	func pop() -> void:
-		var tw := create_tween()
-		tw.tween_method(func(k: float): pop_k = k; queue_redraw(), 1.0, 0.0, UIStyle.dur(0.45)) \
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_pop_tw = UIStyle.ease_to(self, _pop_tw, _set_pop, 1.0, 0.0, UIStyle.dur(0.45), Tween.TRANS_SINE, Tween.EASE_OUT)
+
+	func _set_pop(k: float) -> void:
+		pop_k = k
+		queue_redraw()
 
 	## A refusal wiggle (a locked border clicked).
 	func wiggle() -> void:
-		if UIStyle.reduce_motion:
-			return
-		var x0 := position.x
-		var tw := create_tween()
-		for dx in [-4.0, 4.0, -2.5, 2.5, 0.0]:
-			tw.tween_property(self, "position:x", x0 + dx, UIStyle.dur(0.045))
+		UIStyle.shake(self, [-4.0, 4.0, -2.5, 2.5, 0.0], UIStyle.dur(0.045))
 
 	func _process(dt: float) -> void:
 		_t += dt
@@ -862,7 +772,7 @@ class Sparkles extends Control:
 
 ## A thin gold progress bar (design NEXT UNLOCK rows: 220 x 6, #2A221A track, the gold gradient fill).
 class Bar extends Control:
-	## The empty track's colour.
+	## The empty track: a neutral grey that stands off the warm panel.
 	const TRACK := Color("47433e")
 	var k := 0.0:
 		set(v):
@@ -876,8 +786,6 @@ class Bar extends Control:
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
-		# Owner, 11 Dec 2026: "the progress bar for a tier when it's empty blends into the background too much, it should be
-		# a darker grey": a neutral grey track (was the design's warm #2A221A, too close to the panel).
 		GiltDraw.box(self, r, TRACK, Color.TRANSPARENT, size.y / 2.0)
 		if k <= 0.0:
 			return
@@ -885,7 +793,5 @@ class Bar extends Control:
 		var pts := CustomiseParts.rounded(fr, size.y / 2.0, 4)
 		var cols := PackedColorArray()
 		for p in pts:
-			var t := clampf(p.y / size.y, 0.0, 1.0)
-			cols.append((Gilt.GOLD_GRAD[0] as Color).lerp(Gilt.GOLD_GRAD[1], minf(1.0, t / 0.55)) if t < 0.55 \
-				else (Gilt.GOLD_GRAD[1] as Color).lerp(Gilt.GOLD_GRAD[2], (t - 0.55) / 0.45))
+			cols.append(Gilt.gold_at(clampf(p.y / size.y, 0.0, 1.0)))
 		draw_polygon(pts, cols)

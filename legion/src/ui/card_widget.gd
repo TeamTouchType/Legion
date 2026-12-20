@@ -15,9 +15,8 @@ extends Control
 ## Geometry is authored in base units and scaled by card width / base width.
 ##
 ## This node owns state, sizing and input; drawing is delegated to the painters in src/ui/card/
-## (CardPainter context + CardArt, CardFaceParts, CardStatBadge, CardStatusIcons, CardBack, CardLayouts,
-## CardOverlays), text helpers to CardText / CardTextLayout. Hovering a status icon names it at once
-## (StatusTip); the card's own tooltip is held back while the pointer is on an icon.
+## (a CardPainter context, GiltCardFace for the front and the backs, CardRulesBack, CardLayouts for empty zones,
+## CardOverlays), the card's text to CardText. Hovering a status icon names it at once (StatusTip).
 
 signal pressed(widget: CardWidget)
 signal right_pressed(widget: CardWidget)
@@ -33,16 +32,14 @@ signal flip_changed(t: float)
 ## grid, "big" the details views. E2 (owner, 7 Dec 2026): cards a bit taller, 2:3: every size keeps its width
 ## and is 6% taller than the design's 764:1080 (e.g. the hand card was 152.8 x 216, the token 94.7 x 133.9).
 const SIZES := {
-	"hand": Vector2(152.8, 229.2), "mini": Vector2(110, 165), "big": Vector2(240, 360), "back": Vector2(60, 90),
-	"board": Vector2(94.7, 142.05), "power": Vector2(94.7, 142.05), "trap": Vector2(94.7, 142.05),
+	"hand": FieldGeo.HAND_CARD, "mini": FieldGeo.HAND_REST, "big": Vector2(240, 360), "back": Vector2(60, 90),
+	"board": FieldGeo.CARD, "power": FieldGeo.CARD, "trap": FieldGeo.CARD,
 }
 ## Default sizes of EMPTY zone backgrounds (callers normally size these to the zone rect): FieldGeo's zones at
 ## scale 1. E2 (owner, 7 Dec 2026): cards a bit taller, 2:3 (they were the older 134 / 76 / 98 px zones).
 const EMPTY_SIZES := {"board": Vector2(FieldGeo.UNIT, FieldGeo.UNIT), "trap": Vector2(FieldGeo.UNIT, FieldGeo.TRAP_H),
 	"power": FieldGeo.CARD}
 const ART_DIR := CardArt.ART_DIR
-const UNIT_CATS := ["basic_unit", "unit", "fusion", "arcane", "spirit"]
-const BIG_KINDS := ["hand", "big", "mini", "back"]
 ## H12: z_index (relative to the card's parent) of a selected card, so its corner brackets draw
 ## above neighbouring zones and the board. Below the FX vignette (FxPlayer.VIGNETTE_Z) and every
 ## UiLayers overlay, which must still cover it.
@@ -70,9 +67,6 @@ var empty_text: String = ""
 var show_label: bool = false
 ## Self-managed hover glow (deck builder lists). GameScreen turns this off and manages hover.
 var auto_hover: bool = true
-## Owner, 5 Dec 2026: the card-details tooltip is gone as a concept (details live in the side panel or on
-## the flipped back). Kept as a flag for old callers; it no longer shows anything.
-var show_tooltip: bool = false
 ## Hovering flips the card to its rules back (owner, 5 Dec 2026: everywhere except the game field, where
 ## hovering shows the details in the side panel). Lists, browsers, rewards and modals turn this on.
 var flip_on_hover: bool = false
@@ -143,13 +137,9 @@ var _overlay: Control
 var _face: Control
 ## Face redraws so far (tests: an animated overlay must not repaint the face).
 var face_draws := 0
-## J31 follow-up: the empty zone's static layers were drawn from a shared ZoneMesh by the last redraw.
-var _zone_merged := false
 ## Perf (2026-11-05): face_key() of the state the face was last drawn from (-1: never drawn). A
 ## request whose state hashes the same repaints only the overlay (see request_face()).
 var _drawn_face_key := -1
-## Hash of the view the tooltip text was built from (setup() skips rebuilding an unchanged one).
-var _tip_key := 0
 ## P2 (owner, 10 Dec 2026): the finish and border layers (CardCosmeticLayers), made only for a view that has a
 ## finish or a border ("finish", "art" / "alt_rarity", "border"); null for every plain card.
 var _cos: CardCosmeticLayers = null
@@ -241,7 +231,6 @@ func setup(v, kind: String = "board", empty_label: String = "", is_rotated: bool
 	rotated = is_rotated
 	_apply_size()
 	tooltip_text = ""
-	_tip_key = 0
 	request_face()
 	return self
 
@@ -601,37 +590,16 @@ func status_hits() -> Array:
 	return _paint.hits.duplicate()
 
 
-## The status whose name in the card's rules text is under widget point `at`, or "".
-func text_status_at(at: Vector2) -> String:
-	for th in _paint.text_hits:
-		var tp: TextParagraph = th["para"]
-		var local: Vector2 = (th["inv"] as Transform2D) * at - (th["pos"] as Vector2)
-		if not Rect2(Vector2.ZERO, tp.get_size()).has_point(local):
-			continue
-		# hit_test gives the caret nearest the point: the character under it is that one or the
-		# one before (the right half of a character).
-		var idx := tp.hit_test(local)
-		var k := StatusHelp.key_at(String(th["text"]), idx)
-		if k == "":
-			k = StatusHelp.key_at(String(th["text"]), idx - 1)
-		return k
-	return ""
-
-
 func _update_status_tip(at: Vector2) -> void:
 	var h := status_hit_at(at)
 	if not h.is_empty():
 		StatusTip.show_for(self, h["label"], get_global_transform_with_canvas() * (h["rect"] as Rect2), String(h.get("detail", "")), String(h.get("key", "")))
 		return
-	var k := text_status_at(at)
-	if k != "":
-		StatusTip.show_for(self, "", get_global_transform_with_canvas() * Rect2(at - Vector2(6, 9), Vector2(12, 18)), StatusHelp.describe(k, view.get("mine")), k)
-		return
 	StatusTip.hide_for(self)
 
 
-## No card tooltip while the pointer is on a status icon or a status name (its own tip shows).
-## Owner, 5 Dec 2026: no card-details tooltip (status icons still name themselves through StatusTip).
+## A card has no tooltip of its own (its details live in the side panel or on the flipped back); the status icons name
+## themselves through StatusTip.
 func _get_tooltip(_at_position: Vector2) -> String:
 	return ""
 
@@ -655,7 +623,7 @@ func request_face() -> void:
 
 
 ## Hash of everything the face draw reads: the view, kind, size and orientation, the hover and lift,
-## the combat preview, an empty zone's pick state and dim (ZoneMesh keys on it), the viewport's
+## the combat preview, an empty zone's pick state, the viewport's
 ## oversampling, reduced motion and face_epoch. The overlay's own flags are not part of it, nor is the
 ## on-screen text scale of an FX `scale` (_follow_text_k re-rasterises for that).
 func face_key() -> int:
@@ -664,7 +632,7 @@ func face_key() -> int:
 	return hash([view, size_kind, rotated, size, custom_minimum_size, _lifting, lift_k, hovered, _self_hover, flip_t,
 		empty_text, show_label, _pv_stat, _pv_value, _pv_bonus, unaffordable, UIStyle.reduce_motion, face_epoch, back_id,
 		vp.get_oversampling() if vp != null else 1.0,
-		highlighted if empty else false, _mouse_in if empty else false, self_modulate if empty else Color.WHITE])
+		highlighted if empty else false, _mouse_in if empty else false])
 
 
 # ---------------------------------------------------------------- main draw
@@ -699,19 +667,17 @@ func _draw_face() -> void:
 	_text_k = _screen_text_k()
 	pt.text_os = text_oversampling()
 	pt.hits.clear()
-	pt.text_hits.clear()
 	if pt.tracing:
 		pt.trace.clear()
 	if view.is_empty():
-		pt.s = clampf(minf(ls.x, ls.y) / 85.0, 0.5, 1.3)
+		pt.s = CardLayouts.empty_scale(ls)
 		pt.cr = Rect2(Vector2.ZERO, ls)
 		pt.reset_transform()
 		pt.hover = pt.hover or (highlighted and _mouse_in)
-		_draw_empty_zone(pt, ls)
+		CardLayouts.draw_empty(pt, ls, highlighted)
 		_sync_cosmetics(pt, false, false)
 		_overlay.queue_redraw()
 		return
-	_zone_merged = false
 	pt.cr = _card_rect_in(ls)
 	pt.ps = Vector2(pt.cr.size.y, pt.cr.size.x) if rotated else pt.cr.size
 	pt.s = maxf(0.2, pt.ps.x / _base().x)
@@ -723,14 +689,14 @@ func _draw_face() -> void:
 		# The design's Set Card: the back lying on its side in the zone (B19, both players), with its name for its
 		# owner (owner, 7 Dec 2026, O13).
 		pt.reset_transform()
-		var nl := GiltCardFace.draw_set_card(_face, pt.cr, {} if view.get("hidden", false) else view, pt.text_os, pt._xf, shown_back())
+		var nl := GiltCardFace.draw_set_card(_face, pt.cr, {} if view.get("hidden", false) else view, pt.text_os, pt.xf, shown_back())
 		if pt.tracing and not nl.is_empty():
 			pt.trace.append(["line", nl["text"], nl["fs"], (nl["rect"] as Rect2).position, (nl["rect"] as Rect2).size.x,
 				HORIZONTAL_ALIGNMENT_CENTER, nl["xk"], "set_name", nl["rect"]])
 	elif view.get("hidden", false) or size_kind == "back":
 		_draw_back()
 	elif flip_t >= 0.5 and _can_flip():
-		GiltCardFace.draw_rules_back(pt)
+		CardRulesBack.draw(pt)
 		back_now = true
 	else:
 		pt.art_external = CardCosmeticLayers.wants_art(view, true)
@@ -758,28 +724,6 @@ func _sync_cosmetics(pt: CardPainter, front_now: bool, back_now: bool) -> void:
 ## P2: the finish / border layers of this card (null for a plain card). Tests and dev drivers.
 func cosmetic_layers() -> CardCosmeticLayers:
 	return _cos
-
-
-## An empty zone (J31 follow-up): the static recess and mark are one ZoneMesh triangle list (one draw
-## call, the same pixels as drawing them one by one). A zone being picked (highlighted) draws live, the
-## pre-J31 path exactly: its glow animates and redraws every frame anyway, and under 4x MSAA the old
-## path is not frame-stable there, so a merged pick could not be shown identical (see zone_mesh_diff.gd).
-func _draw_empty_zone(pt: CardPainter, ls: Vector2) -> void:
-	var vp := get_viewport()
-	var os := vp.get_oversampling() if vp != null else 1.0
-	var base: MeshPen = null if highlighted else ZoneMesh.for_zone(size_kind, ls, os, false, self_modulate)
-	_zone_merged = base != null
-	if base == null:
-		CardLayouts.draw_empty(pt, ls, highlighted)
-		return
-	base.emit(_face.get_canvas_item())
-	# The Gilt zone mark is a texture: drawn live over the recorded body.
-	CardLayouts.draw_empty_mark(pt, ls, false)
-
-
-## True when the last redraw drew this empty zone's static layers from a ZoneMesh (tests, probes).
-func is_zone_merged() -> bool:
-	return _zone_merged
 
 
 ## Draws the state overlays (CardOverlays) on the internal overlay item from the painter snapshot the
@@ -860,19 +804,15 @@ func _flip_to(on: bool) -> void:
 		if flip_t != 0.0 and not on:
 			flip_t = 0.0
 		return
-	var tw := UIStyle.restart_tween(self, "flip_tw")
 	if UIStyle.reduce_motion:
+		UIStyle.kill_tween(self, &"flip_tw")
 		flip_t = 1.0 if on else 0.0
 		return
+	var tw := UIStyle.restart_tween(self, &"flip_tw")
 	tw.tween_property(self, "flip_t", 1.0 if on else 0.0, UIStyle.dur(0.32)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 # ---------------------------------------------------------------- forwarders (stable public statics)
-
-## Splits a long name for a two-line plate. See CardTextLayout.split_name.
-static func split_name(nm: String) -> PackedStringArray:
-	return CardTextLayout.split_name(nm)
-
 
 ## Hover tooltip: name plus wrapped card text. See CardText.tooltip_for.
 static func tooltip_for(v: Dictionary, width: int = CardText.TOOLTIP_WIDTH) -> String:
@@ -882,8 +822,3 @@ static func tooltip_for(v: Dictionary, width: int = CardText.TOOLTIP_WIDTH) -> S
 ## Rules text as printed on the card face. See CardText.card_text.
 static func card_text(v: Dictionary) -> String:
 	return CardText.card_text(v)
-
-
-## The one card-back design onto any CanvasItem. See CardBack.draw_art.
-static func draw_back_art(ci: CanvasItem, card: Rect2, s: float) -> void:
-	CardBack.draw_art(ci, card, s)

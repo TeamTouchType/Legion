@@ -35,6 +35,16 @@ func test_reward_costs_come_from_mode_config() -> void:
 	assert_int(int(s.cfg["rewards_per_game"])).is_equal(400)
 
 
+## Only a changed client can send it: the game offers a heal in campaign rooms alone.
+func test_a_heal_outside_a_campaign_is_refused_and_costs_nothing() -> void:
+	var s := _rewards_series()
+	var before: Dictionary = s.rewards[0].duplicate(true)
+	var said: Variant = s.submit(0, {"t": "reward_heal"})
+	assert_str(str(said)).is_equal("Choose a reward.")
+	assert_dict(s.rewards[0]).is_equal(before)
+	assert_int(s.campaign_hp).is_equal(0)
+
+
 func test_reward_costs_override_is_used() -> void:
 	# Arrange
 	var s := _rewards_series({"reward_costs": {"draft": 250, "add": 300, "duplicate": 200, "upgrade": 300, "remove": 100, "basic": 100, "extra_basic": 100}})
@@ -72,7 +82,7 @@ func test_add_a_card_accepts_an_extra_deck_card() -> void:
 	# Arrange
 	var s := _rewards_series()
 	var extra_id := -1
-	for id in s.choose_pool():
+	for id in CardOffers.choose_pool():
 		if CardDB.is_extra_category(String(CardDB.get_def(int(id))["category"])):
 			extra_id = int(id)
 			break
@@ -92,10 +102,10 @@ func test_reward_costing_more_than_gold_left_is_refused() -> void:
 	var e_dup := s.submit(0, {"t": "reward_duplicate", "deck_index": 5})
 	var e_up := s.submit(0, {"t": "reward_upgrade", "deck_index": 5})
 	# Assert
-	assert_str(e_add).is_equal(Series.NOT_ENOUGH_POINTS)
-	assert_str(e_dup).is_equal(Series.NOT_ENOUGH_POINTS)
-	assert_str(e_up).is_equal(Series.NOT_ENOUGH_POINTS)
-	assert_str(Series.NOT_ENOUGH_POINTS).is_equal("Not enough reward points.")
+	assert_str(e_add).is_equal(SeriesRewards.NOT_ENOUGH_GOLD)
+	assert_str(e_dup).is_equal(SeriesRewards.NOT_ENOUGH_GOLD)
+	assert_str(e_up).is_equal(SeriesRewards.NOT_ENOUGH_GOLD)
+	assert_str(SeriesRewards.NOT_ENOUGH_GOLD).is_equal("Not enough reward points.")
 	assert_int(s.decks[0].size()).is_equal(size)
 	assert_int(int(s.rewards[0]["left"])).is_equal(100)
 	# A 100-gold reward still works and finishes the rewards.
@@ -144,7 +154,7 @@ func test_upgrade_spends_200_gold_at_once_and_offers_three_upgrades() -> void:
 	assert_int(int(r["upgrade_index"])).is_equal(5)
 	assert_int(r["upgrade_offer"].size()).is_equal(3)
 	for k in r["upgrade_offer"]:
-		assert_bool(CardUpgrades.has_key(String(k))).is_true()
+		assert_array(CardUpgrades.keys()).contains([String(k)])
 	assert_bool(bool(r["done"])).is_false()
 
 

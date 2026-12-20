@@ -55,20 +55,14 @@ static func thumb_texture(r: Dictionary) -> Texture2D:
 			at.set_meta(GiltAvatar.ZOOM_META, 1.0)
 			_map_thumb = at
 		return _map_thumb
-	return card_art(art_id(r))
+	return CardArt.texture_for({"id": art_id(r)})
 
 
 ## The banner art of record `r` (the map on the table, or the opponent's card art).
 static func banner_texture(r: Dictionary) -> Texture2D:
 	if String(r["kind"]) == RunHistory.KIND_CAMPAIGN:
 		return load(MAP_ART) if ResourceLoader.exists(MAP_ART) else null
-	return card_art(art_id(r))
-
-
-## Card `id`'s art, or null.
-static func card_art(id: int) -> Texture2D:
-	var p := CardArt.path_for(id)
-	return load(p) if id > 0 and ResourceLoader.exists(p) else null
+	return CardArt.texture_for({"id": art_id(r)})
 
 
 ## The chip text of `n` reward events of kind `kind`.
@@ -168,7 +162,7 @@ class Row:
 		t.max_lines_visible = 2
 		t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		info.add_child(t)
-		var sub := Gilt.eyebrow("%s  ·  %s" % [RunHistory.kind_text(r).to_upper(), RunHistory.date_text(int(r["t"]))], 12,
+		var sub := Gilt.eyebrow("%s  ·  %s" % [HistoryText.kind_text(r).to_upper(), HistoryText.date_text(int(r["t"]))], 12,
 			Gilt.MUTED, 2.0)
 		sub.name = "Sub"
 		info.add_child(sub)
@@ -186,13 +180,10 @@ class Row:
 		mouse_exited.connect(func(): _ease(0.0))
 
 	func _ease(to: float) -> void:
-		if _tw != null and _tw.is_valid():
-			_tw.kill()
-		if UIStyle.reduce_motion or not is_inside_tree():
+		if UIStyle.reduce_motion:
 			_set_hot(to)
 			return
-		_tw = create_tween()
-		_tw.tween_method(_set_hot, _hot, to, UIStyle.motion("hover" if to > _hot else "hover_out"))
+		_tw = UIStyle.ease_to(self, _tw, _set_hot, _hot, to, UIStyle.motion("hover" if to > _hot else "hover_out"))
 
 	func _set_hot(k: float) -> void:
 		_hot = k
@@ -202,9 +193,7 @@ class Row:
 		var r := Rect2(Vector2.ZERO, size)
 		if selected:
 			GiltDraw.box(self, r, Color(0.118, 0.086, 0.055, 0.95), Color.TRANSPARENT, 4.0)
-			var w := Color(WIN, 0.13)
-			var pts := PackedVector2Array([Vector2(0, 0), r.size * Vector2(1, 0), r.size, Vector2(0, r.size.y)])
-			draw_polygon(pts, PackedColorArray([Color(w, 0.0), w, w, Color(w, 0.0)]))
+			GiltDraw.wash(self, r, Color(WIN, 0.0), Color(WIN, 0.13))
 			GiltDraw.box(self, r.grow(-0.75), Color.TRANSPARENT, Color(Gilt.GOLD, 0.9), 4.0, 1.5)
 			return
 		GiltDraw.box(self, r, Color(0.043, 0.035, 0.031, 0.35 + 0.35 * _hot), Gilt.LINE_SOFT.lerp(Gilt.LINE, _hot), 4.0)
@@ -277,7 +266,7 @@ class StatTile:
 			g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			h.add_child(g)
 		else:
-			var b := CampaignMapScreen.Badge.new(icon, Gilt.GOLD, 34.0, 0.46)
+			var b := RoomBadge.new(icon, Gilt.GOLD, 34.0, 0.46)
 			b.name = "Icon"
 			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			h.add_child(b)
@@ -346,9 +335,9 @@ class PathStrip:
 			var boss := k == "boss"
 			var px := BOSS if boss else NODE
 			var last_lost := lost and i == kinds.size() - 1
-			var col: Color = HistoryParts.LOSS if last_lost else CampaignMapScreen.KIND_COL.get(k, Gilt.GOLD)
-			var b := CampaignMapScreen.Badge.new(String(CampaignMapScreen.KIND_ICON.get(k, "circle-dot")), col, px,
-				CampaignMapScreen.BOSS_ICON_K if boss else CampaignMapScreen.KIND_ICON_K)
+			var col: Color = HistoryParts.LOSS if last_lost else RoomBadge.KIND_COL.get(k, Gilt.GOLD)
+			var b := RoomBadge.new(String(RoomBadge.KIND_ICON.get(k, "circle-dot")), col, px,
+				RoomBadge.BOSS_ICON_K if boss else RoomBadge.KIND_ICON_K)
 			b.name = "Node%d" % i
 			b.position = Vector2(roundf(slot_x(boss_slot(i)) - px / 2.0), roundf(LINE_Y - px / 2.0))
 			b.pivot_offset = b.size / 2.0
@@ -381,11 +370,11 @@ class PathStrip:
 			draw_circle(Vector2(slot_x(i), LINE_Y), r, Color(0.051, 0.043, 0.039, 0.85), true, -1.0, true)
 			draw_arc(Vector2(slot_x(i), LINE_Y), r, 0.0, TAU, 40, Color(Gilt.GOLD, 0.22), 1.0, true)
 			if boss:
-				var ic := Gilt.icon(String(CampaignMapScreen.KIND_ICON["boss"]))
+				var ic := Gilt.icon(String(RoomBadge.KIND_ICON["boss"]))
 				if ic != null:
-					var s := BOSS * CampaignMapScreen.BOSS_ICON_K
+					var s := BOSS * RoomBadge.BOSS_ICON_K
 					draw_texture_rect(ic, Rect2(Vector2(slot_x(i), LINE_Y) - Vector2(s, s) / 2.0, Vector2(s, s)), false,
-						Color(CampaignMapScreen.KIND_COL["boss"], 0.3))
+						Color(RoomBadge.KIND_COL["boss"], 0.3))
 		if lost and done > 0:
 			var c := Vector2(slot_x(boss_slot(done - 1)), LINE_Y) + Vector2(NODE / 2.0 - 3.0, -NODE / 2.0 + 3.0)
 			draw_circle(c, 7.0, Color("0d0b0a"), true, -1.0, true)
@@ -404,7 +393,7 @@ class PathStrip:
 ## Owner, 14 Dec 2026 (#30): "when you hover over a room on the path taken section it should show a tooltip of the card
 ## that was on the map for that room". A hover area over one room's badge: the badge swells a little while hovered, and
 ## its tooltip is that room's map card: a fight's card face (the game's CardWidget, as the final deck's) or a ? or rest
-## room's own card back (CampaignMapScreen.BACK_ART). No tooltip when the room had neither.
+## room's own card back (RoomBadge.BACK_ART). No tooltip when the room had neither.
 class RoomTip:
 	extends Control
 
@@ -429,18 +418,16 @@ class RoomTip:
 
 	## True when the room showed a card on the map: a fight's card, or a ? or rest room's back.
 	func has_card() -> bool:
-		return art > 0 or CampaignMapScreen.BACK_ART.has(kind)
+		return art > 0 or RoomBadge.BACK_ART.has(kind)
 
 	func _hover(on: bool) -> void:
 		if on:
 			Sfx.hover_card()
-		if _tw != null:
-			_tw.kill()
 		var to := Vector2.ONE * (GROW if on else 1.0)
-		if UIStyle.reduce_motion or not is_inside_tree():
+		if UIStyle.reduce_motion:
 			badge.scale = to
 			return
-		_tw = create_tween()
+		_tw = UIStyle.retween(self, _tw)
 		_tw.tween_property(badge, "scale", to, UIStyle.motion("hover" if on else "hover_out")).set_trans(Tween.TRANS_SINE) \
 			.set_ease(Tween.EASE_OUT)
 
@@ -450,15 +437,15 @@ class RoomTip:
 	## The room's map card at CARD size (null when it had none).
 	func card() -> Control:
 		if art > 0:
-			var w := CardWidget.new().setup(GameRewardPanels.card_view(Series.card_summary(art), []), "hand")
+			var w := CardWidget.new().setup(DeckView.card_view(Series.card_summary(art), []), "hand")
 			w.name = "RoomCard"
 			GameUi.resize_card(w, CARD)
 			w.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			return w
-		if CampaignMapScreen.BACK_ART.has(kind):
+		if RoomBadge.BACK_ART.has(kind):
 			var t := TextureRect.new()
 			t.name = "RoomBack"
-			t.texture = load(String(CampaignMapScreen.BACK_ART[kind]))
+			t.texture = load(String(RoomBadge.BACK_ART[kind]))
 			t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			t.custom_minimum_size = CARD
@@ -527,7 +514,7 @@ class GameCard:
 			row.add_theme_constant_override("separation", 8)
 			row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			v.add_child(row)
-			var av := GiltAvatar.new(HistoryParts.card_art(mvp), 28.0)
+			var av := GiltAvatar.new(CardArt.texture_for({"id": mvp}), 28.0)
 			av.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			row.add_child(av)
 			var col := VBoxContainer.new()
@@ -541,22 +528,25 @@ class GameCard:
 			nm.clip_text = true
 			nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			col.add_child(nm)
+		var tags: Array[GiltTag] = []
+		for kc in HistoryParts.event_counts(g["events"]):
+			var c: Array = HistoryParts.EVENT_CHIPS.get(String(kc[0]), ["circle-dot"])
+			tags.append(GiltTag.new(HistoryParts.event_text(String(kc[0]), int(kc[1])), String(c[0])))
+		if bool(g["forfeit"]):
+			tags.append(GiltTag.new("Forfeited", "flag", HistoryParts.ASH))
+		if not tags.is_empty():
+			v.add_child(_chips(tags))
+
+	static func _chips(tags: Array[GiltTag]) -> HFlowContainer:
 		var chips := HFlowContainer.new()
 		chips.name = "Events"
 		chips.add_theme_constant_override("h_separation", 6)
 		chips.add_theme_constant_override("v_separation", 6)
 		chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		for kc in HistoryParts.event_counts(g["events"]):
-			var c: Array = HistoryParts.EVENT_CHIPS.get(String(kc[0]), ["circle-dot"])
-			var tag := GiltTag.new(HistoryParts.event_text(String(kc[0]), int(kc[1])), String(c[0]))
+		for tag in tags:
 			tag.set_size_px(13, 26.0)
 			chips.add_child(tag)
-		if bool(g["forfeit"]):
-			var ft := GiltTag.new("Forfeited", "flag", HistoryParts.ASH)
-			ft.set_size_px(13, 26.0)
-			chips.add_child(ft)
-		if chips.get_child_count() > 0:
-			v.add_child(chips)
+		return chips
 
 	## Its content and the padding (the content's size is only known once the fonts apply, in the tree).
 	func _get_minimum_size() -> Vector2:
@@ -569,40 +559,28 @@ class GameCard:
 		var r := Rect2(Vector2.ZERO, size)
 		var col := HistoryParts.WIN if bool(game["won"]) else HistoryParts.LOSS
 		GiltDraw.box(self, r, Color(0.051, 0.043, 0.039, 0.8), Color.TRANSPARENT, 3.0)
-		var top := Color(col, 0.08)
-		var pts := PackedVector2Array([Vector2.ZERO, Vector2(r.size.x, 0), r.size, Vector2(0, r.size.y)])
-		draw_polygon(pts, PackedColorArray([top, top, Color(col, 0.0), Color(col, 0.0)]))
+		GiltDraw.wash_down(self, r, Color(col, 0.08), Color(col, 0.0))
 		GiltDraw.box(self, r, Color.TRANSPARENT, Color(col, 0.35), 3.0)
 
 
 ## The final deck's last tile (design "More Cards"): "+22" on a dashed frame (no "more" under it: the count says it);
 ## it opens the full deck.
 class MoreTile:
-	extends BaseButton
+	extends GiltPress
 
 	var count := 0
-	var _hot := false
 
 	func _init(n: int, sz: Vector2) -> void:
+		super()
 		count = n
 		name = "More"
 		custom_minimum_size = sz
-		focus_mode = Control.FOCUS_NONE
-		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		mouse_entered.connect(func():
-			_hot = true
-			Sfx.hover_item()
-			queue_redraw())
-		mouse_exited.connect(func():
-			_hot = false
-			queue_redraw())
+		mouse_entered.connect(Sfx.hover_item)
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
-		GiltDraw.box(self, r, Color(0.051, 0.043, 0.039, 0.8 if not _hot else 0.95), Color.TRANSPARENT, 6.0)
-		var col := Color(Gilt.GOLD, 0.4 if not _hot else 0.8)
-		var pts := [Vector2(0.5, 0.5), Vector2(size.x - 0.5, 0.5), Vector2(size.x - 0.5, size.y - 0.5), Vector2(0.5, size.y - 0.5)]
-		for i in 4:
-			draw_dashed_line(pts[i], pts[(i + 1) % 4], col, 1.0, 4.0, true, true)
+		GiltDraw.box(self, r, Color(0.051, 0.043, 0.039, 0.95 if is_lit() else 0.8), Color.TRANSPARENT, 6.0)
+		var col := Color(Gilt.GOLD, 0.8 if is_lit() else 0.4)
+		GiltDraw.dashed_box(self, r.grow(-0.5), col, true)
 		var hf := Gilt.heading_font(1.0, 600)
-		GiltDraw.text_centered(self, hf, r, "+%d" % count, 30, Gilt.GOLD_L.lerp(Color.WHITE, 0.3 if _hot else 0.0))
+		GiltDraw.text_centered(self, hf, r, "+%d" % count, 30, Gilt.GOLD_L.lerp(Color.WHITE, 0.3 if is_lit() else 0.0))

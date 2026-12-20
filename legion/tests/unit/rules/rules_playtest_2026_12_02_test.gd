@@ -419,7 +419,7 @@ func test_a_blocked_summon_from_draw_does_not_name_the_card() -> void:
 func test_a_hidden_cards_effect_label_is_masked_in_public_text() -> void:
 	var m := TB.make()
 	var sp := TB.card(m, 0, SWEEPER)
-	m.push_frame(m.make_frame(sp, 0, [{"op": "log", "text": "Contracted Sweeper: no effect can be applied."}], m.name_of(sp)))
+	m.push_frame(m.make_frame(sp, 0, [{"op": "mode", "options": []}], m.name_of(sp)))
 	m.run()
 	_private_to(m, 0, "Contracted Sweeper")
 	assert_bool(_log(m, 1).contains("A hidden card: no effect can be applied.")).is_true()
@@ -428,7 +428,7 @@ func test_a_hidden_cards_effect_label_is_masked_in_public_text() -> void:
 func test_a_public_cards_effect_label_stays_public() -> void:
 	var m := TB.make()
 	var u := TB.unit(m, 0, KINGPIN, 0)
-	m.push_frame(m.make_frame(u, 0, [{"op": "log", "text": "Kingpin of the Marked Claw: no effect can be applied."}], m.name_of(u)))
+	m.push_frame(m.make_frame(u, 0, [{"op": "mode", "options": []}], m.name_of(u)))
 	m.run()
 	assert_bool(_log(m, 1).contains("Kingpin of the Marked Claw")).is_true()
 

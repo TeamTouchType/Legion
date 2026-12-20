@@ -21,5 +21,4 @@ func _draw() -> void:
 	if filled:
 		GiltDraw.diamond(self, c, size.x, size.y)
 	else:
-		var dark := Color("2a221a")
-		GiltDraw.diamond(self, c, size.x, size.y, 1.0, [dark, dark, dark], Gilt.GOLD_D)
+		GiltDraw.diamond(self, c, size.x, size.y, 1.0, [Gilt.PIP_DARK, Gilt.PIP_DARK, Gilt.PIP_DARK], Gilt.GOLD_D)

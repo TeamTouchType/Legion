@@ -67,12 +67,12 @@ func test_draft_pools_and_reward_offers_never_hold_a_transformed_form() -> void:
 	var s := Series.new()
 	s.setup({"seed": 3, "best_of": 1})
 	for cat in ["unit", "spell", "trap", "power", "extra"]:
-		var pool: Array = s._draft_pool(cat)
+		var pool: Array = CardOffers.pool(cat)
 		assert_array(pool).not_contains([LARVA, SIPHONOPHORE])
-		var rewards: Array = Series.reward_pool(cat)
+		var rewards: Array = CardOffers.pool(cat)
 		assert_array(rewards).not_contains([LARVA, SIPHONOPHORE])
-	assert_array(s._draft_pool("unit")).contains([SPAWN])
-	assert_array(Series.reward_pool("unit")).contains([SPAWN])
+	assert_array(CardOffers.pool("unit")).contains([SPAWN])
+	assert_array(CardOffers.pool("unit")).contains([SPAWN])
 
 
 func test_starter_decks_hold_only_collectible_cards() -> void:

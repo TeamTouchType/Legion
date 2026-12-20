@@ -9,7 +9,7 @@ const EXPAND_PX := 22.0
 const EXPAND_ICON_PX := 13.0
 
 ## D3: the header's expand button (a Lucide maximize icon, no text): opens the choice's card list in a big
-## modal. Shown only while the pane lists cards (GamePromptBanner._render_tray).
+## modal. Shown only while the pane lists cards (PromptWell).
 var expand_button: GiltRoundButton
 
 

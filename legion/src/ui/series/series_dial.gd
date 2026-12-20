@@ -1,19 +1,25 @@
 class_name SeriesDial
-extends GiltMedallion
+extends Control
 ## The series dial of the Gilt series pages ("THE SERIES" panel of deck-select.png / reward-screen.png):
 ## a dark disc with a 2 px gold ring shading from pale gold (top) to bronze (bottom), an optional faint
 ## inner ring, "BEST OF" in Cormorant italic and the series length in large Cinzel. With `orbit` four
 ## small gold diamonds sit on the ring (top, right, bottom, left), as on the deck choice.
-## Built on GiltMedallion (the kit's medallion) with the exact design values; display only.
+## Display only.
+
+var best_of := 3
+## The disc's diameter.
+var px := 150.0
 
 ## The four ring diamonds and the faint inner ring (the deck-choice dial; the rewards dial has neither).
 var orbit := true
 
 
 func _init(p_best_of: int = 3, p_px: float = 150.0, p_orbit: bool = true) -> void:
-	super(p_best_of, p_px, false)
+	best_of = p_best_of
+	px = p_px
 	orbit = p_orbit
 	name = "SeriesDial"
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(px + 24.0, px + 24.0) if orbit else Vector2(px, px)
 
 
@@ -32,14 +38,7 @@ func _draw() -> void:
 	for i in 5:
 		draw_circle(c + Vector2(0, 3), r + 1.0 + i * 2.5, Color(0, 0, 0, 0.09))
 	draw_circle(c, r, Color(0.043, 0.035, 0.031, 0.94))
-	# 2 px ring: pale gold at the top shading to bronze at the bottom (border-image 180deg F3DDA4 -> 8A6230).
-	var n := 128
-	for i in n:
-		var a0 := TAU * float(i) / n
-		var a1 := TAU * float(i + 1) / n
-		# sin() of the mid angle runs -1 at the top to +1 at the bottom (y grows downwards).
-		var col := Gilt.GOLD_L.lerp(Color("8a6230"), clampf((sin((a0 + a1) / 2.0) + 1.0) / 2.0, 0.0, 1.0))
-		draw_arc(c, r - 1.0, a0, a1 + 0.002, 2, col, 2.0, true)
+	GiltDraw.dial_ring(self, c, r, 128)
 	if orbit:
 		draw_arc(c, r - 10.0, 0, TAU, 96, Color(0.788, 0.631, 0.369, 0.25), 1.0, true)
 		for d in [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]:

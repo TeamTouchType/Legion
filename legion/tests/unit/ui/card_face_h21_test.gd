@@ -34,26 +34,7 @@ func _trace(w: CardWidget) -> Array:
 	return w.text_trace()
 
 
-# ---------------------------------------------------------------- H10 rules text fits
-
-func test_fit_para_too_long_text_is_cut_to_the_box_with_an_ellipsis() -> void:
-	var txt := CardText.card_text(_view(LONG_TEXT_ID))
-	var w := 56.0
-	var h := 22.0
-	var tp := CardTextLayout.fit_para(txt, UIStyle.font_body(), 6, 6, w, h)
-	var shown := CardTextLayout.shown_text(tp, txt)
-	var drawn_h := 0.0
-	for i in tp.get_line_count():
-		drawn_h += tp.get_line_size(i).y
-	assert_float(drawn_h).is_less_equal(h + 0.5)
-	assert_str(shown).ends_with(CardTextLayout.ELLIPSIS)
-	assert_bool(txt.begins_with(shown.trim_suffix(CardTextLayout.ELLIPSIS))).is_true()
-
-
-func test_fit_para_text_that_fits_is_shown_whole() -> void:
-	var tp := CardTextLayout.fit_para("Draw a card.", UIStyle.font_body(), 10, 6, 100.0, 40.0)
-	assert_str(CardTextLayout.shown_text(tp, "")).is_equal("Draw a card.")
-
+# ---------------------------------------------------------------- no rules on a front
 
 ## Gilt card (owner, 5 Dec 2026): the front shows art, name and category only; the rules live on the
 ## flipped back and in the side panel, so no rules paragraph is ever drawn on a front.
@@ -82,11 +63,6 @@ func test_selected_card_draws_above_later_zones_and_drops_back_when_cleared() ->
 	assert_int(card.z_index).is_equal(0)
 
 
-## The name records of a widget's last draw: "line" traces whose text is (part of) the card name.
-func _name_lines(trace: Array, nm: String) -> Array:
-	return trace.filter(func(r): return r[0] == "line" and (nm.begins_with(String(r[1]).trim_suffix(CardTextLayout.ELLIPSIS)) or String(r[1]).ends_with(")")))
-
-
 # ---------------------------------------------------------------- H14 / H19 one-line names
 
 func test_long_names_show_whole_on_one_line_on_every_kind() -> void:
@@ -106,16 +82,6 @@ func test_long_names_show_whole_on_one_line_on_every_kind() -> void:
 			assert_float(float(lines[0][4])).override_failure_message("%s overruns the banner on %s" % [nm, kind]).is_less_equal(banner.size.x * share + 0.5)
 
 
-func test_name_fit_shrinks_first_then_condenses_within_the_plate() -> void:
-	var font := UIStyle.font_display(600)
-	var short_fit := CardTextLayout.fit_name_line("Dante", 75.0, 10.5, 9.0, font, 1.0)
-	assert_float(float(short_fit[1])).is_equal(1.0)
-	var nm := "Anduras, Fisherman of the Ocean Tribe"
-	var fit := CardTextLayout.fit_name_line(nm, 75.0, 10.5, 9.0, font, 1.0)
-	assert_float(float(fit[1])).is_less(1.0)
-	assert_float(font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fit[0])).x * float(fit[1])).is_less_equal(75.01)
-
-
 # ---------------------------------------------------------------- Gilt category line
 
 func test_category_word_is_centred_under_the_name() -> void:
@@ -131,16 +97,63 @@ func test_category_word_is_centred_under_the_name() -> void:
 		assert_float(mid).is_equal_approx(w.size.x / 2.0, 1.0)
 
 
-# ---------------------------------------------------------------- H16 rounded art window
+# ---------------------------------------------------------------- stats that vary
 
-func test_art_window_corner_is_concentric_with_the_frame_corner() -> void:
-	var pt := CardPainter.new(null)
-	pt.s = 1.0
-	var r := CardLayouts.art_radius(pt, CardLayouts.RADIUS_SMALL, CardLayouts.FIELD)
-	var inset := float(CardLayouts.FIELD["art"][0])
-	assert_float(r).is_equal_approx(CardLayouts.RADIUS_SMALL - inset + CardLayouts.ART_RADIUS_EXTRA, 0.001)
-	assert_float(r).is_greater(1.0)
+## The texts of the ATK and DEF badges of a widget's last draw.
+func _stat_texts(trace: Array) -> Array:
+	return trace.filter(func(r): return r[0] == "centred" and r.size() > 4 and r[4] in ["atk", "def"]).map(func(r): return r[1])
 
+
+func test_a_stat_that_varies_reads_a_question_mark_on_the_face() -> void:
+	# Shapeshifter Loak (#19) is printed ?/?: the face says so, as the Card details pane does, not 0/0.
+	for kind in ["hand", "mini", "big", "board"]:
+		var w := _widget(MatchView.def_view(19), kind)
+		assert_array(_stat_texts(await _trace(w))).override_failure_message(kind).is_equal(["?", "?"])
+
+
+func test_a_combat_preview_still_shows_its_number_on_a_stat_that_varies() -> void:
+	var w := _widget(MatchView.def_view(19), "board")
+	w.set_preview("atk", 12, 0)
+	assert_array(_stat_texts(await _trace(w))).is_equal(["12", "?"])
+
+
+func test_a_stat_of_zero_still_reads_zero() -> void:
+	var v := _view(1)
+	v["atk"] = 0
+	assert_array(_stat_texts(await _trace(_widget(v, "hand")))).is_equal(["0", str(v["def"])])
+
+
+# ---------------------------------------------------------------- the flip under reduced motion
+
+func test_a_flip_under_reduced_motion_turns_at_once_without_an_empty_tween() -> void:
+	var was := UIStyle.reduce_motion
+	UIStyle.reduce_motion = true
+	var w := _widget(_view(LONG_TEXT_ID), "hand")
+	w.flip_on_hover = true
+	w._flip_to(true)
+	var tw = w.get_meta(&"flip_tw") if w.has_meta(&"flip_tw") else null
+	UIStyle.reduce_motion = was
+	assert_float(w.flip_t).is_equal(1.0)
+	assert_bool(tw is Tween and (tw as Tween).is_valid()).is_false()
+
+
+func test_reduced_motion_stops_a_flip_under_way() -> void:
+	var was := UIStyle.reduce_motion
+	UIStyle.reduce_motion = false
+	var w := _widget(_view(LONG_TEXT_ID), "hand")
+	w.flip_on_hover = true
+	w._flip_to(true)
+	await get_tree().process_frame
+	UIStyle.reduce_motion = true
+	w._flip_to(false)
+	for i in 3:
+		await get_tree().process_frame
+	var at := w.flip_t
+	UIStyle.reduce_motion = was
+	assert_float(at).is_equal(0.0)
+
+
+# ---------------------------------------------------------------- rounded outline
 
 func test_rounded_window_outline_stays_inside_and_cuts_the_corner() -> void:
 	var rect := Rect2(3, 3, 79, 79)

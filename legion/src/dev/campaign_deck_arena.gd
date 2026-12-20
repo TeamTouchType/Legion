@@ -28,6 +28,7 @@ const ROOM_W := {"combat": 0.62, "unknown": 0.16, "elite": 0.11, "rest": 0.11}
 const GOLD := {"combat": 200, "elite": 400, "unknown": 200}
 const DRAFT_W := {"unit": 0.35, "spell": 0.2, "trap": 0.15, "power": 0.1, "extra": 0.2}
 
+var deck_score := BotDeckScore.new(BotWeights.new())
 var opts := {"tiers": "1-13", "suite": "all", "decks": "res://data/campaign_decks.json", "players": 4, "games": 2, "seed": 1,
 	"part": 0, "parts": 1, "out": "", "deep": false}
 var decks: Array = []
@@ -50,7 +51,7 @@ func _run() -> void:
 	print("ARENA run start")
 	CardDB.ensure_loaded()
 	if not opts["deep"]:
-		BotBrain.tune({"DEEP": 0})
+		BotWeights.tune({"DEEP": 0})
 	var f := FileAccess.open(String(opts["decks"]), FileAccess.READ)
 	decks = JSON.parse_string(f.get_as_text())["decks"]
 	for d in decks:
@@ -65,7 +66,7 @@ func _run() -> void:
 		var c := String(d["category"])
 		if c == "basic_unit":
 			basics.append(id)
-		elif Series.is_offerable(id):
+		elif CardOffers.is_offerable(id):
 			pools["extra" if CardDB.is_extra_category(c) else c].append(id)
 	if String(opts["out"]) != "":
 		out_file = FileAccess.open(String(opts["out"]), FileAccess.WRITE)
@@ -112,12 +113,12 @@ func _suite_scores() -> void:
 	if int(opts["part"]) != 0:
 		return
 	for d in decks:
-		_emit({"suite": "scores", "deck": d["id"], "tier": int(d["tier"]), "kind": d["kind"], "score": BotDeckScore.score(_ids(d)),
+		_emit({"suite": "scores", "deck": d["id"], "tier": int(d["tier"]), "kind": d["kind"], "score": deck_score.score(_ids(d)),
 			"size": _ids(d).size()})
 	for fl in range(1, 14):
 		for k in int(opts["players"]):
 			var pd := player_deck(fl, _player_seed(fl, k))
-			_emit({"suite": "scores", "deck": "player-f%02d-%d" % [fl, k], "tier": fl, "kind": "player", "score": BotDeckScore.score(pd),
+			_emit({"suite": "scores", "deck": "player-f%02d-%d" % [fl, k], "tier": fl, "kind": "player", "score": deck_score.score(pd),
 				"size": pd.size(), "cards": pd})
 
 
@@ -210,7 +211,7 @@ func player_deck(fl: int, seed_value: int) -> Array:
 			var foe: Dictionary = beaten[rng.randi_range(0, beaten.size() - 1)]
 			var spoil_pool := []
 			for id in _ids(foe):
-				if CardDB.get_def(id)["category"] != "basic_unit" and Series.is_offerable(id) and not (id in spoil_pool):
+				if CardDB.get_def(id)["category"] != "basic_unit" and CardOffers.is_offerable(id) and not (id in spoil_pool):
 					spoil_pool.append(id)
 			if not spoil_pool.is_empty():
 				deck.append(_best(deck, _offer(spoil_pool, 3, rng)))
@@ -267,7 +268,7 @@ func _best(deck: Array, offer: Array) -> int:
 	var best := int(offer[0])
 	var best_s := -INF
 	for id in offer:
-		var s := BotDeckScore.score(deck + [int(id)])
+		var s := deck_score.score(deck + [int(id)])
 		if s > best_s:
 			best_s = s
 			best = int(id)

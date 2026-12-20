@@ -17,7 +17,7 @@ var saved_provider: Callable
 
 func before_test() -> void:
 	PlayerStats.clear()
-	_wipe(ROOT)
+	TestFiles.wipe_dir(ROOT)
 	DirAccess.make_dir_recursive_absolute(ROOT)
 	saved_dir = Telemetry.DIR
 	saved_settings = Telemetry.SETTINGS_PATH
@@ -36,19 +36,8 @@ func after_test() -> void:
 	Telemetry.instance = null
 	PlayerStats.PATH = PlayerStats.TEST_PATH
 	PlayerStats.clear()
-	_wipe(ROOT)
+	TestFiles.wipe_dir(ROOT)
 	StatsSync.set_status("local")
-
-
-func _wipe(path: String) -> void:
-	var da := DirAccess.open(path)
-	if da == null:
-		return
-	for d in da.get_directories():
-		_wipe(path.path_join(d))
-	for f in da.get_files():
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
 
 
 func _sync() -> StatsSync:

@@ -5,6 +5,8 @@ extends Node
 ## The UI never touches rules state directly.
 
 signal view_changed(view: Dictionary)
+## Emitted by whoever owns the seat's session (the session launcher, the tutorial host), not by the client itself.
+@warning_ignore("unused_signal")
 signal status_changed(text: String)
 
 var seat: int = 0
@@ -13,7 +15,7 @@ var label: String = ""
 
 
 ## Sends a command to the authority. Results arrive as a new view (or an error).
-func send(cmd: Dictionary) -> void:
+func send(_cmd: Dictionary) -> void:
 	push_error("SeatClient.send not implemented")
 
 

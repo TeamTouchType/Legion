@@ -3,7 +3,7 @@ transparency where the edges are furled/curled, and behind it should be a wooden
 
 Writes two files from the untouched original, so a re-run always gives the same result:
 
-  * legion/assets/art/campaign/map_parchment.webp: the parchment of map_background.webp with its torn and
+  * legion/assets/art/campaign/map_parchment.webp: the parchment of tools/art_sources/map_background.webp with its torn and
     curled edges truly transparent. The original sits on a flat, semi-transparent grey (about RGB 72,71,69 at
     alpha 0.28) that showed as a grey band round the map. Every pixel is un-mixed from that grey: a pixel of
     alpha a holds a share f = (a - A_BG) / (1 - A_BG) of parchment over the grey, so its new alpha is f and its
@@ -17,6 +17,11 @@ Writes two files from the untouched original, so a re-run always gives the same 
 """
 from __future__ import annotations
 
+import sys
+if sys.argv[1:] in (["-h"], ["--help"]):   # help first: nothing runs and no library below is needed
+    print(__doc__)
+    sys.exit(0)
+
 import os
 
 import numpy as np
@@ -24,7 +29,8 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART = os.path.join(ROOT, "legion", "assets", "art", "campaign")
-SRC = os.path.join(ART, "map_background.webp")
+# The untouched original: an input of this script only, kept outside the game project.
+SRC = os.path.join(ROOT, "tools", "art_sources", "map_background.webp")
 OUT_MAP = os.path.join(ART, "map_parchment.webp")
 OUT_WOOD = os.path.join(ART, "wood_table.webp")
 # The grain the planks are cut from (the project wood material, greyscale relief).

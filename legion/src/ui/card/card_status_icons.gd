@@ -27,8 +27,6 @@ const DEBUFF_COLOR := Color("e8605a")
 const TOKEN := Color(0.05, 0.04, 0.035, 0.92)
 const GLYPH := Color(0.97, 0.94, 0.86)
 const BADGE := Color(0.06, 0.05, 0.04, 0.97)
-## Gap between icons, as a fraction of the icon size.
-const GAP_K := 0.12
 ## Corner radius of a debuff token, as a fraction of its half-size.
 const SQUARE_ROUND_K := 0.34
 
@@ -110,49 +108,6 @@ static func badge(key: String) -> Texture2D:
 	return _badges[key]
 
 
-## Lays the view's icons out in rows of `size`-px icons (base units) from x0 to x1, the first row's
-## bottom at `y_bottom`, further rows stacking upward, at most `rows` rows; whatever does not fit
-## collapses into a "+N" token at the end of the last row. `align` centres the rows when 0.5.
-static func draw_rows(pt: CardPainter, x0: float, x1: float, y_bottom: float, size: float, rows: int, align: float = 0.0) -> void:
-	var list := entries(pt.view)
-	if list.is_empty():
-		return
-	var s := pt.s
-	var d := size * s
-	var gap := d * GAP_K
-	var per_row := maxi(1, int(floor(((x1 - x0) * s + gap) / (d + gap))))
-	var cap := per_row * rows
-	var shown := list
-	var more := 0
-	if list.size() > cap:
-		shown = list.slice(0, cap - 1)
-		more = list.size() - shown.size()
-	var n_tokens := shown.size() + (1 if more > 0 else 0)
-	var i := 0
-	var row := 0
-	while i < n_tokens:
-		var count := mini(per_row, n_tokens - i)
-		var row_w := float(count) * d + float(count - 1) * gap
-		var x := x0 * s + ((x1 - x0) * s - row_w) * align
-		var cy := y_bottom * s - d / 2.0 - float(row) * (d + gap)
-		for j in count:
-			var c := Vector2(x + d / 2.0 + float(j) * (d + gap), cy)
-			if i < shown.size():
-				draw_icon(pt, c, d / 2.0, shown[i])
-			else:
-				_more_token(pt, c, d / 2.0, more, list.slice(shown.size()))
-			i += 1
-		row += 1
-
-
-## One status token centred on `c` (face space) with half-size `r`. Records its hit rect.
-static func draw_icon(pt: CardPainter, c: Vector2, r: float, e: Dictionary) -> void:
-	pt.upright_begin(c)
-	draw_token(pt.ci, c, r, String(e["key"]), int(e["n"]), int(e["k"]), true, pt.text_os)
-	pt.upright_end()
-	_hit(pt, c, r, String(e["label"]), StatusHelp.describe(String(e["key"]), pt.view.get("mine")), String(e["key"]))
-
-
 ## The token for `n` stacks of status `key` (kind `k`) on any CanvasItem, centred on `c`, half-size
 ## `r`; `count` shows the stack badge (above 1, and always for Runes). `text_os` is the text raster
 ## oversampling (0 = the viewport's own).
@@ -192,16 +147,6 @@ static func draw_token(ci: CanvasItem, c: Vector2, r: float, key: String, n: int
 		_count_badge(ci, c + Vector2(r * 0.74, r * 0.72), r * 0.6, str(n), rim, text_os)
 
 
-## "+N" token for statuses that did not fit; its tooltip lists them.
-static func _more_token(pt: CardPainter, c: Vector2, r: float, more: int, rest: Array) -> void:
-	pt.upright_begin(c)
-	pt.ci.draw_circle(c, r, UIStyle.MUTED, true, -1.0, true)
-	pt.ci.draw_circle(c, r - maxf(1.0, r * 0.13), TOKEN, true, -1.0, true)
-	pt.text_c(UIStyle.font_bold(), "+%d" % more, c, maxi(CardPainter.MIN_FS, roundi(r * 1.05)), UIStyle.TEXT)
-	pt.upright_end()
-	_hit(pt, c, r, "\n".join(rest.map(func(e): return e["label"])), "\n".join(rest.map(func(e): return StatusHelp.describe(String(e["key"]), pt.view.get("mine")))))
-
-
 static func _count_badge(ci: CanvasItem, c: Vector2, r: float, txt: String, rim: Color, text_os: float) -> void:
 	var font := UIStyle.font_bold()
 	var fs := maxi(CardPainter.MIN_FS, roundi(r * 1.6))
@@ -226,13 +171,6 @@ static func _count_badge(ci: CanvasItem, c: Vector2, r: float, txt: String, rim:
 		ci.draw_style_box(sb2, Rect2(c.x - w / 2.0 + ib, c.y - r + ib, w - ib * 2.0, r * 2.0 - ib * 2.0))
 	var pos := Vector2(c.x - tw / 2.0, c.y + r * 0.04 + (font.get_ascent(fs) - font.get_descent(fs)) / 2.0)
 	ci.draw_string(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE, TextServer.JUSTIFICATION_KASHIDA | TextServer.JUSTIFICATION_WORD_BOUND, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, text_os)
-
-
-## Records the widget-space rect of an icon centred on face point `c` (plus a small margin), its
-## name and its effect (the tip's second section).
-static func _hit(pt: CardPainter, c: Vector2, r: float, label: String, detail: String = "", key: String = "") -> void:
-	var face := Rect2(c - Vector2(r, r) * 1.1, Vector2(r, r) * 2.2)
-	pt.hits.append({"rect": pt.face_xform() * face, "label": label, "detail": detail, "key": key})
 
 
 ## A status token as a Control (the card details panel's status rows, the status tooltip's header):

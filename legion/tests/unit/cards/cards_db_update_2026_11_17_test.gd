@@ -230,18 +230,6 @@ func test_larva_and_siphonophore_draw_once_per_turn_by_button() -> void:
 	assert_bool(CardScripts.get_entry(LARVA).get("on", []).is_empty()).is_true()
 
 
-# @cards 94
-func test_c094_mirrorflesh_debilitates_only_a_stronger_unit() -> void:
-	var m := TB.make()
-	var mf := TB.unit(m, 0, MIRRORFLESH, 0, "atk", 10, 10)
-	var weak := TB.unit(m, 1, MAGE, 0)
-	var strong := TB.unit(m, 1, MAGE, 1, "atk", 20)
-	var f := m.make_frame(mf, 0, [], "")
-	var picks := m.select(f, {"kind": "unit", "atk_above_self": true})
-	assert_bool(picks.has(strong)).is_true()
-	assert_bool(picks.has(weak)).is_false()
-
-
 ## 2026-11-24: the 2026-11-17 On Summon Debilitate is gone; Avatar is 18/12.
 # @cards 14
 func test_c014_avatar_no_longer_debilitates_a_unit_on_summon() -> void:

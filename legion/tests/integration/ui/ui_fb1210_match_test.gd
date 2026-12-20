@@ -185,11 +185,11 @@ func test_details_pane_category_tag_carries_the_category_icon() -> void:
 func test_clicking_a_pile_row_does_not_expand_it() -> void:
 	var uid := TB.card(m, gs.me(), TB.WATER, "spent")
 	await _refresh()
-	gs.details.show_pile("spent")
+	gs.piles.open("spent")
 	await await_idle_frame()
-	_left_click(gs.details.pile_row(uid))
+	_left_click(gs.piles.row_of(uid))
 	await await_idle_frame()
-	var row := gs.details.pile_row(uid)
+	var row := gs.piles.row_of(uid)
 	assert_object(row.find_child("RowDetails", true, false)).is_null()
 	assert_bool(row.find_children("*", "CardDetailsPanel", true, false).is_empty()).is_true()
 

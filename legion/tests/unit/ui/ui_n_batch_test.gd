@@ -32,19 +32,19 @@ func _field_unit(atk, def, printed_atk, printed_def, base_atk = null, base_def =
 func test_question_mark_unit_trend_compares_with_its_given_base() -> void:
 	# Ultimate Dragon (?/?) became 30/24 on arrival, then +6 ATK and -4 DEF from effects.
 	var v := _field_unit(36, 20, null, null, 30, 24)
-	assert_int(CardStatBadge.trend(v, true)).is_equal(1)
-	assert_int(CardStatBadge.trend(v, false)).is_equal(-1)
+	assert_int(GiltCardFace.stat_trend(v, true)).is_equal(1)
+	assert_int(GiltCardFace.stat_trend(v, false)).is_equal(-1)
 	# Unchanged from its base: no colour.
-	assert_int(CardStatBadge.trend(_field_unit(30, 24, null, null, 30, 24), true)).is_equal(0)
+	assert_int(GiltCardFace.stat_trend(_field_unit(30, 24, null, null, 30, 24), true)).is_equal(0)
 
 
 func test_printed_unit_trend_still_compares_with_printed_stats() -> void:
 	var v := _field_unit(10, 6, 8, 8)
-	assert_int(CardStatBadge.trend(v, true)).is_equal(1)
-	assert_int(CardStatBadge.trend(v, false)).is_equal(-1)
+	assert_int(GiltCardFace.stat_trend(v, true)).is_equal(1)
+	assert_int(GiltCardFace.stat_trend(v, false)).is_equal(-1)
 	# Off the Field nothing is coloured.
 	v["zone"] = "hand"
-	assert_int(CardStatBadge.trend(v, true)).is_equal(0)
+	assert_int(GiltCardFace.stat_trend(v, true)).is_equal(0)
 
 
 # ---------------------------------------------------------------- B4

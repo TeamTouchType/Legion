@@ -19,7 +19,6 @@ func before_test() -> void:
 
 
 func after_test() -> void:
-	NetSession.lan_enabled = false   # the LAN switch is left off, as shipped
 	_wipe()
 	SeriesStore.DIR = _saved_dir
 	SteamBridge.fake_friends = []
@@ -120,12 +119,12 @@ func test_series_panel_lists_the_saves_in_a_centred_dimmed_modal() -> void:
 	_save_series()
 	var mm := _menu()
 	mm.series_panel.pressed.emit()
-	assert_str(mm._menu_leaf).is_equal("saves")
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("saves")
 	assert_bool(mm._scrim.visible).is_true()
 	assert_bool(mm.card_fan.is_paused()).is_true()
-	assert_object(mm._menu_center.find_child("SavedSeries", true, false)).is_not_null()
+	assert_object(UiProbe.menu_center(mm).find_child("SavedSeries", true, false)).is_not_null()
 	mm.step_back()
-	assert_str(mm._menu_leaf).is_equal("")
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("")
 	assert_bool(mm._showcase.visible).is_true()
 
 
@@ -141,14 +140,6 @@ func test_collection_item_opens_the_decks_tab() -> void:
 	assert_object(decks).is_not_null()
 	decks.pressed.emit()
 	assert_int(fired[0]).is_equal(1)
-
-
-func test_collection_target_still_opens_the_card_list() -> void:
-	var mm := _menu()
-	var fired := [false]
-	mm.card_list_requested.connect(func(): fired[0] = true)
-	mm.pick("cards")
-	assert_bool(fired[0]).is_true()
 
 
 # ---------------------------------------------------------------- pages (owner M8, M9)
@@ -273,20 +264,20 @@ func test_cog_items_open_their_sections_over_the_dimmed_menu() -> void:
 		var row: GiltDropdown.Row = mm.cog_menu.rows.filter(func(r): return r.id == id)[0]
 		row.pressed.emit()
 		assert_bool(mm.cog_menu_open()).override_failure_message(id).is_false()
-		assert_str(mm._menu_leaf).is_equal(id)
+		assert_str(UiProbe.menu_leaf(mm)).is_equal(id)
 		assert_bool(mm._scrim.visible).override_failure_message(id).is_true()
-		assert_vector(mm._menu_center.position).is_equal(Vector2.ZERO)   # #21: the section centres itself (MenuLeaf.centre)
-		assert_int(mm._menu_center.get_child_count()).override_failure_message(id).is_equal(1)
+		assert_vector(UiProbe.menu_center(mm).position).is_equal(Vector2.ZERO)   # #21: the section centres itself (MenuLeaf.centre)
+		assert_int(UiProbe.menu_center(mm).get_child_count()).override_failure_message(id).is_equal(1)
 		mm.step_back()
-		assert_str(mm._menu_leaf).is_equal("")
-		assert_int(mm._menu_center.get_child_count()).is_equal(0)
-		assert_vector(mm._menu_center.position).is_equal(Vector2.ZERO)
+		assert_str(UiProbe.menu_leaf(mm)).is_equal("")
+		assert_int(UiProbe.menu_center(mm).get_child_count()).is_equal(0)
+		assert_vector(UiProbe.menu_center(mm).position).is_equal(Vector2.ZERO)
 
 
 func test_open_settings_shows_the_settings_form() -> void:
 	var mm := _menu()
-	mm.open_settings()
-	assert_str(mm._menu_leaf).is_equal("settings")
+	mm.pick("settings")
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("settings")
 	assert_object(mm.find_child("SettingsForm", true, false)).is_not_null()
 
 
@@ -295,7 +286,7 @@ func test_open_settings_shows_the_settings_form() -> void:
 func test_series_pickers_edit_the_session_options() -> void:
 	var opts := SessionOptions.new()
 	var mm: MainMenu = auto_free(MainMenu.new(opts))
-	var p: Control = auto_free(mm._leaf_panel("bot"))
+	var p: Control = auto_free(UiProbe.leaf_panel(mm, "bot"))
 	var length := p.find_child("SeriesLength", true, false) as GiltSegments
 	var decks := p.find_child("DeckMode", true, false) as DeckModePicker
 	# Every series length the game supports, data-driven, labelled by number (owner Q1: 1 to 11).
@@ -324,15 +315,13 @@ func test_series_pickers_edit_the_session_options() -> void:
 
 func test_best_of_choices_run_to_eleven() -> void:
 	assert_array(SessionOptions.BEST_OF_CHOICES).is_equal([1, 3, 5, 7, 9, 11])
-	assert_str(MainMenu.best_of_text(1)).is_equal("Single game")
-	assert_str(MainMenu.best_of_text(11)).is_equal("Best of 11")
 
 
 func test_start_banner_emits_the_session_request() -> void:
 	var mm: MainMenu = auto_free(MainMenu.new(SessionOptions.new()))
 	var fired := [false]
 	mm.bot_requested.connect(func(): fired[0] = true)
-	var p: Control = auto_free(mm._leaf_panel("bot"))
+	var p: Control = auto_free(UiProbe.leaf_panel(mm, "bot"))
 	var start := p.find_child("Start", true, false) as GiltButton
 	# #18: disabled until a deck or draft is chosen; #28: "Start duel"
 	assert_str(start.text).is_equal("Start duel")
@@ -345,47 +334,54 @@ func test_start_banner_emits_the_session_request() -> void:
 	assert_bool(fired[0]).is_true()
 
 
-func test_the_lan_panels_are_not_built_while_lan_is_switched_off() -> void:
-	# Owner, 10 Dec 2026: LAN stays in the code but no player can reach it; hot-seat is gone for good.
-	var mm: MainMenu = auto_free(MainMenu.new(SessionOptions.new()))
-	assert_bool(NetSession.lan_enabled).is_false()
-	for t in ["host_lan", "join_lan", "hotseat"]:
-		assert_object(mm._leaf_panel(t)).override_failure_message(t).is_null()
+func test_join_game_joins_a_lan_game_at_its_address() -> void:
+	var mm := _menu()
+	var got := []
+	mm.lan_join_requested.connect(func(h: String, port: int): got.append([h, port]))
+	mm.join_friend({"lan": true, "address": "192.168.1.20", "port": 25000})
+	assert_array(got).is_equal([["192.168.1.20", 25000]])
 
 
-func test_join_lan_reads_host_and_port() -> void:
-	# Join LAN is not offered (owner M9, 10 Dec 2026): its panel exists only while the LAN switch is on.
-	NetSession.lan_enabled = true
+func test_the_lan_switch_is_on_by_default_remembered_and_only_the_hosts() -> void:
+	DirAccess.remove_absolute(SessionOptions.PREFS_PATH)
 	var opts := SessionOptions.new()
+	assert_bool(opts.host_lan).is_true()
 	var mm: MainMenu = auto_free(MainMenu.new(opts))
 	var got := []
-	mm.lan_join_requested.connect(func(h, port): got.append([h, port]))
-	var p: Control = auto_free(mm._leaf_panel("join_lan"))
-	var addr := p.find_child("Address", true, false) as LineEdit
-	addr.text = "192.168.1.20:25000"
-	(p.find_child("Start", true, false) as BaseButton).pressed.emit()
-	assert_array(got).is_equal([["192.168.1.20", 25000]])
-	assert_str(opts.lan_addr).is_equal("192.168.1.20:25000")
+	mm.host_lan_toggled.connect(func(on: bool): got.append(on))
+	mm.lobby_role = "host"
+	var p: Control = auto_free(UiProbe.leaf_panel(mm, "host_online"))
+	var cb := p.find_child("Lan", true, false) as GiltCheck
+	assert_bool(cb.button_pressed).is_true()
+	cb.button_pressed = false
+	assert_array(got).is_equal([false])
+	assert_bool(SessionOptions.new().host_lan).is_false()
+	cb.button_pressed = true
+	assert_bool(SessionOptions.new().host_lan).is_true()
+	mm.lobby_role = "guest"
+	var guest: Control = auto_free(UiProbe.leaf_panel(mm, "host_online"))
+	assert_object(guest.find_child("Lan", true, false)).is_null()
 
 
-func test_host_lan_shows_this_computer_and_hosts_on_the_port() -> void:
-	NetSession.lan_enabled = true
-	var mm: MainMenu = auto_free(MainMenu.new(SessionOptions.new()))
-	var got := []
-	mm.lan_host_requested.connect(func(port): got.append(port))
-	var p: Control = auto_free(mm._leaf_panel("host_lan"))
-	var addr := p.find_child("Address", true, false) as LineEdit
-	assert_bool(addr.editable).is_false()
-	assert_str(addr.text).is_equal(MainMenu.local_address())
-	(p.find_child("Port", true, false) as LineEdit).text = "24999"
-	(p.find_child("Start", true, false) as BaseButton).pressed.emit()
-	assert_array(got).is_equal([24999])
+func test_host_screen_over_lan_alone_waits_for_a_guest_without_inviting() -> void:
+	var mm := _menu()
+	mm.pick("@host")
+	mm.set_lobby(LobbyState.from_dict({"role": "host", "steam": false, "lan": true}))
+	var seat := mm.page_view.find_child("OpenSeat", true, false) as GiltSeat
+	assert_bool(seat.clickable).is_false()
+	assert_str(seat.sub).is_empty()
+	assert_float(seat.modulate.a).is_equal(1.0)
+	var ready := _host_state(true, true)
+	ready.steam = false
+	ready.lan = true
+	mm.set_lobby(ready)
+	assert_bool((mm.page_view.find_child("Start", true, false) as GiltButton).disabled).is_false()
 
 
 func test_host_game_has_no_public_toggle_and_no_cancel() -> void:
 	# Owner Q1 (friends-only lobbies) and M7; batch 4: no × either (the page panels' head: Esc and the crumb).
 	var mm: MainMenu = auto_free(MainMenu.new(SessionOptions.new()))
-	var p: MenuLeaf = auto_free(mm._leaf_panel("host_online"))
+	var p: MenuLeaf = auto_free(UiProbe.leaf_panel(mm, "host_online"))
 	assert_object(p.find_child("PublicLobby", true, false)).is_null()
 	assert_object(p.footer.find_child("Cancel", true, false)).is_null()
 	assert_bool(p.close_button.visible).is_false()
@@ -417,20 +413,20 @@ func test_open_seat_invites_and_stays_on_the_host_screen() -> void:
 # ---------------------------------------------------------------- the lobby (owner, 6 Dec 2026)
 
 ## A host lobby state as NetSession.lobby_state() gives it.
-static func _host_state(joined: bool, ready: bool, guest_mode: String = "starter") -> Dictionary:
-	return {"role": "host", "in_lobby": true, "best_of": 3, "deck_mode": "starter", "deck_modes": ["starter", guest_mode], "host_name": "Fergus",
+static func _host_state(joined: bool, ready: bool, guest_mode: String = "starter") -> LobbyState:
+	return LobbyState.from_dict({"role": "host", "in_lobby": true, "best_of": 3, "deck_mode": "starter", "deck_modes": ["starter", guest_mode], "host_name": "Fergus",
 		"guest_name": "Mira" if joined else "", "guest_joined": joined, "guest_ready": joined and ready,
 		"can_start": joined and ready, "connected": true, "closed": false, "spectator": false,
-		"host_avatar": null, "guest_avatar": null}
+		"host_avatar": null, "guest_avatar": null})
 
 
 ## A guest lobby state; `connected` false before the host's lobby view arrived.
-static func _guest_state(connected: bool, best_of: int, deck_mode: String, ready: bool, guest_mode: String = "starter") -> Dictionary:
-	return {"role": "guest", "in_lobby": connected, "best_of": best_of, "deck_mode": deck_mode,
+static func _guest_state(connected: bool, best_of: int, deck_mode: String, ready: bool, guest_mode: String = "starter") -> LobbyState:
+	return LobbyState.from_dict({"role": "guest", "in_lobby": connected, "best_of": best_of, "deck_mode": deck_mode,
 		"deck_modes": [deck_mode, guest_mode] if connected else [],
 		"host_name": "Mira", "guest_name": "Fergus", "guest_joined": connected, "guest_ready": ready,
 		"can_start": false, "connected": connected, "closed": false, "spectator": false,
-		"host_avatar": null, "guest_avatar": null}
+		"host_avatar": null, "guest_avatar": null})
 
 
 func test_host_screen_opens_the_lobby_and_every_way_out_closes_it() -> void:
@@ -494,7 +490,7 @@ func test_host_lobby_waits_for_a_joined_and_ready_guest() -> void:
 func test_host_screen_without_steam_disables_the_seat_and_the_button() -> void:
 	var mm := _menu()
 	mm.pick("@host")
-	mm.set_lobby({"role": "host", "steam": false})
+	mm.set_lobby(LobbyState.from_dict({"role": "host", "steam": false}))
 	var seat := mm.page_view.find_child("OpenSeat", true, false) as GiltSeat
 	assert_bool(seat.clickable).is_false()
 	assert_float(seat.modulate.a).is_less(1.0)
@@ -649,7 +645,7 @@ func test_guest_leaving_returns_to_online_and_leaves_the_lobby() -> void:
 
 func test_seat_set_player_swaps_the_portrait_and_ready_mark() -> void:
 	var seat: GiltSeat = auto_free(GiltSeat.new("Open Seat", "Invite a friend", null, "user-plus", true))
-	seat.set_player("Mira", "Guest", MainMenu.card_art(146))
+	seat.set_player("Mira", "Guest", CardArt.texture_for({"id": 146}))
 	assert_object(seat.avatar).is_not_null()
 	seat.ready_mark = true
 	seat.set_player("Open Seat", "Invite a friend", null, "user-plus", true)
@@ -670,20 +666,30 @@ func test_open_seat_hover_lights_it() -> void:
 
 
 func test_invite_waits_for_the_lobby_then_opens_the_dialog() -> void:
-	var main_script: GDScript = load("res://src/ui/main.gd")
-	var stub := InviteStub.new()
-	main_script.invite_when_hosted(get_tree(), stub, 2.0)
-	await get_tree().process_frame
-	assert_int(stub.invites).is_equal(0)
-	stub.lobby_id = 77
-	await get_tree().process_frame
-	await get_tree().process_frame
-	assert_int(stub.invites).is_equal(1)
+	# Arrange: a host's lobby that Steam has not created yet
+	var launcher := SessionLauncher.new(auto_free(Control.new()), SessionOptions.new())
+	var net: InviteNet = auto_free(InviteNet.new())
+	add_child(net)
+	net.is_host = true
+	launcher.net = net
+	launcher._watch_lobby()
+	# Act: the Open Seat is pressed
+	launcher.invite()
+	net.lobby_changed.emit()
+	assert_int(net.invites).is_equal(0)
+	net.lobby_id = 77
+	net.lobby_changed.emit()
+	# Assert: the dialog opens once, when the lobby is there
+	assert_int(net.invites).is_equal(1)
+	net.lobby_changed.emit()
+	assert_int(net.invites).is_equal(1)
+	# The next press opens it at once
+	launcher.invite()
+	assert_int(net.invites).is_equal(2)
 
 
-## Stands in for a NetSession whose Steam lobby is being created.
-class InviteStub extends RefCounted:
-	var lobby_id := 0
+## A session whose Steam lobby is being created; it counts the invite dialogs instead of opening them.
+class InviteNet extends NetSession:
 	var invites := 0
 
 	func invite_friend() -> void:
@@ -780,15 +786,6 @@ func test_series_panel_words_and_pips() -> void:
 	assert_int(MenuSeriesPanel.wins_needed(7)).is_equal(4)
 
 
-func test_showcase_picks_the_strongest_distinct_units() -> void:
-	CardDB.ensure_loaded()
-	var a := MenuCardFan.find_card("The Legendary Swordsman")
-	var b := MenuCardFan.find_card("Chaos Witch")
-	var c := MenuCardFan.find_card("Wukong, Monk of Agility")
-	var ids := MenuCardFan.strongest([c, b, a, a, b], 3)
-	assert_array(ids).is_equal([a, b, c])
-
-
 func test_showcase_pool_is_three_cost_units_two_plus_arcane_and_three_cost_spirit() -> void:
 	# Arrange / Act (owner, 7 Dec 2026)
 	var pool := MenuCardFan.showcase_pool()
@@ -814,7 +811,7 @@ func test_showcase_draws_three_different_pool_cards_at_random() -> void:
 	for s in 20:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = s
-		var ids := MenuCardFan.showcase_ids("", rng)
+		var ids := MenuCardFan.showcase_ids(rng)
 		# Assert: three distinct cards, all from the pool
 		assert_int(ids.size()).is_equal(3)
 		assert_int({ids[0]: 1, ids[1]: 1, ids[2]: 1}.size()).is_equal(3)
@@ -827,7 +824,7 @@ func test_showcase_draws_three_different_pool_cards_at_random() -> void:
 	a.seed = 7
 	var b := RandomNumberGenerator.new()
 	b.seed = 7
-	assert_array(MenuCardFan.showcase_ids("", a)).is_equal(MenuCardFan.showcase_ids("", b))
+	assert_array(MenuCardFan.showcase_ids(a)).is_equal(MenuCardFan.showcase_ids(b))
 
 
 func test_confirm_dialog_two_choices_sit_in_the_footer_cancel_first() -> void:
@@ -935,7 +932,7 @@ func test_campaign_panel_with_a_saved_run_offers_continue_and_abandon_only() -> 
 	# Assert: the run's floor, HP and gold, centred (batch 4: no seed); Abandon (danger) and Continue (primary),
 	# centred
 	var leaf := mm.page_view.find_child("Leaf_campaign", true, false) as MenuLeaf
-	assert_str(leaf.title_label.text).is_equal(MainMenu.CAMPAIGN_SAVED_TITLE)
+	assert_str(leaf.title_label.text).is_equal(CampaignPanel.SAVED_TITLE)
 	var well := leaf.find_child("SavedRun", true, false) as HBoxContainer
 	assert_int(well.alignment).is_equal(BoxContainer.ALIGNMENT_CENTER)
 	for n in ["Floor", "HP", "Gold"]:
@@ -992,7 +989,7 @@ func test_campaign_abandon_cancelled_keeps_the_run() -> void:
 	assert_bool(confirm.press("Cancel")).is_true()
 	assert_bool(CampaignRun.has_saved()).is_true()
 	var leaf := mm.page_view.find_child("Leaf_campaign", true, false) as MenuLeaf
-	assert_str(leaf.title_label.text).is_equal(MainMenu.CAMPAIGN_SAVED_TITLE)
+	assert_str(leaf.title_label.text).is_equal(CampaignPanel.SAVED_TITLE)
 
 
 func test_host_lobby_start_battle_is_centred() -> void:
@@ -1004,7 +1001,7 @@ func test_host_lobby_start_battle_is_centred() -> void:
 	# Assert: no spacer pushes it right; its centre is the panel's
 	var leaf := mm.page_view.find_child("Leaf_host_online", true, false) as MenuLeaf
 	var start := leaf.find_child("Start", true, false) as GiltButton
-	assert_str(start.text).is_equal(MainMenu.HOST_START_TEXT)
+	assert_str(start.text).is_equal(LobbyPanel.START_TEXT)
 	assert_int(leaf.footer.alignment).is_equal(BoxContainer.ALIGNMENT_CENTER)
 	assert_object(leaf.footer.get_node_or_null("Spacer")).is_null()
 	assert_float(start.get_global_rect().get_center().x).is_equal_approx(leaf.panel.get_global_rect().get_center().x, 1.0)

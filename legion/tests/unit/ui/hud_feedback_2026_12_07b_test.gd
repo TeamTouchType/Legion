@@ -171,7 +171,7 @@ func test_timer_box_is_bigger_inside_with_little_padding() -> void:
 # ---------------------------------------------------------------- B27
 
 func test_can_act_rim_is_a_click_through_overlay() -> void:
-	var r: Control = auto_free(GameDetails.CanActRim.new())
+	var r: Control = auto_free(GamePileList.CanActRim.new())
 	assert_int(r.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
 	assert_float(r.anchor_right).is_equal(1.0)
 	assert_float(r.anchor_bottom).is_equal(1.0)

@@ -28,9 +28,9 @@ const Z := UiLayers.POST_GAME + 1
 
 ## The open layer (one at a time; new notices join its queue).
 static var _active: MasteryNotice = null
-## show_pending() announces only when on: off in automated test runs (CardCollection on its TEST_PATH), where unrelated
-## suites play games that raise tiers; the notice's own tests turn it on.
-static var auto_show: bool = CardCollection.PATH != CardCollection.TEST_PATH
+## show_pending() announces only when on: off in automated runs, where unrelated suites play games that raise tiers; the
+## notice's own tests turn it on.
+static var auto_show: bool = not RunMode.automated()
 
 ## Notices still to show: [{"id", "tier", "reward", "label"}]; the one showing.
 var queue: Array = []
@@ -117,9 +117,7 @@ func _next() -> void:
 	var rest := Vector2(size.x - MARGIN.x - PLATE.x, MARGIN.y)
 	plate.position = rest
 	Sfx.play("mastery_tier")
-	if _tw != null and _tw.is_valid():
-		_tw.kill()
-	_tw = create_tween().set_parallel(true)
+	_tw = UIStyle.retween(self, _tw).set_parallel(true)
 	plate.modulate.a = 0.0
 	if UIStyle.reduce_motion:
 		_tw.tween_property(plate, "modulate:a", 1.0, UIStyle.motion("reduced"))
@@ -137,9 +135,7 @@ func _dismiss() -> void:
 	if plate == null or not is_instance_valid(plate) or plate.leaving:
 		return
 	plate.leaving = true
-	if _tw != null and _tw.is_valid():
-		_tw.kill()
-	_tw = create_tween().set_parallel(true)
+	_tw = UIStyle.retween(self, _tw).set_parallel(true)
 	if not UIStyle.reduce_motion:
 		_tw.tween_property(plate, "position:x", plate.position.x + SLIDE_PX * 0.6, UIStyle.dur(OUT_S)) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -237,8 +233,7 @@ class Plate extends Control:
 		# A warm wash from the left.
 		var c0 := Color(tint, 0.12)
 		var c1 := Color(tint, 0.0)
-		draw_polygon(PackedVector2Array([Vector2(1, 1), Vector2(size.x * 0.6, 1), Vector2(size.x * 0.6, size.y - 1), Vector2(1, size.y - 1)]),
-			PackedColorArray([c0, c1, c1, c0]))
+		GiltDraw.wash(self, Rect2(1, 1, size.x * 0.6 - 1.0, size.y - 2.0), c0, c1)
 		GiltDraw.ornaments(self, r, 8.0, true, false)
 		# The card's art in a frame of the reward's colour.
 		var ar := Rect2(16, (size.y - 66.0) / 2.0, 50, 66)

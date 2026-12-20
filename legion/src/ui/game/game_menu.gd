@@ -4,11 +4,10 @@ extends RefCounted
 ## in-game menu (the series score, a campaign run's seed, Results once the series is over and its result closed,
 ## Settings, View lobby / Stop watching, Main menu and Quit,
 ## then the red group under a divider: whatever forfeits, Abandon campaign last), the interface
-## settings popup and the confirmation dialogs for leaving, conceding or abandoning a campaign (`leave_plan`; the
-## table of every situation is design/ui-feedback-2026-12-09-menus.md).
+## settings popup. Leaving, conceding and abandoning ask through GameLeave.
 ##
 ## Owner, 9 Dec 2026 (second pass): colour by consequence. Main menu and Quit are plain rows at the top when leaving
-## loses nothing or saves (`leave_is_safe`), and join the red group only when leaving forfeits a duel or abandons a
+## loses nothing or saves (`GameLeave.is_safe`), and join the red group only when leaving forfeits a duel or abandons a
 ## series or a campaign. Batch 4 (design review M10): the words of the main menu's and the campaign map's menus,
 ## "Main menu" and "Quit to desktop" (owner, 10 Dec 2026 b #49: "Main Menu, Quit to Desktop, and Concede Game or
 ## Abandon Campaign", the label the campaign map uses too, #32).
@@ -51,7 +50,7 @@ const MENU_ITEMS := [["results", "Results", "trophy"], ["settings", "Settings", 
 	["stop", "Stop watching", "eye-off"], ["return", "Main menu", "log-out"], ["concede", "Concede game", "flag"],
 	["quit", "Quit to desktop", "x"], ["abandon", "Abandon campaign", "flag"]]
 ## Rows that are always red (each forfeits or ends something); Main menu and Quit are red only when
-## leaving does (LEAVE_ITEMS, `leave_is_safe`).
+## leaving does (LEAVE_ITEMS, `GameLeave.is_safe`).
 const DANGER_ITEMS := ["concede", "abandon"]
 const LEAVE_ITEMS := ["return", "quit"]
 ## Inset of the menu panel around its rows (GiltDropdown.PAD).
@@ -103,7 +102,6 @@ var settings_close: GiltRoundButton
 var settings_defaults: GiltButton
 ## L13: the full-window click catcher under the open in-game menu (a click on it closes the menu).
 var outside_catcher: Control
-var _dialog_root: ConfirmDialog
 ## L13: true while the in-game menu plays its closing motion; its tween.
 var _closing: bool = false
 var _close_tw: Tween
@@ -243,14 +241,14 @@ func build_popups() -> void:
 	menu_body.add_child(danger_divider)
 	# A2: "View lobby" for online players, "Stop watching" instead of returning for a spectator; "Abandon campaign"
 	# instead of "Concede game" in a campaign (refresh_items shows the right set for the current view, in order).
-	var acts := {"results": func(): game_menu.visible = false; gs.overlays.open_results(),
-		"settings": func(): game_menu.visible = false; _show_popup(settings_popup),
-		"spectators": func(): game_menu.visible = false; gs.spectate.toggle_list(),
-		"stop": func(): confirm_forfeit(false),
-		"return": func(): confirm_forfeit(false),
-		"concede": func(): game_menu.visible = false; _confirm_concede(),
-		"abandon": func(): game_menu.visible = false; confirm_abandon_run(),
-		"quit": func(): confirm_forfeit(true)}
+	var acts := {"results": func(): hide_now(); gs.overlays.open_results(),
+		"settings": func(): hide_now(); _show_popup(settings_popup),
+		"spectators": func(): hide_now(); gs.spectate.toggle_list(),
+		"stop": func(): gs.leave.ask(false),
+		"return": func(): gs.leave.ask(false),
+		"concede": func(): hide_now(); gs.leave.ask_concede(),
+		"abandon": gs.leave.ask_abandon_run,
+		"quit": func(): gs.leave.ask(true)}
 	for it in MENU_ITEMS:
 		var key := String(it[0])
 		var row := GiltDropdown.Row.new(String(it[1]), key, String(it[2]))
@@ -274,7 +272,7 @@ func build_popups() -> void:
 	settings_veil.visible = false
 	settings_veil.z_index = UiLayers.GAME_MENU
 	settings_veil.mouse_filter = Control.MOUSE_FILTER_STOP
-	settings_veil.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed: close_settings())
+	settings_veil.gui_input.connect(func(ev): if GiltPress.is_click(ev): close_settings())
 	gs.add_child(settings_veil)
 	var set_plate := HousePanel.new("", "", Vector2(MODAL_PAD.x, MODAL_PAD.y), MODAL_GAP, false)
 	set_plate.name = "SettingsPanel"
@@ -346,7 +344,6 @@ func _build_series(parent: Control) -> void:
 	_sb_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	series_box.add_child(_sb_holder)
 	scoreboard = SeriesScoreboard.new()
-	scoreboard.compact = true   # M batch (owner, 10 Nov): only the middle section, names in seat colours
 	scoreboard.name_max = SERIES_NAME_MAX
 	_sb_holder.add_child(scoreboard)
 	scoreboard.laid_out.connect(_fit_scoreboard)
@@ -465,26 +462,26 @@ func update_conn() -> void:
 ## Quit; everyone online also gets View lobby (J22, with the spectator count). Concede game shows only while a game is
 ## being played (between duels there is nothing to concede; the host would refuse it), never in the tutorial (it
 ## refuses it) nor in a campaign, where Abandon campaign takes its place at every stage, always the last row.
-## Main menu and Quit are red, below the divider, only when leaving forfeits (`leave_is_safe`).
+## Main menu and Quit are red, below the divider, only when leaving forfeits (`GameLeave.is_safe`).
 func refresh_items() -> void:
 	_refresh_seed()
 	if items.is_empty():
 		return
 	var spec := gs.is_spectator()
-	var camp := is_campaign(gs.view)
+	var camp := GameLeave.is_campaign(gs.view)
 	var n: int = gs.spectate.watchers().size()
 	item("spectators").visible = gs.is_network()
 	item("spectators").label = "View lobby (%d watching)" % n if n > 0 else "View lobby"
-	item("concede").visible = (not spec and not camp and not is_tutorial(gs.view)
+	item("concede").visible = (not spec and not camp and not GameLeave.is_tutorial(gs.view)
 			and String(gs.view.get("stage", "")) == "game" and not gs.mv.is_empty() and int(gs.mv.get("winner", -1)) == -1)
 	item("abandon").visible = camp and not spec
 	item("return").visible = not spec
 	item("stop").visible = spec
 	# Group M (owner, 11 Dec 2026): after the series, with its result closed over the final board, Results opens it
-	# again. Main menu and Quit are plain then (leave_is_safe: nothing is forfeited), and there is nothing to concede.
+	# again. Main menu and Quit are plain then (GameLeave.is_safe: nothing is forfeited), and there is nothing to concede.
 	item("results").visible = gs.overlays != null and gs.overlays.results_closed \
 		and String(gs.view.get("stage", "")) == Series.STAGE_OVER
-	var safe := leave_is_safe(gs.view, spec)
+	var safe := GameLeave.is_safe(gs.view, spec)
 	for k in LEAVE_ITEMS:
 		item(k).danger = not safe
 	var order := row_order(safe)
@@ -504,7 +501,7 @@ func refresh_items() -> void:
 
 
 ## The menu's rows top to bottom as [plain keys, red keys] (owner, 9 Dec 2026: colour by consequence). `safe` (see
-## `leave_is_safe`): Main menu and Quit sit with Settings; otherwise they lead the red group. Owner, 10 Dec 2026 (b,
+## `GameLeave.is_safe`): Main menu and Quit sit with Settings; otherwise they lead the red group. Owner, 10 Dec 2026 (b,
 ## #49): Main menu, Quit, then Concede game or Abandon campaign, always in that order (Quit was between Main menu
 ## and Concede game's J13 place). Abandon campaign is always last.
 static func row_order(safe: bool) -> Array:
@@ -514,31 +511,9 @@ static func row_order(safe: bool) -> Array:
 	return [top, ["return", "quit", "concede", "abandon"]]
 
 
-## True when Main menu / Quit lose nothing here: they leave at once or offer a save (leave_plan has
-## no choice, or one that keeps the series or the run). False when every way out forfeits or abandons.
-static func leave_is_safe(view: Dictionary, spectator: bool = false) -> bool:
-	var plan := leave_plan(view, false, spectator)
-	if plan.is_empty():
-		return true
-	for c in plan["choices"]:
-		if String(c[1]) in SAFE_ACTIONS:
-			return true
-	return false
-
-
 ## The menu row `key` (MENU_ITEMS).
 func item(key: String) -> GiltDropdown.Row:
 	return items[key] as GiltDropdown.Row
-
-
-## True when `view` is a campaign room (the run's opening draft, a fight or a rest).
-static func is_campaign(view: Dictionary) -> bool:
-	return String(view.get("mode", "")) == "campaign" or view.has("campaign")
-
-
-## True in the guided tutorial.
-static func is_tutorial(view: Dictionary) -> bool:
-	return view.has("tutorial") or String(view.get("mode", "")) == "tutorial"
 
 
 ## Final review (2026-11-05): closes the in-game Settings popup with the panel_close cue and the
@@ -554,26 +529,36 @@ func close_settings() -> bool:
 
 ## Hides every top-strip popover (menu, settings, chat, spectators) before another opens.
 func close_popups() -> void:
+	hide_now()
+	_hide_others()
+
+
+## Hides the menu at once (something it opened takes its place).
+func hide_now() -> void:
 	game_menu.visible = false
+
+
+func _hide_others() -> void:
 	settings_popup.visible = false
-	if gs.chat.panel != null:
-		gs.chat.panel.visible = false
-	if gs.spectate.panel != null:
-		gs.spectate.panel.visible = false
-	if gs.appendix.panel != null:
-		gs.appendix.panel.visible = false
+	gs.chat.hide_now()
+	gs.spectate.hide_now()
+	gs.appendix.hide_now()
+
+
+## True while the menu or Settings covers the board.
+func covers_board() -> bool:
+	return game_menu.visible or settings_popup.visible
+
+
+## Makes `b` (a series page's cog) the button the menu hangs from while that button is on screen.
+func hang_under(b: Control) -> void:
+	anchor_override = b
 
 
 ## Opens or closes the in-game menu (closes the settings popup).
 func toggle() -> void:
 	Sfx.play("select")
-	settings_popup.visible = false
-	if gs.chat.panel != null:
-		gs.chat.panel.visible = false
-	if gs.spectate.panel != null:
-		gs.spectate.panel.visible = false
-	if gs.appendix.panel != null:
-		gs.appendix.panel.visible = false
+	_hide_others()
 	if game_menu.visible and not _closing:
 		close_menu()
 	else:
@@ -763,7 +748,7 @@ func _show_popup(p: Control) -> void:
 	if p == game_menu:
 		_kill_open()
 		for k in items:
-			item(k).reset()
+			item(k).settle_light()
 		_place_menu()
 		Sfx.play("panel_open")
 		_grow_from_button()
@@ -790,216 +775,3 @@ func _grow_from_button() -> void:
 	UIStyle.tween_token(tw, game_menu, "scale", Vector2.ONE, "panel_in")
 	UIStyle.tween_token(tw, game_menu, "position", rest, "panel_in")
 	tw.chain().tween_callback(func(): game_menu.pivot_offset = game_menu.size / 2.0)
-
-
-## Main menu / Quit (and the window's close button): what leaving does here, as a dialog
-## (owner, 9 Dec 2026: every situation reviewed; the table is design/ui-feedback-2026-12-09-menus.md). Returns {}
-## when the screen is left at once (nothing is lost: a spectator, the tutorial, a finished series, a host that is
-## gone), else {"title", "text", "tag", "choices": [[label, action, style], ...]}, the cancel last. Actions:
-## "suspend" (save the series and leave), "forfeit" (forfeit the series and leave), "leave" (leave, nothing sent),
-## "save_room" (a campaign room's rewards end as they stand, the run takes the room and is saved, then leave),
-## "abandon_run" (delete the campaign run's save and leave), "" (close the dialog). Styles: "danger" for a forfeit
-## or anything that loses progress, "primary" for a save, "" for Keep playing.
-##   - A duel: leaving forfeits the series (the game in a single game). No save point mid-duel.
-##   - The deck choice or draft: no game played yet, leaving abandons the series.
-##   - Between duels (rewards, who goes first): Save (resumable from Saved Series; online the host keeps the save)
-##     or Forfeit.
-##   - Campaign (owner, 9 Dec 2026): leaving a duel forfeits it, and so the run (its save is deleted, as Abandon
-##     campaign): no retrying a fight from the map. The opening draft is saved before it starts (the run resumes
-##     there, same offers). A won fight's rewards and a rest end with what was bought: the room counts as done,
-##     the gold left is kept and the run is saved on the map after it.
-static func leave_plan(view: Dictionary, quit: bool, spectator: bool = false) -> Dictionary:
-	var verb := "quit" if quit else "leave"
-	var stage := String(view.get("stage", ""))
-	var net: Dictionary = view.get("net", {})
-	if spectator or is_tutorial(view) or stage in ["", Series.STAGE_OVER] or bool(net.get("host_gone", false)):
-		return {}
-	var keep := ["Keep playing", "", ""]
-	if is_campaign(view):
-		if stage == Series.STAGE_GAME:
-			return {"title": ABANDON_RUN_TITLE, "text": "", "tag": "Campaign",
-				"choices": [["Abandon and %s" % verb, "abandon_run", "danger"], keep]}
-		var kind := String((view.get("campaign", {}) as Dictionary).get("kind", ""))
-		var draft := kind == "draft" or stage == Series.STAGE_DECKS
-		return {"title": QUIT_TITLE if quit else MAIN_MENU_TITLE, "text": DRAFT_RESTARTS if draft else "",
-			"tag": "Campaign", "choices": [["Save and %s" % verb, "leave" if draft else "save_room", "primary"], keep]}
-	var what := "series" if int(view.get("best_of", 1)) > 1 else "game"
-	if stage == Series.STAGE_DECKS:   # no game played yet (deck choice / draft)
-		return {"title": "Abandon the %s?" % what, "text": "", "tag": "Leave game",
-			"choices": [["Abandon and %s" % verb, "forfeit", "danger"], keep]}
-	if bool(view.get("at_checkpoint", false)):
-		# Owner (8 Dec 2026): between duels the dialog is its title and buttons, no explanation.
-		return {"title": "Leave the series?", "text": "", "tag": "Leave game",
-			"choices": [["Save and %s" % verb, "suspend", "primary"], ["Forfeit and %s" % verb, "forfeit", "danger"], keep]}
-	# Owner (7 Dec 2026): mid-duel the dialog is just the question; the title names what is forfeited.
-	return {"title": "Forfeit the %s?" % what, "text": "", "tag": "Leave game",
-		"choices": [["Forfeit and %s" % verb, "forfeit", "danger"], keep]}
-
-
-## Titles of a campaign stage's save-and-leave dialog (batch 4, design review M10: the menu's words, Main menu and
-## Quit).
-const MAIN_MENU_TITLE := "Leave for the main menu?"
-const QUIT_TITLE := "Quit the game?"
-## Title of every dialog that ends a campaign run (as the map's Abandon campaign; owner, 9 Dec 2026).
-const ABANDON_RUN_TITLE := "Abandon campaign?"
-## The one line of the opening draft's leave dialog: the run is saved before the draft, so the picks made are not
-## kept (its seed gives the same offers again).
-const DRAFT_RESTARTS := "The draft starts over."
-## leave_plan actions that keep the series or the run (leave_is_safe).
-const SAFE_ACTIONS := ["suspend", "leave", "save_room"]
-
-
-## Asks before leaving (leave_plan), then leaves the way the choice says.
-func confirm_forfeit(quit: bool) -> void:
-	game_menu.visible = false
-	var plan := leave_plan(gs.view, quit, gs.is_spectator())
-	if plan.is_empty():
-		# Nothing to keep or forfeit (a spectator, the tutorial, a finished series...): leaving goes at once, but quitting
-		# still asks (owner, 11 Dec 2026: "you should always ask to quit").
-		if quit:
-			_choices("Quit to desktop?", "", [ConfirmDialog.choice("Quit", func(): _leave(true, ""), "danger"),
-				ConfirmDialog.choice("Cancel")], "Quit")
-		else:
-			_leave(quit, "")
-		return
-	var list := []
-	for c in plan["choices"]:
-		list.append(ConfirmDialog.choice(String(c[0]), _action(String(c[1]), quit), String(c[2])))
-	_choices(String(plan["title"]), String(plan["text"]), list, String(plan["tag"]))
-
-
-## The callable of leave_plan action `act` (an empty Callable closes the dialog).
-func _action(act: String, quit: bool) -> Callable:
-	if act == "suspend":
-		return func(): _save_and_leave(quit)
-	if act == "forfeit":
-		return func(): _leave(quit, "forfeit_series")
-	if act == "leave":
-		return func(): _leave(quit, "")
-	if act == "abandon_run":
-		return func(): _abandon_run(quit)
-	if act == "save_room":
-		return func(): _leave(quit, "leave_room")
-	return Callable()
-
-
-## Campaign: Abandon campaign asks first (red), then ends the run: its save is deleted (as the map's Abandon) and
-## the game goes back to the main menu.
-func confirm_abandon_run() -> void:
-	game_menu.visible = false
-	_choices(ABANDON_RUN_TITLE, "", [ConfirmDialog.choice("Abandon", func(): _abandon_run(false), "danger"),
-		ConfirmDialog.choice("Keep playing")], "Campaign")
-
-
-## Deletes the campaign run's save (CampaignRun.delete_save, the map's abandon path) and leaves.
-func _abandon_run(quit: bool) -> void:
-	RunHistory.record_campaign(CampaignRun.load_saved(), "abandoned")   # the game history (owner, 10 Dec 2026 b, #13)
-	CampaignRun.delete_save()
-	_leave(quit, "")
-
-
-## Save and quit / leave. Online the other player can start the next duel while this dialog is
-## open; a series is only saved between duels, so if that happened the choice is asked again
-## (now forfeit-only) instead of leaving without a save.
-func _save_and_leave(quit: bool) -> void:
-	if bool(gs.view.get("at_checkpoint", false)):
-		_leave(quit, "suspend")
-	else:
-		confirm_forfeit(quit)
-
-
-## #7 (18 Dec 2026): the pause panel's Save and leave (the opponent saved and left: the series waits under Resume).
-func save_and_leave() -> void:
-	_save_and_leave(false)
-
-
-## #7: the pause panel's Main menu once the host is gone: leaves at once, nothing is sent.
-func leave_now() -> void:
-	_leave(false, "")
-
-
-## Leaves the screen after sending `cmd` ("suspend": saved, "forfeit_series", "leave_room": a campaign room's
-## rewards end and the run is saved with the room done (main.gd _watch_room, at once), or "" for nothing).
-func _leave(quit: bool, cmd: String) -> void:
-	if cmd != "":
-		gs.send({"t": cmd})
-	if quit or gs.is_network():
-		# A couple of frames so a network command is flushed before the connection closes.
-		var tree := gs.get_tree()
-		await tree.process_frame
-		await tree.process_frame
-		if not is_instance_valid(gs):
-			# The screen closed meanwhile (for example a dropped connection took it down).
-			if quit:
-				tree.quit()
-			return
-	if quit:
-		gs.get_tree().quit()
-	else:
-		gs.leave_to_menu.emit()
-
-
-## Opens the shared dialog with `list` choices (one at a time).
-func _choices(title: String, text: String, list: Array, tag: String = "Leave game") -> void:
-	close_dialog()
-	_dialog_root = ConfirmDialog.open_choices(gs, title, text, list, tag)
-	gs.hover.clear()
-
-
-## The open confirmation dialog, or null.
-func dialog() -> ConfirmDialog:
-	if _dialog_root != null and is_instance_valid(_dialog_root) and not _dialog_root.is_queued_for_deletion():
-		return _dialog_root
-	return null
-
-
-## Opens the shared confirmation dialog over the screen (one at a time). `style` is the confirm's
-## button family ("danger" for a step that cannot be undone: Keep playing then holds the focus).
-func _dialog(title: String, text: String, confirm: String, on_yes: Callable, tag: String = "Leave game", style: String = "primary") -> void:
-	close_dialog()
-	_dialog_root = ConfirmDialog.open(gs, title, text, confirm, on_yes, "Keep playing", tag, style)
-	gs.hover.clear()
-
-
-## Closes the open confirmation dialog; returns true when there was one.
-func close_dialog() -> bool:
-	if _dialog_root != null and is_instance_valid(_dialog_root) and not _dialog_root.is_queued_for_deletion():
-		_dialog_root.close()
-		_dialog_root = null
-		return true
-	_dialog_root = null
-	return false
-
-
-## Concede game: the title asks, nothing more (owner, 10 Dec 2026, b #50: no "The series goes on." line; the
-## scoreboard already shows where the series stands).
-func _confirm_concede() -> void:
-	_dialog("Concede this game?", "", "Concede", func(): gs.send({"t": "concede"}), "Concede", "danger")
-
-
-## Music and sound-effect volume sliders with mute boxes (game settings and main menu).
-static func audio_controls(fs: int) -> Control:
-	Sfx.load_settings()
-	var g := GridContainer.new()
-	g.columns = 3
-	g.add_theme_constant_override("h_separation", 10)
-	for row in [["Music volume", Music.get_volume(), Music.is_muted(), Music.set_volume, Music.set_muted],
-			["Sound effects", Sfx.get_volume(), Sfx.is_muted(), Sfx.set_volume, Sfx.set_muted]]:
-		g.add_child(UIStyle.label(row[0], fs, UIStyle.TEXT))
-		var sl := HSlider.new()
-		sl.min_value = 0.0
-		sl.max_value = 1.0
-		sl.step = 0.05
-		sl.value = row[1]
-		sl.custom_minimum_size = Vector2(170, 24)
-		sl.value_changed.connect(row[3])
-		sl.value_changed.connect(func(_v: float): Sfx.slider_tick())   # L1: a bead click per step
-		if row[0] == "Sound effects":
-			sl.drag_ended.connect(func(_c): Sfx.play("select"))
-		g.add_child(sl)
-		var mb := CheckBox.new()
-		mb.text = "Mute"
-		mb.button_pressed = row[2]
-		mb.toggled.connect(row[4])
-		g.add_child(mb)
-	return g

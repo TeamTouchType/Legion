@@ -89,11 +89,5 @@ func _unhandled_input(e: InputEvent) -> void:
 		close()
 		get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("ui_down") or e.is_action_pressed("ui_up"):
-		var at := -1
-		for i in rows.size():
-			if rows[i].has_focus():
-				at = i
-		var step := 1 if e.is_action_pressed("ui_down") else -1
-		var nxt := (0 if step == 1 else rows.size() - 1) if at == -1 else posmod(at + step, rows.size())
-		rows[nxt].grab_focus()
+		GiltDropdown.step_focus(rows, 1 if e.is_action_pressed("ui_down") else -1)
 		get_viewport().set_input_as_handled()

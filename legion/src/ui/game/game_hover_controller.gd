@@ -146,15 +146,15 @@ func update(m: Vector2) -> void:
 		if not field and hv["kind"] != "hand":
 			clear()          # F06: a field card hovered when the zone choice opened drops at once
 			return
-		var tr := target_rect(hv)
-		if tr.has_point(m) or (on_row and hv["uid"] == gs.selected_uid):
+		var target := target_rect(hv)
+		if target.has_point(m) or (on_row and hv["uid"] == gs.selected_uid):
 			_close_at = -1.0
 		else:
 			var cand := {} if on_row else items_under(m, hv["key"], field)
 			if not cand.is_empty():
 				set_hover(cand)
 			else:
-				var region := tr.grow(10.0).merge((hv["holder"] as Control).get_global_rect())
+				var region := target.grow(10.0).merge((hv["holder"] as Control).get_global_rect())
 				if region.has_point(m) and not on_row:
 					_close_at = -1.0
 				elif _close_at < 0.0:
@@ -172,11 +172,11 @@ func update(m: Vector2) -> void:
 static func lift_params(kind: String) -> Array:
 	var hand := kind == "hand"
 	var sc := HAND_SCALE if hand else FIELD_SCALE
-	var lift := Vector2(0, HAND_LIFT) if hand else Vector2.ZERO
+	var lift_by := Vector2(0, HAND_LIFT) if hand else Vector2.ZERO
 	# Reduced motion keeps the hand card's readable size (it changes at once, without the bounce).
 	if UIStyle.reduce_motion and not hand:
 		sc = minf(sc, 1.05)
-	return [sc, lift]
+	return [sc, lift_by]
 
 
 ## O32: the offset (screen px, negative y = up) of hand card holder `holder` when it grows to the hovered size:
@@ -279,7 +279,7 @@ func _drop_stale_kept() -> void:
 ## left. Called every update.
 func settle_hand() -> void:
 	var hand := gs.hand
-	if hand == null or hand._syncing:
+	if hand == null or hand.syncing:
 		return
 	var up := hand.lifted_uid()
 	for uid in hand.items.keys():
@@ -306,10 +306,8 @@ func lift(it: Dictionary) -> void:
 		gs.hand.layer.move_child(holder, -1)
 	var lp := lift_of(it)
 	var hand: bool = it["kind"] == "hand"
-	_kill_tween(w)
 	w.set_meta(&"hv_up", true)
-	var tw := w.create_tween()
-	w.set_meta("hv_tw", tw)
+	var tw := UIStyle.restart_tween(w, &"hv_tw")
 	tw.set_parallel(true)
 	var d := UIStyle.dur(HAND_IN if hand else FIELD_IN)
 	if UIStyle.reduce_motion:
@@ -356,13 +354,6 @@ static func drop_z(holder: Control) -> void:
 	holder.remove_meta(&"hv_z0")
 
 
-static func _kill_tween(w: CardWidget) -> void:
-	if w.has_meta("hv_tw"):
-		var t: Tween = w.get_meta("hv_tw")
-		if t != null and t.is_valid():
-			t.kill()
-
-
 ## Drops a lifted item back to rest (unless it is the selected hand card with its row open). `quick`: the fast drop
 ## (FIELD_OUT) even for a hand card (D2: chosen to be summoned or set).
 func unlift(it: Dictionary, quick: bool = false) -> void:
@@ -374,21 +365,19 @@ func unlift(it: Dictionary, quick: bool = false) -> void:
 		return
 	var holder: Control = it["holder"]
 	var hand: bool = it["kind"] == "hand"
-	_kill_tween(w)
 	w.set_meta(&"hv_up", false)
-	var tw := w.create_tween()
-	w.set_meta("hv_tw", tw)
+	var tw := UIStyle.restart_tween(w, &"hv_tw")
 	tw.set_parallel(true)
 	# B16: a hand card settles back slower and more gently than it rose (sine in-out); a field card drops quickly.
 	var gentle := hand and not quick
 	var d := UIStyle.dur(HAND_OUT if gentle else FIELD_OUT)
 	if UIStyle.reduce_motion:
 		d = 0.05
-	var tr := Tween.TRANS_SINE if gentle else Tween.TRANS_LINEAR
-	tw.tween_property(w, "lift_offset", Vector2.ZERO, d).set_trans(tr).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(w, "lift_k", 1.0, d).set_trans(tr).set_ease(Tween.EASE_IN_OUT)
+	var trans := Tween.TRANS_SINE if gentle else Tween.TRANS_LINEAR
+	tw.tween_property(w, "lift_offset", Vector2.ZERO, d).set_trans(trans).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(w, "lift_k", 1.0, d).set_trans(trans).set_ease(Tween.EASE_IN_OUT)
 	if hand and holder.has_meta("rest_rot"):
-		tw.tween_property(holder, "rotation", float(holder.get_meta("rest_rot")), d).set_trans(tr).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(holder, "rotation", float(holder.get_meta("rest_rot")), d).set_trans(trans).set_ease(Tween.EASE_IN_OUT)
 	tw.chain().tween_callback(func():
 		if is_instance_valid(holder):
 			drop_z(holder))

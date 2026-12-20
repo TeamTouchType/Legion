@@ -139,8 +139,8 @@ func test_an_unsacrificable_unit_is_refused_with_its_reason() -> void:
 	await await_idle_frame()
 	# Assert
 	assert_str(String(m.cards[u[2]]["zone"])).is_equal("unit")
-	assert_bool(gs.prompt.toast.visible).is_true()
-	assert_str(gs.prompt.toast.text).contains("summoned this turn")
+	assert_bool(gs.notices.toast.visible).is_true()
+	assert_str(gs.notices.toast.text).contains("summoned this turn")
 	_click(_w(1 - me, 1))
 	assert_str(String(m.cards[u[3]]["zone"])).is_equal("unit")
 	assert_bool(gs.sacrifice.active).is_true()

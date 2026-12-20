@@ -1,54 +1,32 @@
 class_name CardFilterMenu
-extends BaseButton
-## The collection grids' Filters button and its popup (owner feedback D4, 6 Dec 2026): one 40 px Gilt box
-## (the filter icon and "Filters") beside the search field. While any filter is away from its default the
-## box turns gold and a small gold badge counts the filters in use. A click opens a small Gilt popup under
-## it holding every filter as a graphic, no words: the Type glyphs, the race glyphs, the category glyphs,
-## the cost gems, and (for a browser that lists them) the Transformed / Disabled marks.
-## Owner DL2 (7 Dec 2026): the race glyphs have no pennant and the Type glyphs no ring (CardIcons.race /
-## .type); the categories are their glyphs without the card border (CardIcons.category). Each icon names
-## itself on hover: owner, 9 Dec 2026, batch 4 ("the tooltip on the icon in the filters should appear
-## immediately, no delay"): the name shows the moment the pointer is on the icon (Popover.show_tip: the house
-## tooltip panel, centred over the icon), not after the engine's tooltip delay, which Godot only sets
-## project-wide. Batch 4 also moved Clear filters out of the popup to the filter row (ClearButton, built by
-## CardBrowser where Sort was).
-## Owner B7 (7 Dec 2026, second list): a section at rest (nothing lit: no filter) shows every option
-## un-greyed, in full colour, with no gold underline. Lighting one greys the other options of that section
-## (only that section); lighting more adds them (lit: full colour on a soft bloom with the gold underline and
-## diamond); unlighting the last lit one un-greys the whole section again. Every change (lit, greyed, hover)
-## eases (UIStyle.dur, none under Reduce motion). The same popup serves every browser: the Collection, the
-## deck builder and the Add a card reward. The Transformed / Disabled marks are on / off switches, not a
-## narrowing section: off is greyed, as before.
-## Owner B1 (7 Dec 2026, second list): the cost gems are 0 to 4 (no "4+") and the Fusion gem (the card's
-## Fusion cost gem art, no number); an Arcane or Spirit card counts as its cost number (CardBrowser.cost_matches).
+extends GiltPress
+## The card lists' Filters button and its popup: one 40 px Gilt box (the filter icon and "Filters") beside the search field.
+## While any filter is away from its default the box turns gold and a small gold badge counts the filters in use. A click
+## opens a small Gilt popup under it holding every filter as a graphic, no words: the Type, race and category glyphs, the
+## cost gems, and (for a browser that lists them) the Transformed / Disabled marks. Each icon names itself the moment the
+## pointer is on it (Popover.show_tip: the house tooltip panel, without the engine's delay).
 ##
-## It drives the browser's CardBrowser.MultiFilter models (which keep the filter state and API):
-##   Type, race, category and cost light to narrow: none lit = every value (the model all ticked), lit =
-##   exactly those. Owner G4 (7 Dec 2026): filters of different groups combine with AND (Fire + Warrior =
-##   the Fire Warriors only); several values lit in one group combine with OR (Fire + Water = the cards
-##   that are Fire or Water: a card has one Type, so AND there would always be empty). The Transformed /
-##   Disabled marks show the model's ticks directly (Transformed lit and Disabled unlit by default).
-## clear() puts every model back on its defaults (not the search or the sort). A click outside the popup or
-## Esc closes it.
-## Owner D1 (7 Dec 2026, third list): a narrowing section whose model's defaults leave values out (the
-## collection grids' categories start without Basic Units, CardBrowser.hide_basics) narrows within its defaults
-## as above, and each value outside them is a switch: unlit and greyed by default (those cards hidden), lit to
-## list them as well. So at rest the Basic toggle is greyed and the others are in full colour; lighting Basic
-## brings the Basic Units back beside every other category.
+## A section at rest (nothing lit: no filter) shows every option in full colour. Lighting one greys the other options of that
+## section only; lighting more adds them (lit: a soft bloom with a gold underline and diamond); unlighting the last lit one
+## un-greys the whole section. Every change eases (none under Reduced motion). The cost gems are the numbers 0 to 4 and
+## Fusion (the card's Fusion gem art, no number); an Arcane or Spirit card counts as its cost number (CardQuery.cost_matches).
+##
+## It drives the browser's CardFilters, which keep the state: Type, race, category and cost light to narrow: none lit = every
+## value (the model all ticked), lit = exactly those. Filters of different groups combine with AND, several values lit in one
+## group with OR. The Transformed / Disabled marks show the model's ticks directly. A value outside its model's defaults (the
+## collection grids' categories start without Basic Units, CardBrowser.hide_basics) is a switch: unlit and greyed by default
+## (those cards hidden), lit to list them as well. clear() puts every model back on its defaults (not the search or the sort).
+## A click outside the popup or Esc closes it.
 
 ## The player lit, unlit or cleared something (the models are already updated).
 signal changed
-## The popup opened (true) or closed (false).
-signal popup_toggled(open: bool)
-
 const LABEL := "Filters"
-## The filter row's Clear button (ClearButton, batch 4).
+## The filter row's Clear button (ClearButton).
 const CLEAR_TEXT := "Clear filters"
 ## The button's height (the filter row's 40 px boxes).
 const H := 40.0
 ## The categories the popup offers, in card order ("extra" is a reward group, no card's category).
 const CATEGORY_ORDER := ["basic_unit", "unit", "spell", "trap", "power", "fusion", "arcane", "spirit"]
-# The category glyphs are CardIcons.category() (one source: CardIcons.CATEGORY_GLYPH).
 
 ## Gap between the popup and the button.
 const DROP := 8.0
@@ -65,26 +43,20 @@ var special_toggles: Dictionary = {}
 ## The popup: a full-screen click catcher (top level, over the page) holding the panel.
 var popover: Popover
 
-## [{key, filter: MultiFilter, direct: bool, items: [[toggle, values]]}] in popup order.
+## [{key, filter: CardFilter, direct: bool, items: [[toggle, values]]}] in popup order.
 var _groups: Array = []
-var _hover := false
 var _syncing := false
 
 
-## `models`: the browser's MultiFilters by key ("type", "race", "category", "cost", optional "special").
+## `models`: the browser's CardFilters by key ("type", "race", "category", "cost", optional "special").
 func _init(models: Dictionary = {}) -> void:
+	super()
 	name = "FilterMenu"
-	custom_minimum_size = Vector2(_button_width(), H)
-	focus_mode = Control.FOCUS_NONE
-	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	custom_minimum_size = Vector2(box_width(LABEL), H)
 	tooltip_text = ""
 	pressed.connect(func(): set_open(not is_open()))
-	mouse_entered.connect(func(): _hover = true; queue_redraw())
-	mouse_exited.connect(func(): _hover = false; queue_redraw())
 	popover = Popover.new()
-	popover.closed.connect(func():
-		queue_redraw()
-		popup_toggled.emit(false))
+	popover.closed.connect(queue_redraw)
 	add_child(popover, false, Node.INTERNAL_MODE_BACK)
 	_build(models)
 	visibility_changed.connect(func():
@@ -101,43 +73,13 @@ func _exit_tree() -> void:
 func _build(models: Dictionary) -> void:
 	var v := popover.content
 	if models.has("type"):
-		var row := _row("Types", GLYPH_GAP)
-		var items := []
-		for t in CardBrowser.TYPE_ORDER:
-			var chip := FilterToggle.new("type", String(t))
-			chip.name = "Type%s" % String(t)
-			chip.tip = String(t)
-			type_chips[String(t)] = chip
-			row.add_child(chip)
-			items.append([chip, [String(t)]])
-		_add_group("type", models["type"], items, false)
-		v.add_child(row)
+		v.add_child(_glyph_row("Types", "type", models["type"], CardBrowser.TYPE_ORDER, type_chips))
 	if models.has("race"):
 		v.add_child(_rule())
-		var row := _row("Races", GLYPH_GAP)
-		var items := []
-		for r in CardDB.RACES:
-			var t := FilterToggle.new("race", String(r))
-			t.name = "Race%s" % String(r)
-			t.tip = String(r)
-			race_toggles[String(r)] = t
-			row.add_child(t)
-			items.append([t, [String(r)]])
-		_add_group("race", models["race"], items, false)
-		v.add_child(row)
+		v.add_child(_glyph_row("Races", "race", models["race"], CardDB.RACES, race_toggles))
 	if models.has("category"):
 		v.add_child(_rule())
-		var row := _row("Categories", GLYPH_GAP)
-		var items := []
-		for k in CATEGORY_ORDER:
-			var t := FilterToggle.new("category", String(k))
-			t.name = "Category_%s" % String(k)
-			t.tip = String(UIStyle.CATEGORY_NAMES.get(k, k))
-			category_toggles[String(k)] = t
-			row.add_child(t)
-			items.append([t, [String(k)]])
-		_add_group("category", models["category"], items, false)
-		v.add_child(row)
+		v.add_child(_glyph_row("Categories", "category", models["category"], CATEGORY_ORDER, category_toggles))
 	if models.has("cost") or models.has("special"):
 		v.add_child(_rule())
 		var row := _row("Costs", 18)
@@ -183,12 +125,29 @@ func _build(models: Dictionary) -> void:
 	sync()
 
 
-func _add_group(key: String, f: CardBrowser.MultiFilter, items: Array, direct: bool) -> void:
+## A row named `row_name` of glyph toggles, one for each of `vals`, driving filter `f` of group `key`; they are also put in
+## `into` by value.
+func _glyph_row(row_name: String, key: String, f: CardFilter, vals: Array, into: Dictionary) -> HBoxContainer:
+	var row := _row(row_name, GLYPH_GAP)
+	var items := []
+	for val in vals:
+		var v := String(val)
+		var t := FilterToggle.new(key, v)
+		t.name = ("Category_%s" if key == "category" else key.capitalize() + "%s") % v
+		t.tip = String(UIStyle.CATEGORY_NAMES.get(v, v)) if key == "category" else v
+		into[v] = t
+		row.add_child(t)
+		items.append([t, [v]])
+	_add_group(key, f, items, false)
+	return row
+
+
+func _add_group(key: String, f: CardFilter, items: Array, direct: bool) -> void:
 	_groups.append({"key": key, "filter": f, "direct": direct, "items": items})
 	for it in items:
 		var b := it[0] as BaseButton
 		b.toggled.connect(func(_on): _on_toggled(key))
-		# Batch 4: the icon's name at once on hover (no engine tooltip, whose delay is project-wide).
+		# The icon's name at once on hover (no engine tooltip, whose delay is project-wide).
 		b.mouse_entered.connect(func(): popover.show_tip(b, String(b.get("tip"))))
 		b.mouse_exited.connect(func(): popover.hide_tip(b))
 
@@ -219,7 +178,6 @@ func set_open(on: bool) -> void:
 			return
 		sync()
 		popover.open_under(self)
-		popup_toggled.emit(true)
 	else:
 		popover.close()
 	queue_redraw()
@@ -239,13 +197,13 @@ func shown_tip() -> String:
 func sync() -> void:
 	_syncing = true
 	for g in _groups:
-		var f: CardBrowser.MultiFilter = g["filter"]
+		var f: CardFilter = g["filter"]
 		var vals := f.values()
 		var direct := bool(g["direct"])
 		var rest := _defaults_ticked(f)
-		# B7: a narrowing section at rest (every default value ticked: no filter) greys nothing; once it narrows,
-		# its unlit options grey. The marks are switches: an unlit mark is always greyed. D1: so is a value
-		# outside the defaults (Basic Units in the collection grids).
+		# A narrowing section at rest (every default value ticked: no filter) greys nothing; once it narrows, its unlit
+		# options grey. The marks are switches: an unlit mark is always greyed, and so is a value outside the defaults
+		# (Basic Units in the collection grids).
 		for it in g["items"]:
 			var switch := direct or not _in_defaults(f, it[1])
 			var active := switch or not rest
@@ -282,7 +240,7 @@ func active_count() -> int:
 
 
 ## True when every default value of `f` is ticked (a narrowing section at rest; more may be ticked).
-static func _defaults_ticked(f: CardBrowser.MultiFilter) -> bool:
+static func _defaults_ticked(f: CardFilter) -> bool:
 	var vals := f.values()
 	for v in f.defaults:
 		if not vals.has(String(v)):
@@ -290,15 +248,15 @@ static func _defaults_ticked(f: CardBrowser.MultiFilter) -> bool:
 	return true
 
 
-## True when every value of `vals` is one of `f`'s defaults (D1: the others are switches).
-static func _in_defaults(f: CardBrowser.MultiFilter, vals: Array) -> bool:
+## True when every value of `vals` is one of `f`'s defaults (the others are switches).
+static func _in_defaults(f: CardFilter, vals: Array) -> bool:
 	for v in vals:
 		if not f.defaults.has(String(v)):
 			return false
 	return true
 
 
-static func _at_default(f: CardBrowser.MultiFilter) -> bool:
+static func _at_default(f: CardFilter) -> bool:
 	var a := f.values()
 	var b := f.defaults.duplicate()
 	a.sort()
@@ -310,7 +268,7 @@ static func _at_default(f: CardBrowser.MultiFilter) -> bool:
 ## search too); emits `changed`.
 func clear() -> void:
 	for g in _groups:
-		(g["filter"] as CardBrowser.MultiFilter).reset()
+		(g["filter"] as CardFilter).reset()
 	sync()
 	changed.emit()
 
@@ -327,14 +285,14 @@ func toggle_for(key: String, value: String) -> BaseButton:
 
 
 ## A toggle of group `key` changed: lit toggles -> the model (none of its defaults lit = all its defaults for a
-## narrowing group, plus any lit switch outside them, D1; the marks map one to one).
+## narrowing group, plus any lit switch outside them; the marks map one to one).
 func _on_toggled(key: String) -> void:
 	if _syncing:
 		return
 	for g in _groups:
 		if g["key"] != key:
 			continue
-		var f: CardBrowser.MultiFilter = g["filter"]
+		var f: CardFilter = g["filter"]
 		if bool(g["direct"]):
 			var lit := []
 			for it in g["items"]:
@@ -356,15 +314,26 @@ func _on_toggled(key: String) -> void:
 
 # ------------------------------------------------------------------ the button
 
-static func _button_width() -> float:
+## The width of a filter row box holding an icon and `label` (the Filters and Clear filters buttons).
+static func box_width(label: String) -> float:
+	return ceilf(14.0 + 16.0 + 9.0 + Gilt.label_font(0.5).get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 18.0)
+
+
+## Draws the icon and label of a filter row box on `b`.
+static func draw_box_content(b: Control, icon: String, label: String, icon_col: Color, text_col: Color) -> void:
+	var ic := Gilt.icon(icon)
+	if ic != null:
+		b.draw_texture_rect(ic, Rect2(Vector2(14, (b.size.y - 16.0) / 2.0), Vector2(16, 16)), false, icon_col)
 	var f: Font = Gilt.label_font(0.5)
-	return ceilf(14.0 + 16.0 + 9.0 + f.get_string_size(LABEL, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 18.0)
+	var asc := f.get_ascent(16)
+	var y := (b.size.y - (asc + f.get_descent(16))) / 2.0 + asc
+	b.draw_string(f, Vector2(14 + 16 + 9, y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, text_col)
 
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var on := active_count() > 0
-	var hot := _hover or is_open()
+	var hot := is_lit() or is_open()
 	if on:
 		GiltDraw.shadow(self, r, Color(Gilt.GOLD, 0.22), 10.0, 0.0, 3.0)
 	var edge := Gilt.LINE
@@ -372,19 +341,10 @@ func _draw() -> void:
 		edge = Color(Gilt.GOLD_HI, 0.85 if hot else 0.7)
 	elif hot:
 		edge = Color(Gilt.GOLD_HI, 0.85)
-	var fill := Color(0.043, 0.035, 0.031, 0.7)
-	GiltDraw.box(self, r, fill, edge, 3.0)
+	GiltDraw.box(self, r, Color(0.043, 0.035, 0.031, 0.7), edge, 3.0)
 	if on:
 		GiltDraw.box(self, r.grow(-1.0), Color(Gilt.GOLD, 0.07), Color.TRANSPARENT, 2.0)
-	var col := Gilt.GOLD_L if (on or hot) else Gilt.GOLD
-	var ic := Gilt.icon("filter")
-	if ic != null:
-		draw_texture_rect(ic, Rect2(Vector2(14, (size.y - 16.0) / 2.0), Vector2(16, 16)), false, col)
-	var f: Font = Gilt.label_font(0.5)
-	var fs := 16
-	var asc := f.get_ascent(fs)
-	var y := (size.y - (asc + f.get_descent(fs))) / 2.0 + asc
-	draw_string(f, Vector2(14 + 16 + 9, y), LABEL, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Gilt.GOLD_L if on else Gilt.PARCH)
+	draw_box_content(self, "filter", LABEL, Gilt.GOLD_L if (on or hot) else Gilt.GOLD, Gilt.GOLD_L if on else Gilt.PARCH)
 	if on:
 		_draw_badge(Vector2(size.x - 1.0, 1.0), active_count())
 
@@ -403,15 +363,12 @@ func _draw_badge(c: Vector2, n: int) -> void:
 
 # ------------------------------------------------------------------ pieces
 
-## One graphical filter toggle of the popup (owner DL2, 7 Dec 2026): a bare glyph in a 36 px cell, no
-## pennant, ring or frame: "type" (CardIcons.type: the Type glyph in its colours), "race" (CardIcons.race: the
-## ivory race glyph), "category" (CardIcons.category: the category glyph in its colour) or "special" (the
-## Transform blossom's refresh glyph, or the ember ban sign for Disabled), and "cost" (the card's gold cost gem
-## with the cost on it, `value` its label: "0" ... "4"; or, for CardBrowser.FUSION_COST, the card's Fusion
-## swirl gem with no number). Owner B7: at rest (its section not narrowing) full colour, no underline; greyed
-## (its section narrows and it is not lit): dim and grey. Hover: brighter, a touch larger. Lit: full colour on
-## a soft bloom of the glyph's colour, with a short gold tick and diamond under it. The lit, greyed and hover
-## states ease in and out (`lit_t`, `grey_t`, `hover_t`).
+## One graphical filter toggle of the popup: a bare glyph in a 36 px cell: "type", "race" or "category" (the CardIcons glyph),
+## "special" (the Transform blossom's refresh glyph, or the ember ban sign for Disabled), or "cost" (the card's gold cost gem
+## with the cost on it, `value` its label: "0" ... "4"; for CardBrowser.FUSION_COST the card's Fusion swirl gem, no number).
+## At rest (its section not narrowing) full colour; greyed (its section narrows and it is not lit): dim and grey. Hover:
+## brighter, a touch larger. Lit: full colour on a soft bloom of the glyph's colour, with a short gold tick and diamond under
+## it. The three states ease (`lit_t`, `grey_t`, `hover_t`).
 class FilterToggle extends BaseButton:
 	const CELL := Vector2(36, 40)
 	## Glyph side (px) per style: the line-drawn category and mark glyphs read larger than the filled ones.
@@ -427,7 +384,7 @@ class FilterToggle extends BaseButton:
 
 	var style := "race"
 	var value := ""
-	## The name shown over the icon on hover (the menu's instant tip, batch 4); no engine tooltip_text.
+	## The name shown over the icon on hover (the menu's instant tip); no engine tooltip_text.
 	var tip := ""
 	## True while its section narrows (something lit in it) or it is a mark (a switch): unlit then = greyed.
 	## Set by the menu (CardFilterMenu.sync).
@@ -450,11 +407,11 @@ class FilterToggle extends BaseButton:
 		mouse_entered.connect(_ease)
 		mouse_exited.connect(_ease)
 
-	## True for the Fusion cost gem (owner B1).
+	## True for the Fusion cost gem.
 	func is_fusion_gem() -> bool:
 		return style == "cost" and value == CardBrowser.FUSION_COST
 
-	## True when it shows greyed: its section narrows and it is not lit (owner B7).
+	## True when it shows greyed: its section narrows and it is not lit.
 	func greyed() -> bool:
 		return section_active and not button_pressed
 
@@ -482,15 +439,15 @@ class FilterToggle extends BaseButton:
 		if not is_inside_tree() and lit_t == lt and grey_t == gt:
 			return
 		var ht := 1.0 if is_hovered() else 0.0
-		if _tw != null and _tw.is_valid():
-			_tw.kill()
 		if UIStyle.reduce_motion or not is_inside_tree():
+			if _tw != null:
+				_tw.kill()
 			lit_t = lt
 			grey_t = gt
 			hover_t = ht
 			queue_redraw()
 			return
-		_tw = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_tw = UIStyle.retween(self, _tw).set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		_tw.tween_method(func(v: float): lit_t = v; queue_redraw(), lit_t, lt, UIStyle.dur(EASE))
 		_tw.tween_method(func(v: float): grey_t = v; queue_redraw(), grey_t, gt, UIStyle.dur(GREY_EASE)) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -507,7 +464,7 @@ class FilterToggle extends BaseButton:
 				draw_circle(c, 5.0 + i * 2.4, Color(bc, 0.09 * k * lit_t), true, -1.0, true)
 			draw_circle(c, 8.0, Color(Gilt.GOLD_L, 0.07 * lit_t), true, -1.0, true)
 		var g := glyph()
-		# B7: un-greyed at rest (near full strength, full on hover); greyed: dim, a hover lifts it part way.
+		# Un-greyed at rest (near full strength, full on hover); greyed: dim, a hover lifts it part way.
 		var a := lerpf(lerpf(0.9, 1.0, hover_t), lerpf(0.42, 0.78, hover_t), grey_t)
 		a = lerpf(a, 1.0, lit_t)
 		var grey := 0.55 * grey_t * (1.0 - 0.6 * hover_t) * (1.0 - lit_t)
@@ -561,9 +518,8 @@ class Popover extends Control:
 
 	var panel: GiltPanel
 	var content: VBoxContainer
-	## The icons' instant tip (batch 4): the house tooltip panel and label (TooltipPanel / TooltipLabel, the
-	## look of every tooltip in the game). A child of this full-window top-level layer, drawn after the panel: over
-	## the popup, the page and the toolbar, never clipped, never taking the mouse.
+	## The icons' instant tip: the house tooltip panel and label. Drawn after the panel in this full-window top-level layer:
+	## over the popup, the page and the toolbar, never clipped, never taking the mouse.
 	var tip: PanelContainer
 	var tip_label: Label
 	var _tip_for: Control
@@ -604,9 +560,7 @@ class Popover extends Control:
 	func is_open() -> bool:
 		return _open
 
-	## Shows `text` centred over `icon` at once, always above it with a TIP_GAP gap (design review of batch 4, round 2:
-	## one placement for every icon; the top row's tips sit over the toolbar, the Filters button included). Kept
-	## inside the window.
+	## Shows `text` centred over `icon` at once, always above it with a TIP_GAP gap, kept inside the window.
 	func show_tip(icon: Control, text: String) -> void:
 		if text == "" or not _open or icon == null or not icon.is_inside_tree():
 			return
@@ -623,10 +577,10 @@ class Popover extends Control:
 		at.x = clampf(at.x, 4.0, maxf(4.0, vr.size.x - sz.x - 4.0))
 		at.y = clampf(at.y, 4.0, maxf(4.0, vr.size.y - sz.y - 4.0))
 		tip.position = at.round()
-		if _tip_tw != null and _tip_tw.is_valid():
-			_tip_tw.kill()
 		# Shown the moment the pointer arrives; a fresh tip softens in from half strength (moving from icon to
-		# icon it stays up). None under Reduce motion.
+		# icon it stays up). None under Reduced motion.
+		if _tip_tw != null:
+			_tip_tw.kill()
 		if fresh and not UIStyle.reduce_motion:
 			tip.modulate.a = 0.5
 			_tip_tw = create_tween()
@@ -654,7 +608,7 @@ class Popover extends Control:
 		visible = true
 		_place()
 		Sfx.play("panel_open")
-		if _tw != null and _tw.is_valid():
+		if _tw != null:
 			_tw.kill()
 		if UIStyle.reduce_motion:
 			modulate.a = 1.0
@@ -671,12 +625,12 @@ class Popover extends Control:
 			return
 		_open = false
 		hide_tip()
-		if _tw != null and _tw.is_valid():
-			_tw.kill()
 		if UIStyle.reduce_motion or not is_inside_tree():
+			if _tw != null:
+				_tw.kill()
 			visible = false
 		else:
-			_tw = create_tween()
+			_tw = UIStyle.retween(self, _tw)
 			_tw.tween_property(self, "modulate:a", 0.0, UIStyle.dur(0.1))
 			_tw.tween_callback(func(): visible = _open)
 		closed.emit()
@@ -716,13 +670,10 @@ class Popover extends Control:
 			close()
 
 
-## The filter row's Clear filters button (owner, 9 Dec 2026, batch 4: "move the clear filters button from the
-## filters popup to where sort currently is ... make the clear filters clear the search box too"). The Filters
-## button's 40 px box (ink fill, thin gold line, the Lucide icon and a Cormorant italic label); CardBrowser
-## builds it after the Filters button and wires it to clear_filters() (every filter and the search). With
-## nothing to clear (no filter in use, an empty search) it is dimmed and inert: no hover, no hand cursor, no
-## click. The dimming eases (none under Reduce motion).
-class ClearButton extends BaseButton:
+## The filter row's Clear filters button: the Filters button's box with its own icon and label; CardBrowser builds it after
+## the Filters button and wires it to clear_filters() (every filter and the search). With nothing to clear it is dimmed and
+## inert: no hover, no hand cursor, no click. The dimming eases (none under Reduced motion).
+class ClearButton extends GiltPress:
 	const ICON := "rotate-ccw"
 	## Strength of the dimmed button (GiltButton's disabled fade).
 	const DIM_ALPHA := 0.42
@@ -730,22 +681,14 @@ class ClearButton extends BaseButton:
 	## 0 = dimmed (nothing to clear), 1 = live (eased).
 	var live_t := 0.0
 	var _target := 0.0
-	var _hover := false
 	var _tw: Tween
 
 	func _init() -> void:
+		super()
 		name = "ClearFilters"
-		custom_minimum_size = Vector2(width(), CardFilterMenu.H)
-		focus_mode = Control.FOCUS_NONE
+		custom_minimum_size = Vector2(CardFilterMenu.box_width(CardFilterMenu.CLEAR_TEXT), CardFilterMenu.H)
 		disabled = true
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
-		mouse_entered.connect(func(): _hover = true; queue_redraw())
-		mouse_exited.connect(func(): _hover = false; queue_redraw())
-
-	## The box's width: the icon, the label and the Filters button's paddings.
-	static func width() -> float:
-		var f: Font = Gilt.label_font(0.5)
-		return ceilf(14.0 + 16.0 + 9.0 + f.get_string_size(CardFilterMenu.CLEAR_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 18.0)
 
 	## Live (something to clear) or dimmed and inert.
 	func set_live(on: bool) -> void:
@@ -755,29 +698,22 @@ class ClearButton extends BaseButton:
 		_target = to
 		disabled = not on
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if on else Control.CURSOR_ARROW
-		if _tw != null and _tw.is_valid():
-			_tw.kill()
 		if UIStyle.reduce_motion or not is_inside_tree():
-			live_t = to
-			queue_redraw()
+			if _tw != null:
+				_tw.kill()
+			_set_live(to)
 			return
-		_tw = create_tween()
-		_tw.tween_method(func(v: float): live_t = v; queue_redraw(), live_t, to, UIStyle.dur(0.16)) \
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_tw = UIStyle.ease_to(self, _tw, _set_live, live_t, to, UIStyle.dur(0.16), Tween.TRANS_SINE, Tween.EASE_OUT)
+
+	func _set_live(k: float) -> void:
+		live_t = k
+		queue_redraw()
 
 	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
 		var a := lerpf(DIM_ALPHA, 1.0, live_t)
-		var hot := _hover and not disabled
+		var hot := is_lit() and not disabled
 		var edge := Color(Gilt.GOLD_HI, 0.85) if hot else Gilt.LINE
-		GiltDraw.box(self, r, Color(0.043, 0.035, 0.031, 0.7 * lerpf(0.75, 1.0, live_t)), Color(edge, edge.a * a), 3.0)
-		var col := Gilt.GOLD_L if hot else Gilt.GOLD
-		var ic := Gilt.icon(ICON)
-		if ic != null:
-			draw_texture_rect(ic, Rect2(Vector2(14, (size.y - 16.0) / 2.0), Vector2(16, 16)), false, Color(col, a))
-		var f: Font = Gilt.label_font(0.5)
-		var fs := 16
-		var asc := f.get_ascent(fs)
-		var y := (size.y - (asc + f.get_descent(fs))) / 2.0 + asc
-		draw_string(f, Vector2(14 + 16 + 9, y), CardFilterMenu.CLEAR_TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
+		GiltDraw.box(self, Rect2(Vector2.ZERO, size), Color(0.043, 0.035, 0.031, 0.7 * lerpf(0.75, 1.0, live_t)),
+			Color(edge, edge.a * a), 3.0)
+		CardFilterMenu.draw_box_content(self, ICON, CardFilterMenu.CLEAR_TEXT, Color(Gilt.GOLD_L if hot else Gilt.GOLD, a),
 			Color(Gilt.GOLD_L if hot else Gilt.PARCH, a))

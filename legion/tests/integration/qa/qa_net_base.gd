@@ -2,24 +2,23 @@ extends GdUnitTestSuite
 ## Shared harness for adversarial two-client QA suites: one host NetSession and one
 ## client NetSession over real ENet localhost. Not a test suite on its own (no tests).
 
-var host: NetSession
-var client: NetSession
+var port := 0
+var host: NetSessionProbe
+var client: NetSessionProbe
 var roots: Array = []
 var host_errors: Array = []
 var client_errors: Array = []
 var client_payloads: Array = []    # JSON of every view the client received (after log merge)
 
 
-func port() -> int:
-	return 24790
-
-
 func before_test() -> void:
+	SteamOff.begin()
 	SeriesStore.DIR = "user://test_saves"
 	await _make_sessions()
 
 
 func _make_sessions() -> void:
+	port = NetTestPorts.one()
 	host_errors = []
 	client_errors = []
 	client_payloads = []
@@ -28,9 +27,9 @@ func _make_sessions() -> void:
 	var croot := Node.new()
 	add_child(croot)
 	roots = [hroot, croot]
-	host = NetSession.new()
+	host = NetSessionProbe.new()
 	hroot.add_child(host)
-	client = NetSession.new()
+	client = NetSessionProbe.new()
 	croot.add_child(client)
 	host.local_seat.status_changed.connect(func(t): host_errors.append(t))
 	client.local_seat.status_changed.connect(func(t): client_errors.append(t))
@@ -38,6 +37,7 @@ func _make_sessions() -> void:
 
 
 func after_test() -> void:
+	SteamOff.end()
 	await _teardown()
 
 
@@ -73,8 +73,8 @@ func hpend() -> Dictionary:
 
 ## Starts a starter-deck series and returns the host-side engine once game 1 runs.
 func _start(cfg: Dictionary = {"seed": 99, "best_of": 3}) -> MatchEngine:
-	assert_str(host.host_enet(port(), cfg)).is_empty()
-	assert_str(client.join_enet("127.0.0.1", port())).is_empty()
+	assert_str(host.host_enet(port, cfg)).is_empty()
+	assert_str(client.join_enet("127.0.0.1", port)).is_empty()
 	assert_bool(await _wait(func(): return host.remote_peer != 0 and not cview().is_empty())).is_true()
 	host.local_seat.send({"t": "pick_starter", "index": 0})
 	client.local_seat.send({"t": "pick_starter", "index": 2})

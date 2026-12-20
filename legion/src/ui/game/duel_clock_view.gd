@@ -52,6 +52,10 @@ const SAND_DEEP := Color("c08a3a")
 ## The clock shown (null hides the plaque).
 var clock: DuelClock = null
 var _shown := ""
+## The upright glass's settled sand by bulb, surface and level (in SAND_LEVELS steps): the glass runs the same levels over
+## and over. A step moves the surface by under a fifth of a pixel even in the narrow neck.
+var _settled: Dictionary = {}
+const SAND_LEVELS := 400.0
 
 
 func _init() -> void:
@@ -73,7 +77,7 @@ func set_clock(c: DuelClock) -> void:
 func texts() -> Array:
 	if clock == null:
 		return ["", ""]
-	return [PlayerStats.clock(clock.game_ms()), PlayerStats.clock(clock.turn_ms())]
+	return [StatsText.clock(clock.game_ms()), StatsText.clock(clock.turn_ms())]
 
 
 func _process(delta: float) -> void:
@@ -89,11 +93,12 @@ func _process(delta: float) -> void:
 		return
 	var t := texts()
 	var sig := "%s|%s|%s" % [t[0], t[1], clock.stopped()]
-	# H7 (21 Oct): the plaque never redraws on an idle frame; the sand and grains step on running time.
-	if not UIStyle.reduce_motion:
-		sig += "|%d" % (clock.game_ms() / SAND_STEP_MS)
+	# The plaque never redraws on an idle frame: the sand and grains step on running time, and an empty top waiting to
+	# turn over shows nothing new.
+	if not UIStyle.reduce_motion and _streaming():
+		sig += "|%d" % (int(clock.game_ms() / float(SAND_STEP_MS)))
 	if _streaming() and not UIStyle.reduce_motion:
-		sig += "|%d" % (clock.game_ms() / GRAIN_STEP_MS)
+		sig += "|%d" % (int(clock.game_ms() / float(GRAIN_STEP_MS)))
 	if sig != _shown:
 		_shown = sig
 		queue_redraw()
@@ -202,6 +207,18 @@ static func settle(bulb: PackedVector2Array, share: float, shape: float = 0.0, c
 	return best
 
 
+## settle() for the bulb `bulb` (the upper one when `up`) of the glass drawn about the origin; an upright glass's sand is
+## kept, a turning one's is new every frame.
+func _sand_in(bulb: PackedVector2Array, up: bool, share: float, shape: float, cx: float, upright: bool) -> Array:
+	if not upright:
+		return settle(bulb, share, shape, cx)
+	var level := int(roundf(share * SAND_LEVELS))
+	var key := Vector3i(level, int(up), int(shape * 10.0))
+	if not _settled.has(key):
+		_settled[key] = settle(bulb, level / SAND_LEVELS, shape, cx)
+	return _settled[key]
+
+
 ## The region below a surface at height `lv` (screen y grows downwards) between `x0` and `x1`, down to
 ## `bottom`, shaped as in settle().
 static func _below(lv: float, shape: float, cx: float, x0: float, x1: float, bottom: float) -> PackedVector2Array:
@@ -227,8 +244,8 @@ func _draw_hourglass(c: Vector2, dim: float) -> void:
 	# Sand, settled in screen space. The upper bulb (glass frame) holds `top`, the lower one the rest.
 	var upright := not g.turning()
 	var flowing := upright and _streaming()
-	var top_parts := settle(upper, g.top * SAND_FILL, -1.6 if flowing else 0.0, c.x)
-	var bottom_parts := settle(lower, (1.0 - g.top) * SAND_FILL, 1.8 if upright else 0.0, c.x)
+	var top_parts := _sand_in(upper, true, g.top * SAND_FILL, -1.6 if flowing else 0.0, c.x, upright)
+	var bottom_parts := _sand_in(lower, false, (1.0 - g.top) * SAND_FILL, 1.8 if upright else 0.0, c.x, upright)
 	for parts in [top_parts, bottom_parts]:
 		for q in parts:
 			_draw_sand(q, dim)
@@ -246,7 +263,7 @@ func _draw_hourglass(c: Vector2, dim: float) -> void:
 	var ol := bulb_outline(false)
 	var left := PackedVector2Array()
 	var right := PackedVector2Array()
-	var half := ou.size() / 2
+	var half := int(ou.size() / 2.0)
 	for i in half:
 		left.append(xf * ou[i])
 	for i in range(half - 1, -1, -1):
@@ -293,7 +310,7 @@ func _draw_stream(c: Vector2, bottom_parts: Array, dim: float) -> void:
 	draw_line(a, Vector2(c.x, floor_y), Color(SAND, 0.75 * dim), 0.9, true)
 	if UIStyle.reduce_motion:
 		return
-	var ph := float(clock.game_ms() / GRAIN_STEP_MS) * 0.27
+	var ph := float(int(clock.game_ms() / float(GRAIN_STEP_MS))) * 0.27
 	for i in 3:
 		var k := fmod(ph + float(i) / 3.0, 1.0)
 		var gp := a.lerp(Vector2(c.x, floor_y), k)

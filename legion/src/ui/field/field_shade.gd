@@ -13,7 +13,7 @@ const VEIL_A := 0.22
 const RIM_A := 0.55
 const RAIL_A := 0.851
 
-## Left edge of the rail shade (window px); its width is FieldGeo.RAIL_W.
+## Left edge of the rail shade (window px); it runs to the window's right edge.
 var rail_x: float = FieldGeo.RAIL_X
 ## The board block on screen (owner 7 Dec, O33): the vignette is centred on it, reaching VIGNETTE_PAD px past
 ## its sides before it darkens fully. Empty: the design's frame-relative vignette.

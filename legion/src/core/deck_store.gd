@@ -11,7 +11,7 @@ extends RefCounted
 ## (a save moves a deck to the end), so they keep that order, newest last, and all rank older than any deck
 ## created afterwards.
 ## The Decks page's sort (B8) is remembered here too: sort_mode() / set_sort_mode(), in the [decks] section
-## of the settings file (ui_settings.cfg; automated runs use the test file).
+## of the settings file (UserSettings).
 ## Main/Extra placement is decided by each card's category when a game starts, so a deck is
 ## one id list.
 ##
@@ -28,26 +28,13 @@ extends RefCounted
 ## CardCollection.deck_limit times (the copies owned; Basic Units too since 11 Dec 2026): deck_problems lists what breaks that and
 ## play_block_reason refuses to start such a deck. Loading never drops cards over it; the deck shows as incomplete.
 
-## The player's saved decks. Automated runs (GdUnit, `-s` dev scripts and `--*-shots` drivers) use
-## TEST_PATH instead, so a test can never overwrite or delete the player's real decks. Parallel
-## test runs used to back up and restore the real file and could lose it.
-static var PATH := _default_path()
+## The player's saved decks (automated runs: TEST_PATH). Written with AtomicFile.
+static var PATH := RunMode.user_path(PLAYER_PATH, TEST_PATH)
 ## Bumped by every write of the decks file; CloudProfile (src/net) watches it to back the decks up
 ## (docs/cloud-profiles.md).
 static var revision: int = 0
 const PLAYER_PATH := "user://decks.json"
 const TEST_PATH := "user://test_decks.json"
-
-
-static func _default_path() -> String:
-	var args := OS.get_cmdline_args()
-	for i in args.size():
-		if args[i] == "-s" or args[i] == "--script" or String(args[i]).contains("GdUnitCmdTool"):
-			return TEST_PATH
-	for a in OS.get_cmdline_user_args():
-		if String(a).contains("shots"):
-			return TEST_PATH
-	return PLAYER_PATH
 ## Most cards in a deck, Main and Extra Deck combined.
 const MAX_CARDS := 99
 ## Most Extra Deck (Fusion / Arcane / Spirit) cards, counted within MAX_CARDS.
@@ -57,9 +44,7 @@ const MAX_DESCRIPTION := 280
 
 
 static func list() -> Array:
-	if not FileAccess.file_exists(PATH):
-		return []
-	var d = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	var d: Variant = AtomicFile.read_json(PATH)
 	if not (d is Array):
 		return []
 	var out := []
@@ -113,15 +98,15 @@ static func _next_created(decks: Array) -> int:
 ## replaces them (see the header).
 static func save_deck(name: String, cards: Array, description: Variant = null, created: int = 0,
 		variants: Variant = null) -> void:
-	var all := list()
-	var desc := ""
-	var when := 0
-	var vars: Variant = {}
-	for e in all:
-		if e["name"] == name:
-			desc = String(e["description"])
-			when = int(e["created"])
-			vars = e.get("variants", {})
+	_write(_with_deck(list(), name, cards, description, created, variants))
+
+
+## The list `all` as it is after saving that deck (see save_deck).
+static func _with_deck(all: Array, name: String, cards: Array, description: Variant, created: int, variants: Variant) -> Array:
+	var old := _find(all, name)
+	var desc := String(old.get("description", ""))
+	var when := int(old.get("created", 0))
+	var vars: Variant = old.get("variants", {})
 	if variants != null:
 		vars = variants
 	if description != null:
@@ -137,49 +122,44 @@ static func save_deck(name: String, cards: Array, description: Variant = null, c
 	if not vclean.is_empty():
 		d["variants"] = vclean
 	decks.append(d)
-	_write(decks)
+	return decks
 
 
 ## Renames saved deck `from` to `to` keeping its created time; `cards` / `description` (null: the deck's
-## own) are saved with it. False when `from` does not exist or `to` is empty or taken by another deck.
+## own) are saved with it, all in one write. False when `from` does not exist or `to` is empty or taken by another deck.
 static func rename_deck(from: String, to: String, cards: Variant = null, description: Variant = null,
 		variants: Variant = null) -> bool:
 	var all := list()
-	var e: Dictionary = {}
-	for x in all:
-		if x["name"] == from:
-			e = x
-	if e.is_empty() or to == "" or (to != from and all.any(func(x): return x["name"] == to)):
+	var e := _find(all, from)
+	if e.is_empty() or to == "" or (to != from and not _find(all, to).is_empty()):
 		return false
-	delete_deck(from)
-	save_deck(to, e["cards"] if cards == null else cards, e["description"] if description == null else description,
-		int(e["created"]), e.get("variants", {}) if variants == null else variants)
+	_write(_with_deck(all.filter(func(x): return x["name"] != from), to, e["cards"] if cards == null else cards,
+		e["description"] if description == null else description, int(e["created"]),
+		e.get("variants", {}) if variants == null else variants))
 	return true
-
-
-## When saved deck `name` was first saved (Unix ms; 0 when there is no such deck).
-static func created_of(name: String) -> int:
-	for e in list():
-		if e["name"] == name:
-			return int(e["created"])
-	return 0
 
 
 ## The description of saved deck `name` ("" when it has none or does not exist).
 static func description_of(name: String) -> String:
-	for e in list():
-		if e["name"] == name:
-			return String(e["description"])
-	return ""
+	return String(_find(list(), name).get("description", ""))
 
 
 ## Sets the description of saved deck `name` and keeps its cards; false when there is no such deck.
 static func set_description(name: String, text: String) -> bool:
-	for e in list():
+	var all := list()
+	var e := _find(all, name)
+	if e.is_empty():
+		return false
+	_write(_with_deck(all, name, e["cards"], text, 0, null))
+	return true
+
+
+## The deck called `name` in `all` (list()), {} when there is none.
+static func _find(all: Array, name: String) -> Dictionary:
+	for e in all:
 		if e["name"] == name:
-			save_deck(name, e["cards"], text)
-			return true
-	return false
+			return e
+	return {}
 
 
 ## A description as stored: a String, at most MAX_DESCRIPTION characters (anything else is "").
@@ -200,29 +180,22 @@ const SORT_NAME := "name"
 const SORT_CARDS := "cards"
 ## The sorts in menu order: [key, label].
 const SORTS := [[SORT_PLAYED, "Last played"], [SORT_CREATED, "Recently created"], [SORT_NAME, "Name"], [SORT_CARDS, "Cards"]]
-## The settings file the sort is kept in (the player's ui_settings.cfg; automated runs a test file, as decks).
-static var PREFS_PATH := "user://test_ui_settings.cfg" if _default_path() == TEST_PATH else "user://ui_settings.cfg"
+## The settings file the sort is kept in; tests may point it at one of their own.
+static var PREFS_PATH := UserSettings.PATH
 const PREFS_SECTION := "decks"
 const PREFS_SORT_KEY := "sort"
 
 
 ## The remembered sort (a SORTS key; "played" until one is chosen or when the saved one is unknown).
 static func sort_mode() -> String:
-	var cf := ConfigFile.new()
-	if cf.load(PREFS_PATH) != OK:
-		return SORT_PLAYED
-	var m := String(cf.get_value(PREFS_SECTION, PREFS_SORT_KEY, SORT_PLAYED))
+	var m := String(UserSettings.value(PREFS_SECTION, PREFS_SORT_KEY, SORT_PLAYED, PREFS_PATH))
 	return m if sort_keys().has(m) else SORT_PLAYED
 
 
-## Remembers sort `m` (a SORTS key; anything else is ignored), keeping the file's other sections.
+## Remembers sort `m` (a SORTS key; anything else is ignored).
 static func set_sort_mode(m: String) -> void:
-	if not sort_keys().has(m):
-		return
-	var cf := ConfigFile.new()
-	cf.load(PREFS_PATH)   # a missing file is fine
-	cf.set_value(PREFS_SECTION, PREFS_SORT_KEY, m)
-	cf.save(PREFS_PATH)
+	if sort_keys().has(m):
+		UserSettings.store(PREFS_SECTION, {PREFS_SORT_KEY: m}, PREFS_PATH)
 
 
 ## The sort keys in menu order.
@@ -231,9 +204,10 @@ static func sort_keys() -> Array:
 
 
 static func _write(decks: Array) -> void:
-	var f := FileAccess.open(PATH, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify(decks, " "))
+	if AtomicFile.exists(PATH) and not (AtomicFile.read_json(PATH) is Array):
+		AtomicFile.set_aside(PATH)
+	if AtomicFile.write_json(PATH, decks, " ") != OK:
+		push_warning("DeckStore: cannot write %s" % PATH)
 	revision += 1
 
 
@@ -242,7 +216,7 @@ static func split_counts(cards: Array) -> Dictionary:
 	var main := 0
 	var extra := 0
 	for id in cards:
-		if CardDB.has(int(id)) and CardDB.is_extra_category(CardDB.get_def(int(id))["category"]):
+		if is_extra(int(id)):
 			extra += 1
 		else:
 			main += 1
@@ -266,7 +240,7 @@ static func add_block_reason(main: int, extra: int, id: int) -> String:
 	return ""
 
 
-## Why a disabled card (CardDB.DISABLED) cannot be added.
+## Why a disabled card (CardDB.is_disabled) cannot be added.
 const DISABLED_REASON := "This card is disabled for now. A deck that holds it plays without it."
 
 
@@ -334,14 +308,18 @@ static func variants_for(deck: Dictionary, id: int) -> Array:
 	return CardCollection.resolve_variants(id, n, want if want is Array else [])
 
 
+## The card ids of `deck`: a deck Dictionary ("cards") or already an id list.
+static func cards_of(deck: Variant) -> Array:
+	return deck if deck is Array else ((deck as Dictionary).get("cards", []) if deck is Dictionary else [])
+
+
 ## What stops custom deck `deck` (a deck dictionary with "cards", or a card id list) being played for want of copies:
 ## [{"id", "name", "kind": "unowned" (none owned) | "too_many" (fewer owned than the deck holds), "have", "need"}] in
 ## catalogue order; [] when every card is owned often enough. Free cards (CardCollection.is_free; none today), disabled cards (played
 ## without) and unknown ids are skipped.
 static func deck_problems(deck: Variant) -> Array:
-	var cards: Array = deck if deck is Array else ((deck as Dictionary).get("cards", []) if deck is Dictionary else [])
 	var counts := {}
-	for i in CardDB.sanitize_deck(cards):
+	for i in CardDB.sanitize_deck(cards_of(deck)):
 		var id := int(i)
 		if CardDB.has(id) and not CardDB.is_disabled(id) and not CardCollection.is_free(id):
 			counts[id] = int(counts.get(id, 0)) + 1
@@ -366,7 +344,7 @@ static func missing_copies(deck: Variant) -> int:
 ## Why custom deck `deck` ({cards, ...} or an id list) cannot start a game, or "" when it can: the size caps (validate)
 ## or cards not owned often enough (deck_problems). Structure, draft, campaign and bot decks never ask this.
 static func play_block_reason(deck: Variant) -> String:
-	var cards: Array = deck if deck is Array else ((deck as Dictionary).get("cards", []) if deck is Dictionary else [])
+	var cards := cards_of(deck)
 	var err := validate(cards)
 	if err != "":
 		return err

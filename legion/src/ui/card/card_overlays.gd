@@ -1,7 +1,7 @@
 class_name CardOverlays
 extends RefCounted
 ## State overlays drawn in widget space around the drawn card rect (painter.cr), after the face:
-## FX flash / glow, the "can act now" ready glow and badge, hover glow, selection brackets, the
+## FX flash / glow, the "can act now" ready glow, hover glow, selection brackets, the
 ## pulsing target ring and the ordered multi-select badge. Badges are drawn last so combined
 ## states stay legible.
 ## Owner, 6 Dec 2026 (C2): the hover, selected and "can act" glows are one thin bright halo (halo()): a crisp
@@ -14,20 +14,11 @@ extends RefCounted
 ## no border either, the grow is the cue (B29, hover_halo_on). The blue "can act" outline is a different
 ## meaning and stays (F1).
 
-## Period (ms) of the breathing selection brackets and of the pulsing target ring.
+## Period (ms) of the breathing selection brackets.
 const SELECT_PERIOD_MS := 1600.0
-const TARGET_PERIOD_MS := 900.0
-## F03-21: period (ms) of the available-action glow pulse and of the chevron bounce.
+## Period (ms) of the available-action glow's pulse.
 const READY_PERIOD_MS := 1900.0
-const BOUNCE_PERIOD_MS := 1100.0
-## Height (base px) the chevron badge rises on each bounce (ready_bounce(); the badge itself no longer
-## bounces, #25) and the badge radius (base px).
-const BOUNCE_PX := 3.5
-const BADGE_R := 9.0
-const BADGE_RIM := Color(1.0, 0.97, 0.86)
-const BADGE_SHADOW_READY := Color(0.09, 0.06, 0.02, 0.95)
 const BADGE_SHADOW_ORDER := Color(0.04, 0.03, 0.03, 0.95)
-const CHEVRON := Color(0.17, 0.10, 0.02)
 
 
 ## Draws every active overlay of `w` (whose state the painter snapshot was taken from).
@@ -69,16 +60,13 @@ static func draw(pt: CardPainter, w: CardWidget) -> void:
 		# D9: the hover preview of an effect's targets shares the target frame, toned down: a steady thin
 		# border and a faint glow, no dash shimmer, no brackets and no pulse.
 		target_frame(pt.ci, rect, rad, s, PREVIEW_GLOW, false)
-	# Owner, 5 Dec 2026: an available action is the pale blue glow alone (no chevron badge).
 	if w.order_no > 0:
 		_order_badge(pt, rect, w.order_no)
 
 
-## #27: the valid-target glow breathes between these alphas (static at TARGET_GLOW_STILL under reduce
-## motion); the D9 preview uses PREVIEW_GLOW. The dash shimmer runs once round the card per DASH_PERIOD_MS.
+## #27: the valid-target glow breathes between these alphas (static half way under reduce motion); the D9 preview uses PREVIEW_GLOW. The dash shimmer runs once round the card per DASH_PERIOD_MS.
 const TARGET_GLOW_MIN := 0.55
 const TARGET_GLOW_MAX := 0.85
-const TARGET_GLOW_STILL := 0.7
 const PREVIEW_GLOW := 0.3
 const DASH_PERIOD_MS := 1400.0
 const DASH_PX := 7.0
@@ -87,10 +75,7 @@ const GAP_PX := 6.0
 
 ## The valid-target glow alpha now (the `breathe` loop between TARGET_GLOW_MIN and MAX).
 static func target_glow() -> float:
-	if UIStyle.reduce_motion:
-		return TARGET_GLOW_STILL
-	var t := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) / 1000.0 / UIStyle.MOTION["breathe"][0] * TAU)
-	return lerpf(TARGET_GLOW_MIN, TARGET_GLOW_MAX, t)
+	return lerpf(TARGET_GLOW_MIN, TARGET_GLOW_MAX, 0.5 * UIStyle.breathe(float(Time.get_ticks_msec()) / 1000.0, 1.0))
 
 
 ## #27 valid target: an outer glow in TARGET at alpha `glow` (no fill over the card), a 2 px border
@@ -163,9 +148,7 @@ static func hover_halo_on(hover: bool, empty: bool, lift_k: float) -> bool:
 ## border change, only the pulsing corners. `s`: the card's scale for the brackets' size; `out`: px the
 ## brackets' ring starts outside the edge (the can-act line inside it).
 static func selected_mark(ci: CanvasItem, rect: Rect2, rad: float, s: float, out: float = 0.0) -> void:
-	var ph := 0.0
-	if not UIStyle.reduce_motion:
-		ph = sin(float(Time.get_ticks_msec()) / SELECT_PERIOD_MS * TAU)
+	var ph := UIStyle.breathe(float(Time.get_ticks_msec()), 1.0, SELECT_PERIOD_MS) - 1.0
 	var grow := out + halo_extent(rect) + (1.5 + 1.2 * ph) * maxf(0.7, s)
 	# J12: each bracket turns on an arc concentric with the card's rounded corner.
 	_corner_brackets(ci, rect.grow(grow), maxf(8.0, 9.0 * s), UIStyle.SELECT.lightened(0.3), maxf(2.0, 2.2 * s), rad + grow)
@@ -252,14 +235,6 @@ static func ready_pulse() -> float:
 	return 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) / READY_PERIOD_MS * TAU)
 
 
-## 0..1 hop of the chevron badge: a gentle bounce that rests between hops (0 under reduced motion).
-static func ready_bounce() -> float:
-	if UIStyle.reduce_motion:
-		return 0.0
-	var ph := fmod(float(Time.get_ticks_msec()) / BOUNCE_PERIOD_MS, 1.0)
-	return sin(minf(ph / 0.6, 1.0) * PI)
-
-
 ## "Can act now" glow (owner, 6 Dec 2026, C2; stronger 7 Dec 2026, F1): a crisp pale blue READY line
 ## READY_LINE_K times the hover halo's, a soft falloff READY_REACH_K times as far and brighter, and a faint rim
 ## of the same blue just inside the card edge, all concentric with its corner. `pulse` (0..1, ready_pulse())
@@ -327,36 +302,6 @@ static func _ring_on(ci: CanvasItem, col: Color, w: float, r: Rect2, radius: flo
 	sb.set_border_width_all(maxi(1, roundi(w)))
 	sb.set_corner_radius_all(maxi(1, roundi(radius)))
 	ci.draw_style_box(sb, r)
-
-
-## Yellow circle with a bold dark double up-chevron, set just inside the card's top border (#25: 18 px
-## at board size, so it no longer pokes into the zone above): "can act now" by shape, not colour alone.
-## `glow` (0..1, ready_pulse()) breathes the soft halo round it; the badge itself never moves.
-static func ready_badge_draw(ci: CanvasItem, rect: Rect2, s: float, glow: float) -> void:
-	_ready_badge(ci, rect, s, glow)
-
-
-## Badge radius at card scale `s` (base 9 px: an 18 px badge on a board card).
-static func ready_badge_radius(s: float) -> float:
-	return maxf(8.0, BADGE_R * s)
-
-
-## Badge centre on the drawn card `rect`: inside the top border, a little below the top edge.
-static func ready_badge_center(rect: Rect2, s: float) -> Vector2:
-	return Vector2(rect.get_center().x, rect.position.y + ready_badge_radius(s) * 0.35)
-
-
-static func _ready_badge(ci: CanvasItem, rect: Rect2, s: float, glow: float) -> void:
-	var rr := ready_badge_radius(s)
-	var c := ready_badge_center(rect, s)
-	ci.draw_circle(c, rr + 5.0 * s, Color(UIStyle.READY, 0.06 + 0.12 * glow), true, -1.0, true)
-	ci.draw_circle(c, rr + 2.5 * s, Color(UIStyle.READY, 0.1 + 0.14 * glow), true, -1.0, true)
-	ci.draw_circle(c, rr + 1.6 * s, BADGE_SHADOW_READY, true, -1.0, true)
-	ci.draw_circle(c, rr, UIStyle.READY, true, -1.0, true)
-	ci.draw_arc(c, rr, 0.0, TAU, 24, BADGE_RIM, maxf(1.2, 1.3 * s), true)
-	var w := rr * 0.52
-	for y in [c.y + rr * 0.42, c.y - rr * 0.12]:
-		ci.draw_polyline(PackedVector2Array([Vector2(c.x - w, y), Vector2(c.x, y - w * 0.9), Vector2(c.x + w, y)]), CHEVRON, maxf(2.2, 2.4 * s), true)
 
 
 ## Four L-shaped corner brackets on `r`, each arm `len_px` long.

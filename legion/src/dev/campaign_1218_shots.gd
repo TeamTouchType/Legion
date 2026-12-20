@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://src/dev/dev_driver.gd"
 ## Dev-only windowed evidence of the campaign feedback of 18 Dec 2026 through the real Main scene. Two modes:
 ##   audit: every full-page screen at the shapes of 1600 x 1000, 1920 x 1080, 2560 x 1080 and 3440 x 1440 (#17), as
 ##          width_<screen>_<shape>.png. CHECK lines compare the screens' top bars with the window's width.
@@ -16,22 +16,19 @@ const SHAPES := [Vector2i(1600, 1000), Vector2i(1920, 1080), Vector2i(2560, 1080
 ## The widest window opened (it fits a laptop's display).
 const MAX_W := 1500.0
 
-var out_dir := ""
 var mode := "flow"
 var main: Node
 var checks := []
 
 
-func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
+func _configure(args: PackedStringArray) -> void:
 	out_dir = args[0] if args.size() > 0 else "user://campaign_1218"
 	mode = args[1] if args.size() > 1 else "flow"
+	watchdog_sec = 420.0   # never hang a shell
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
-	OS.low_processor_usage_mode = false
-	Engine.max_fps = 60
+
+
+func _prepare() -> void:
 	SeriesStore.DIR = SAVES + "_" + mode   # the two modes may run side by side
 	PlayerProfile.path_override = PROFILE % mode
 	PlayerProfile.reset_cache()
@@ -39,26 +36,7 @@ func _initialize() -> void:
 	PlayerStats.PATH = PlayerStats.TEST_PATH
 	RunHistory.PATH = "user://dev_run_history_shots_1218_%s.json" % mode
 	PlayerProgress.persist = false
-	create_timer(420.0).timeout.connect(func(): quit())   # never hang a shell
 	run.call_deferred()
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await process_frame
-
-
-func _wait(sec: float) -> void:
-	await create_timer(sec).timeout
-
-
-func _until(cond: Callable, secs: float) -> bool:
-	var end := Time.get_ticks_msec() + int(secs * 1000.0)
-	while Time.get_ticks_msec() < end:
-		if cond.call():
-			return true
-		await process_frame
-	return cond.call()
 
 
 ## Gives the window the shape of `sh` (at most MAX_W wide) and waits for the layout.
@@ -119,14 +97,14 @@ func run() -> void:
 	root.add_child(main)
 	current_scene = main
 	await _shape(SHAPES[0])
-	if main.has_method("_show_menu"):
-		main._show_menu()
+	if main.has_method("show_menu"):
+		main.show_menu()
 	await _wait(0.5)
 	if mode == "audit":
 		await _audit()
 	else:
 		await _flow()
-	main.campaign = null
+	main.campaign_flow.run = null
 	CampaignRun.delete_save()
 	var bad := checks.filter(func(c): return not c[1]).size()
 	printerr("CAMPAIGN 1218 DONE: %d passed, %d failed" % [checks.size() - bad, bad])
@@ -160,8 +138,8 @@ func _sample_run(code: String, gold: int = 300) -> CampaignRun:
 
 ## A page of its own over a cleared Main.
 func _page(c: Control) -> void:
-	main.campaign = null
-	main._clear_screens()
+	main.campaign_flow.run = null
+	main.clear_screens()
 	await _frames(3)
 	main.add_child(c)
 	await _wait(0.8)
@@ -217,7 +195,7 @@ func _audit() -> void:
 	pg.queue_free()
 	await _frames(3)
 	# The campaign: the map, the draft, the map from it.
-	main._new_campaign("WOODMAP1")
+	main.campaign_flow.start_new("WOODMAP1")
 	await _until(func(): return main.menu is CampaignMapScreen and not main._fader.busy, 6.0)
 	await _wait(0.5)
 	await _widths("map")
@@ -244,11 +222,11 @@ func _audit() -> void:
 		if String(room["kind"]) == "rest":
 			rest = int(room["id"])
 			break
-	main.campaign = rr
+	main.campaign_flow.run = rr
 	rr.current = rest
 	rr.hp = 30
-	main._clear_screens()
-	main._campaign_room(rr, rest, "rest")
+	main.clear_screens()
+	main.campaign_flow.play_room(rr, rest, "rest")
 	await _wait(2.0)
 	await _widths("rest")
 
@@ -256,9 +234,9 @@ func _audit() -> void:
 ## Plays run `code`'s first fight to its won rewards through Main (`in_game` is called on the field).
 func _fight_rewards(code: String, in_game: Callable = Callable()) -> CampaignRun:
 	var r := _sample_run(code)
-	main._show_campaign_map(r)
+	main.campaign_flow.show_map(r)
 	await _wait(0.5)
-	main._enter_room(r, r.reachable()[0])
+	main.campaign_flow.enter_room(r, r.reachable()[0])
 	await _until(func(): return main.local_host != null and main.local_host.series.stage == Series.STAGE_GAME \
 		and not main._fader.busy, 8.0)
 	await _wait(2.0)
@@ -307,7 +285,7 @@ const ICON_ROW := Rect2(1180, 0, 420, 72)
 
 
 func _flow() -> void:
-	main._new_campaign("WOODMAP1")
+	main.campaign_flow.start_new("WOODMAP1")
 	await _until(func(): return main.menu is CampaignMapScreen and not main._fader.busy, 6.0)
 	_move_mouse(Vector2(800, 990))
 	await _wait(0.6)
@@ -322,7 +300,7 @@ func _flow() -> void:
 	await _click(deck_btn)
 	await _wait(0.6)
 	await _shot("campaign_draft_deck_empty")
-	main.screen.overlays.pile_box.close()
+	main.screen.overlays.deck_modal.modal.close()
 	await _wait(0.4)
 	for i in 2:
 		main.local_host.handle(0, {"t": "draft_pick", "index": 0})
@@ -336,7 +314,7 @@ func _flow() -> void:
 	await _click(deck_btn)
 	await _wait(0.9)
 	await _shot("campaign_draft_deck")
-	main.screen.overlays.pile_box.close()
+	main.screen.overlays.deck_modal.modal.close()
 	await _wait(0.4)
 	map = await _open_peek()
 	img = await _shot("campaign_topbar_map_from_draft")
@@ -361,8 +339,8 @@ func _flow() -> void:
 	_zoom(img, ICON_ROW, 3.0, "campaign_topbar_map_from_rewards_icons_zoom")
 	_zoom(img, _card_rect(map, id), 3.0, "campaign_map_present_icon_zoom")
 	_check("#4 the icons hold still between the rewards and their map", page == _map_icons(map), [page, _map_icons(map)])
-	_check("#12 unburnt, with the present", (map.rooms[id] as CampaignMapScreen.MapRoom).frame.mark == "gift" \
-		and not (map.rooms[id] as CampaignMapScreen.MapRoom).visited)
+	_check("#12 unburnt, with the present", (map.rooms[id] as MapRoom).frame.mark == "gift" \
+		and not (map.rooms[id] as MapRoom).visited)
 	await _click(map.rooms[id])
 	await _wait(0.3)
 	_check("#11 the card returns to the rewards", _peek() == null and main.screen.visible)
@@ -370,7 +348,7 @@ func _flow() -> void:
 	main.local_host.handle(0, {"t": "leave_room"})
 	await _until(func(): return main.menu is CampaignMapScreen, 6.0)
 	map = main.menu
-	var node: CampaignMapScreen.MapRoom = map.rooms[id]
+	var node: MapRoom = map.rooms[id]
 	await _until(func(): return not main._fader.busy or node.visited, 3.0)
 	img = await _shot("campaign_map_after_rewards_opening")
 	_zoom(img, _card_rect(map, id), 3.0, "campaign_map_after_rewards_opening_zoom")

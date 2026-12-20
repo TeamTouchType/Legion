@@ -73,8 +73,8 @@ func _old_board_scale(w: float, h: float) -> float:
 
 
 func test_collection_grid_cell_is_two_by_three() -> void:
-	# The Collection's grid (CardBrowser.fit_card_size, whole pixels) and the reward / builder grid card.
-	var cs := CardBrowser.fit_card_size(Vector2(1520, 0), 6, 0, 50.0)
+	# The Collection's grid (CardGrid.fit_card_size, whole pixels) and the reward / builder grid card.
+	var cs := CardGrid.fit_card_size(1520.0, 6)
 	assert_float(absf(cs.y - cs.x * 1.5)).is_less_equal(0.5)
 	assert_float(float(CardBrowser.CARD_W) / float(CardBrowser.CARD_H)).is_equal_approx(TWO_THIRDS, TOL)
 	assert_float(DeckCardGrid.PREVIEW.x / DeckCardGrid.PREVIEW.y).is_equal_approx(TWO_THIRDS, TOL)

@@ -7,6 +7,9 @@ extends GdUnitTestSuite
 ##   alone under them; Try again goes back to the lobby the series came from.
 ## - #19 every ringed icon button is a true circle (the post-game gem screen's menu button too).
 
+## The waits of these flows (fades, presentations, timers) run this many times faster than in play; they all still run.
+const SPEED := 4.0
+
 const DIR := "user://test_saves_series_end_1214"
 const PROFILE := "user://test_series_end_1214.cfg"
 
@@ -16,6 +19,7 @@ var _calm := false
 
 
 func before_test() -> void:
+	Engine.time_scale = SPEED
 	SeriesStore.DIR = DIR
 	DirAccess.make_dir_recursive_absolute(DIR)
 	PlayerProfile.path_override = PROFILE
@@ -23,10 +27,11 @@ func before_test() -> void:
 	GemBank.reset_cache()
 	_calm = UIStyle.reduce_motion
 	UIStyle.reduce_motion = false
-	GameScreen._coin_shown.clear()
+	GameOpening.coin_shown.clear()
 
 
 func after_test() -> void:
+	Engine.time_scale = 1.0
 	CardInspector.close_all()
 	if _launcher != null:
 		_launcher.clear()
@@ -261,8 +266,9 @@ func test_try_again_after_a_bot_series_opens_versus_bot_with_the_same_setup() ->
 	var main: Node = auto_free(load("res://main.tscn").instantiate())
 	add_child(main)
 	await await_idle_frame()
-	await _until(func(): return main.menu is MainMenu and not main._fader.busy, 5.0)
+	await _until(func(): return main.menu is MainMenu and not UiProbe.fading(main), 5.0)
 	main.options.choose_bot_deck = false
+	main.options.bot_level = "easy"
 	main.opts["best_of"] = 1
 	main.opts["deck_mode"] = "starter"
 	main._start_bot(main.opts.duplicate(true))
@@ -274,14 +280,15 @@ func test_try_again_after_a_bot_series_opens_versus_bot_with_the_same_setup() ->
 	await _end_series(gs)
 	# Act
 	await _click_at(_btn(gs, "TryAgain").get_global_rect().get_center())
-	assert_bool(await _until(func(): return main.menu is MainMenu and not main._fader.busy, 6.0)).is_true()
+	assert_bool(await _until(func(): return main.menu is MainMenu and not UiProbe.fading(main), 6.0)).is_true()
 	# Assert: the Versus Bot page, its choices those of the series (Start duel ready at once), no game left behind.
 	var m := main.menu as MainMenu
 	assert_str(m.page).is_equal("bot")
 	assert_object(main.screen).is_null()
 	assert_str(String(main.opts["deck_mode"])).is_equal("starter")
 	assert_int(int(main.opts["best_of"])).is_equal(1)
-	var start := _find_button(m, MainMenu.BOT_START_TEXT)
+	assert_int((m.page_view.find_child("BotLevel", true, false) as GiltSegments).selected).is_equal(BotWeights.LEVELS.find("easy"))
+	var start := _find_button(m, BotPanel.START_TEXT)
 	assert_object(start).is_not_null()
 	assert_bool(start.disabled).is_false()
 	assert_bool(m.keep_choices).is_false()   # only for that page: later pages open with nothing chosen (#18 of 10 Dec)

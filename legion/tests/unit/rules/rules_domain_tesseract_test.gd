@@ -60,13 +60,6 @@ func _units(m: MatchEngine, p: int, ids: Array) -> Array:
 	return out
 
 
-func _answer_all(m: MatchEngine, n: int = 12) -> void:
-	for i in n:
-		if m.pending.is_empty():
-			return
-		m.submit(m.pending["player"], {"t": "choose", "id": m.pending["id"], "indices": [0]})
-
-
 ## Ends turn 1 (player 0) and turn 2 (player 1): player 0's turn 3 has started.
 func _to_turn3(m: MatchEngine) -> void:
 	TB.to_turn2(m)
@@ -160,9 +153,9 @@ func test_several_tesseracts_each_apply_on_their_own() -> void:
 	var a := TB.power(m, 0, TYPE_TESS, 0)
 	var b := TB.power(m, 0, TYPE_TESS, 1)
 	assert_str(TB.ability(m, a, _abil(m, a, "Fire:"))).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(TB.ability(m, b, _abil(m, b, "Fire:"))).is_equal("")    # each once per turn
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(CF.hp(m, 1)).is_equal(48)
 
 
@@ -193,14 +186,14 @@ func test_fire_deals_six_then_heals_six_once_per_turn() -> void:
 	var fire := _abil(m, pw, "Fire:")
 	m.players[0]["hp"] = 40
 	assert_str(m.submit(0, {"t": "ability", "uid": pw, "idx": fire})).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(CF.hp(m, 1)).is_equal(54)
 	assert_int(CF.hp(m, 0)).is_equal(46)
 	assert_str(m.validate(0, {"t": "ability", "uid": pw, "idx": fire})).is_not_empty()   # once per turn
 	# Nothing happens on its own at the start of the next turn.
 	TB.to_turn2(m)
 	CF.end_turn(m)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(CF.hp(m, 1)).is_equal(54)
 
 
@@ -223,7 +216,7 @@ func test_earth_gives_nothing_for_a_sacrifice() -> void:
 	TB.power(m, 0, TYPE_TESS)
 	m.players[0]["ap"] = 0
 	assert_str(m.submit(0, {"t": "sacrifice", "uid": u[2]})).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(CF.ap(m, 0)).is_equal(1)                                 # the Sacrifice's own +1 only
 
 
@@ -233,16 +226,16 @@ func test_lightning_damages_the_opponent_who_activates_a_spell_or_plays_a_power(
 	_units(m, 0, [MAGE_LIGHTNING, DRAGON_LIGHTNING])
 	TB.power(m, 0, TYPE_TESS)
 	TB.cast(m, 0, WINGS)                                               # its controller's own Spell: nothing
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(CF.hp(m, 0)).is_equal(60)
 	TB.to_turn2(m)
 	TB.cast(m, 1, WINGS)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(CF.hp(m, 1)).is_equal(54)
 	var pw := TB.card(m, 1, POWER_OF_NORMAL)
 	m.players[1]["ap"] = 5
 	assert_str(m.submit(1, {"t": "power", "uid": pw})).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, pw)).is_equal("power")
 	assert_int(CF.hp(m, 1)).is_equal(48)
 
@@ -254,7 +247,7 @@ func test_lightning_is_silent_while_its_condition_does_not_hold() -> void:
 	TB.power(m, 0, TYPE_TESS)
 	TB.to_turn2(m)
 	TB.cast(m, 1, WINGS)
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(CF.hp(m, 1)).is_equal(60)
 
 
@@ -269,7 +262,7 @@ func test_lightning_damages_the_opponent_who_activates_a_powers_ability() -> voi
 	_units(m, 1, [MAGE_FIRE, DRAGON_FIRE])
 	var fire := TB.power(m, 1, TYPE_TESS)
 	assert_str(m.submit(1, {"t": "ability", "uid": fire, "idx": _abil(m, fire, "Fire:")})).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	# Fire: player 0 takes 6 (54); Lightning: player 1 takes 6, then Fire heals them 6 (60).
 	assert_int(CF.hp(m, 0)).is_equal(54)
 	assert_int(CF.hp(m, 1)).is_equal(60)
@@ -285,7 +278,7 @@ func test_physical_moves_a_spent_card_to_the_top_of_draw_once_per_turn() -> void
 	var c := TB.card(m, 0, WINGS, "spent")
 	assert_str(m.submit(0, {"t": "ability", "uid": pw, "idx": phys})).is_equal("")
 	assert_str(TB.choose_uids(m, [c])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, c)).is_equal("draw")
 	assert_int(int(m.players[0]["draw"].back())).is_equal(c)
 	assert_str(m.validate(0, {"t": "ability", "uid": pw, "idx": phys})).is_not_empty()   # once per turn
@@ -301,7 +294,7 @@ func test_light_reveals_every_spell_and_trap_once_per_turn() -> void:
 	var theirs := TB.set_card(m, 1, TRAP_HOLE, 0)
 	var mine := TB.set_card(m, 0, WINGS, 1)
 	assert_str(TB.ability(m, pw, light)).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	for u in [theirs, mine]:
 		assert_bool(m.is_revealed(u)).is_true()
 		assert_bool(m.is_face_up(u)).is_true()
@@ -382,7 +375,7 @@ func test_dragon_stops_a_powers_triggered_effect() -> void:
 	var hp_before := CF.hp(m, 1)
 	# Act: player 1 activates a Spell (Lightning's trigger, a Power's effect, would answer it)
 	m.submit(1, {"t": "cast", "uid": spell})
-	_answer_all(m)
+	TB.answer_all(m)
 	# Assert: the Power's triggered effect does not activate while Dragon stops Powers
 	assert_int(CF.hp(m, 1)).is_equal(hp_before)
 
@@ -461,7 +454,7 @@ func test_god_takes_ten_damage_to_give_a_unit_ten_atk_once_per_turn() -> void:
 	var before := m.atk_of(u[1])
 	assert_str(TB.ability(m, pw, god)).is_equal("")
 	assert_str(TB.choose_uids(m, [u[1]])).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(m.atk_of(u[1])).is_equal(before + 10)
 	assert_int(CF.hp(m, 0)).is_equal(50)
 	assert_str(TB.ability(m, pw, god)).is_not_empty()
@@ -490,16 +483,17 @@ func test_bot_uses_fire_for_lethal() -> void:
 
 # @cards 236,244
 func test_bot_values_a_tesseract_more_in_a_one_type_deck() -> void:
-	var prof := BotSynergy.profile(TYPE_TESS)
+	var decks := BotDeckScore.new(BotWeights.new())
+	var prof := decks.cards.profile(TYPE_TESS)
 	assert_bool(prof["wants"].has("mono_type")).is_true()
-	assert_bool(BotSynergy.profile(RACE_TESS)["wants"].has("mono_race")).is_true()
+	assert_bool(decks.cards.profile(RACE_TESS)["wants"].has("mono_race")).is_true()
 	var mono := [TYPE_TESS]
 	var mixed := [TYPE_TESS]
 	for i in 12:
 		mono.append([MAGE_FIRE, DRAGON_FIRE, WARRIOR_FIRE][i % 3])
 		mixed.append([MAGE_FIRE, MAGE_WATER, MAGE_EARTH, MAGE_DARK][i % 4])
-	var gain_mono := BotDeckScore.score(mono, [], {}) - BotDeckScore.score(mono.slice(1), [], {})
-	var gain_mixed := BotDeckScore.score(mixed, [], {}) - BotDeckScore.score(mixed.slice(1), [], {})
+	var gain_mono := decks.score(mono, [], {}) - decks.score(mono.slice(1), [], {})
+	var gain_mixed := decks.score(mixed, [], {}) - decks.score(mixed.slice(1), [], {})
 	assert_float(gain_mono).is_greater(gain_mixed)
 
 
@@ -516,7 +510,7 @@ func test_stone_guardian_has_18_def_and_searches_an_earth_unit_from_draw_only() 
 	assert_array(CF.offered(m)).contains_exactly([drawn])
 	assert_bool(CF.offered(m).has(spent)).is_false()
 	TB.choose_uids(m, [drawn])
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, drawn)).is_equal("hand")
 
 
@@ -549,7 +543,7 @@ func test_invoker_loses_one_ap_to_apply_two_rune_once_per_turn() -> void:
 	var inv := TB.unit(m, 0, INVOKER, 0)
 	m.players[0]["ap"] = 3
 	assert_str(m.submit(0, {"t": "ability", "uid": inv, "idx": 0})).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(CF.ap(m, 0)).is_equal(2)
 	assert_int(m.status_count(inv, "rune")).is_equal(2)
 	assert_str(m.validate(0, {"t": "ability", "uid": inv, "idx": 0})).is_not_empty()
@@ -574,10 +568,10 @@ func test_invoker_transforms_back_into_the_inventor_after_you_arcane_summon() ->
 	var null_u := TB.card(m, 0, CREEPING_NULL, "extra")
 	assert_str(m.submit(0, {"t": "arcane_tribute", "uid": mat, "target": null_u})).is_equal("")
 	CF.place(m, "Front row, column 1")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_str(CF.zone(m, null_u)).is_equal("unit")
 	assert_str(TB.ability(m, inv, _transform_idx(m, inv))).is_equal("")
-	_answer_all(m)
+	TB.answer_all(m)
 	assert_int(int(m.cards[inv]["id"])).is_equal(INVENTOR)
 
 
@@ -604,7 +598,7 @@ func test_alasdair_loops_inventor_invoker_inventor_invoker() -> void:
 		m.emit("any_summoned", {"unit": e[0], "ctl": 0, "player": 0, "from": "extra"})
 		m.run()
 		assert_str(TB.ability(m, al, _transform_idx(m, al))).is_equal("")
-		_answer_all(m)
+		TB.answer_all(m)
 		assert_int(int(m.cards[al]["id"])).is_equal(int(e[1]))
 
 

@@ -9,6 +9,10 @@ const CANVASES := [Vector2(1600, 1000), Vector2(1778, 1000), Vector2(2370, 1000)
 var host: LocalHost
 
 
+func after() -> void:
+	PlayerProgress.persist = true   # its default, for the suites after this one
+
+
 func before_test() -> void:
 	SeriesStore.DIR = "user://test_saves_window_width"
 	PlayerProgress.persist = false

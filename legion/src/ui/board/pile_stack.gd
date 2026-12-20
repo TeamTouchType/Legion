@@ -16,11 +16,10 @@ const STACK_PER_CARD := 0.3
 const STACK_MAX := 8.0
 ## Share of the rise that goes right (the stack leans a little, so its left and bottom edges show).
 const STACK_LEAN := 0.5
-## Kept for callers: the step (px) between drawn edges.
+## The step (px) between drawn edges.
 const LAYER_STEP := 1.0
 ## Base size of the zone the geometry is authored on: a card (F2).
 const BACK := FieldGeo.CARD
-const BACK_AT := Vector2.ZERO
 const RADIUS := 5
 const BACK_BASE_W := FieldGeo.CARD.x
 ## The count well: diameter 40 at the top card's centre.
@@ -178,11 +177,6 @@ static func stack_height(n: int) -> float:
 	return minf(STACK_MAX, float(n - 1) * STACK_PER_CARD)
 
 
-## Radius of the count well in a pile drawn in `card` (the zone rect).
-static func medal_radius(card: Rect2) -> float:
-	return WELL_D / 2.0 * back_scale(card.size.x)
-
-
 ## The zone rect.
 func zone_rect() -> Rect2:
 	return Rect2(Vector2.ZERO, size)
@@ -287,19 +281,3 @@ func _draw_plate() -> void:
 	var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var y := pr.position.y + (pr.size.y - (f.get_ascent(fs) + f.get_descent(fs))) / 2.0 + f.get_ascent(fs)
 	draw_string(f, Vector2(pr.get_center().x - tw / 2.0 + 1.0, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Gilt.PARCH)
-
-
-## Dash segments [[a, b], ...] along the four edges of `r` (each edge starts on a dash).
-static func dashed_rect(r: Rect2, dash: float, gap: float) -> Array:
-	var out := []
-	var corners := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
-	for i in 4:
-		var a: Vector2 = corners[i]
-		var b: Vector2 = corners[(i + 1) % 4]
-		var ln := a.distance_to(b)
-		var d := (b - a) / maxf(ln, 0.001)
-		var x := 0.0
-		while x < ln:
-			out.append([a + d * x, a + d * minf(x + dash, ln)])
-			x += dash + gap
-	return out

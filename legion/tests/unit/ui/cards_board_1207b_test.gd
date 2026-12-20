@@ -101,9 +101,15 @@ func test_a_selected_card_shows_only_its_corner_brackets() -> void:
 	assert_bool(CardOverlays.marks(w, true)["hover_halo"]).is_false()
 	# The mark itself (CardWidget and the pile stack) draws the corners, no halo.
 	var c: Control = auto_free(Control.new())
-	add_child(c)
 	var before := CardOverlays.halo_draws
-	CardOverlays.selected_mark(c, Rect2(0, 0, 110, 155.5), 6.0, 1.0)
+	var drawn := [0]
+	c.draw.connect(func():
+		CardOverlays.selected_mark(c, Rect2(0, 0, 110, 155.5), 6.0, 1.0)
+		drawn[0] += 1)
+	add_child(c)
+	for i in 3:
+		await get_tree().process_frame
+	assert_int(drawn[0]).is_greater(0)
 	assert_int(CardOverlays.halo_draws).is_equal(before)
 
 

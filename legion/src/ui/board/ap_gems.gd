@@ -92,8 +92,8 @@ static func slots_for(p_ap: int, p_start: int, p_peak: int) -> int:
 
 
 ## Gem scale for `slots` sockets inside MAX_ROW_W (1 = full size).
-static func row_scale(slots: int) -> float:
-	var full := float(slots) * SOCKET + float(maxi(0, slots - 1)) * GAP
+static func row_scale(slot_count: int) -> float:
+	var full := float(slot_count) * SOCKET + float(maxi(0, slot_count - 1)) * GAP
 	return clampf(MAX_ROW_W / maxf(full, 1.0), MIN_SCALE, 1.0)
 
 

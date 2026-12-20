@@ -73,8 +73,8 @@ func test_ownership_ui_prices_each_card_by_its_copies() -> void:
 	assert_int(OwnershipUi.price(FUSION)).is_equal(350)   # 250 + 2 × 50
 	assert_int(OwnershipUi.price(SPELL)).is_equal(150)    # a 0 AP Spell: flat
 	GemBank.set_total(199)
-	assert_bool(OwnershipUi.can_afford(UNIT)).is_false()
-	assert_bool(OwnershipUi.can_afford(SPELL)).is_true()
+	assert_int(GemBank.total()).is_less(OwnershipUi.price(UNIT))
+	assert_int(GemBank.total()).is_greater_equal(OwnershipUi.price(SPELL))
 
 
 func test_price_widgets_show_their_cards_price_and_follow_a_purchase() -> void:
@@ -91,7 +91,7 @@ func test_price_widgets_show_their_cards_price_and_follow_a_purchase() -> void:
 	assert_float(label.custom_minimum_size.x).is_equal(label.label_width())
 	# Short of the new price: ember (not affordable), still enough for the old one.
 	GemBank.set_total(200)
-	assert_bool(label.short()).is_true()
+	assert_bool(label.affordable()).is_false()
 
 
 # ------------------------------------------------------------------------------------------------ the buy modal

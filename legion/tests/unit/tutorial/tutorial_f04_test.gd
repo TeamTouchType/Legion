@@ -76,13 +76,16 @@ func test_ring_is_below_every_modal_layer() -> void:
 			UiLayers.CONFIRM_DIALOG, UiLayers.SPOTLIGHT_DIM]:
 		assert_bool(UiLayers.TUTORIAL_RING < layer).is_true()
 	# ...and above what it points at.
-	for layer in [UiLayers.LIFTED_CARD, UiLayers.ARROW, UiLayers.BANNER, UiLayers.TRAY]:
+	for layer in [UiLayers.LIFTED_CARD, UiLayers.ARROW, UiLayers.BANNER]:
 		assert_bool(UiLayers.TUTORIAL_RING > layer).is_true()
 
 
 func test_play_tutorial_flag_only_flips_when_persisting() -> void:
 	var saved_dir := SeriesStore.DIR
+	var saved_path := PlayerProgress.PATH
 	SeriesStore.DIR = "user://test_saves_f04"
+	PlayerProgress.PATH = "user://test_f04_progress.cfg"
+	DirAccess.remove_absolute(PlayerProgress.PATH)
 	PlayerProgress.persist = false
 	PlayerProgress.reset_cache()
 	assert_bool(PlayerProgress.has_played()).is_false()
@@ -93,12 +96,17 @@ func test_play_tutorial_flag_only_flips_when_persisting() -> void:
 	assert_bool(PlayerProgress.has_played()).is_false()
 	PlayerProgress.mark_played()
 	assert_bool(PlayerProgress.has_played()).is_true()
-	# Nothing was written: a fresh read of the file still says "not played".
-	var cf := ConfigFile.new()
-	var on_disk := cf.load(PlayerProgress.PATH) == OK and bool(cf.get_value(PlayerProgress.SECTION, PlayerProgress.KEY, false))
-	assert_bool(on_disk and false).is_false()
+	# Nothing was written.
+	assert_bool(FileAccess.file_exists(PlayerProgress.PATH)).is_false()
 	PlayerProgress.reset_cache()
 	assert_bool(PlayerProgress.has_played()).is_false()
-	SeriesStore.DIR = saved_dir
+	# Persisting: it is written, and read again after a restart.
 	PlayerProgress.persist = true
+	PlayerProgress.reset_cache()
+	PlayerProgress.mark_played()
+	PlayerProgress.reset_cache()
+	assert_bool(PlayerProgress.has_played()).is_true()
+	DirAccess.remove_absolute(PlayerProgress.PATH)
+	SeriesStore.DIR = saved_dir
+	PlayerProgress.PATH = saved_path
 	PlayerProgress.reset_cache()

@@ -13,10 +13,9 @@ extends HBoxContainer
 ##
 ## Display only: it never saves. `on_confirm` (optional, text -> bool) decides whether a confirmed text is
 ## taken (false: the editor stays open, e.g. a taken deck name); then `confirmed(text)` is emitted.
-## `edited(text)` reports every keystroke while editing, `cancelled` a cancel, `editing_changed` both ways.
+## `edited(text)` reports every keystroke while editing, `editing_changed` an open or closed editor.
 
 signal confirmed(text: String)
-signal cancelled
 signal edited(text: String)
 signal editing_changed(on: bool)
 
@@ -166,11 +165,6 @@ func set_value(t: String, p_read_only: bool = false) -> void:
 	_refresh()
 
 
-## The text being typed while editing, else the text at rest.
-func current_text() -> String:
-	return _input_text() if _editing else value
-
-
 ## True while the editor is open.
 func is_editing() -> bool:
 	return _editing
@@ -229,7 +223,6 @@ func cancel() -> void:
 	_refresh()
 	_fade_in()
 	editing_changed.emit(false)
-	cancelled.emit()
 
 
 ## Marks the title editor with an ember line (a name that cannot be taken).
@@ -272,15 +265,13 @@ func _on_text_input(event: InputEvent) -> void:
 func _hover_text(on: bool, instant: bool = false) -> void:
 	var to := 1.0 if on and not read_only and not _editing else 0.0
 	if _edit_btn != null:
-		_edit_btn._hover = to > 0.0
-		_edit_btn.queue_redraw()
-	if _hover_tw != null and _hover_tw.is_valid():
-		_hover_tw.kill()
+		_edit_btn.light(to > 0.0)
 	if instant or UIStyle.reduce_motion or not is_inside_tree():
+		if _hover_tw != null:
+			_hover_tw.kill()
 		_set_text_hover(to)
 		return
-	_hover_tw = create_tween()
-	_hover_tw.tween_method(_set_text_hover, _text_hover, to, HOVER_TIME).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_hover_tw = UIStyle.ease_to(self, _hover_tw, _set_text_hover, _text_hover, to, HOVER_TIME, Tween.TRANS_CUBIC, Tween.EASE_OUT)
 
 
 func _set_text_hover(v: float) -> void:
@@ -358,15 +349,15 @@ func _tint() -> void:
 
 ## Fades the side now shown in (and the buttons with it).
 func _fade_in() -> void:
-	if _fade_tw != null and _fade_tw.is_valid():
-		_fade_tw.kill()
 	var shown: Array = [_editor if _editing else label, _buttons]
 	if UIStyle.reduce_motion or not is_inside_tree():
+		if _fade_tw != null:
+			_fade_tw.kill()
 		for c in shown:
 			(c as CanvasItem).modulate.a = 1.0
 		return
 	for c in shown:
 		(c as CanvasItem).modulate.a = 0.0
-	_fade_tw = create_tween().set_parallel(true)
+	_fade_tw = UIStyle.retween(self, _fade_tw).set_parallel(true)
 	for c in shown:
 		_fade_tw.tween_property(c, "modulate:a", 1.0, FADE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)

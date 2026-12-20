@@ -11,7 +11,6 @@ func _adjacent_free(uid: int) -> Array:
 	return adjacent_slots(cards[uid]["slot"]).filter(func(s): return players[p]["units"][s] == -1)
 
 
-
 func _op_pick_slot(f: Dictionary, op: Dictionary) -> int:
 	var ans: Variant = take_answer(f)
 	if ans != null:
@@ -51,11 +50,11 @@ func _op_pick_slot(f: Dictionary, op: Dictionary) -> int:
 			"power": label = "Power zone %d" % (s + 1)
 		opts.append({"v": s, "label": label, "slot": s, "zone": op["zone"]})
 	# The prompt names the card being placed (a summoned Fusion unit, not the effect's source).
-	# `for` is a uid or a reference ("$u": the unit Hypnotise takes, L9).
+	# `for` is a uid or a reference ("$u": the unit Hypnotise takes).
 	var placing := _placing_uid(f, op)
 	var for_name: String = name_of(placing) if op.has("for") and cards.has(placing) else String(f["label"])
-	# G08: `placing` is the card being placed, so the zone arrow starts at it rather than at
-	# the effect's card (an ability or Spell that summons) or a zone it left.
+	# `placing` is the card being placed, so the zone arrow starts at it rather than at the effect's card (an ability
+	# or Spell that summons) or a zone it left.
 	return ask(f, p, "slot", "Choose a zone for %s." % for_name, opts, 1, 1, op.get("cancellable", false),
 		{"placing": placing})
 
@@ -68,20 +67,20 @@ func _placing_uid(f: Dictionary, op: Dictionary) -> int:
 	return int(r[0]) if not r.is_empty() else int(f["src"])
 
 
-## B3 (owner feedback 2026-10-20): whether player `p`, summoning now, is asked Attack or Defense.
-## Only when they could not change the stance afterwards: on the opponent's turn, in the Battle
-## Phase, or in the End Phase. In their own Setup or Recovery Phase the unit enters in Attack
-## stance and the player may change it with the normal stance change (see MatchEngine.validate).
+## Whether player `p`, summoning now, is asked Attack or Defense: only when they could not change the stance
+## afterwards (on the opponent's turn, in the Battle Phase, or in the End Phase). In their own Setup or Recovery Phase
+## the unit enters in Attack stance and the player may change it with the normal stance change (see
+## MatchEngine.validate).
 func stance_choice_open(p: int) -> bool:
 	return p != active or not (phase in [PHASE_MAIN1, PHASE_MAIN2])
 
 
-## Dragon Rider (owner, 3 Nov): a unit that cannot be in Attack stance while protected by a Dragon,
-## summoned into back-row `slot` of player p behind a Dragon, enters in Defense stance unasked.
+## Dragon Rider: a unit that cannot be in Attack stance while protected by a Dragon, summoned into back-row `slot` of
+## player p behind a Dragon, enters in Defense stance unasked.
 func summon_stance_locked(unit: int, p: int, slot: int) -> bool:
 	if slot < 0 or slot_row(slot) != 1 or not has_flag_raw(unit, "rider_no_attack"):
 		return false
-	var front: int = players[p]["units"][slot - 3]
+	var front: int = players[p]["units"][front_slot(slot)]
 	return front != -1 and unit_race(front) == "Dragon"
 
 
@@ -100,16 +99,14 @@ func _op_pick_stance(f: Dictionary, op: Dictionary) -> int:
 	if has_flag_raw(unit, "no_defense"):
 		f["vars"][op["as"]] = "atk"
 		return R.CONT
-	# F8 (owner, 7 Dec 2026): "Summon Defense" from the Hand or the Extra Deck enters in Defense stance, in the
-	# player's own Setup or Recovery Phase too (the B3 rule below is only the default of a stance-less command).
+	# "Summon Defense" from the Hand or the Extra Deck enters in Defense stance, in the player's own Setup or Recovery
+	# Phase too.
 	if op.get("fixed", "") == "def":
 		f["vars"][op["as"]] = "def"
 		return R.CONT
-	# Owner, 10 Dec 2026: "When a unit effect lets you summon a unit, it should give you the choice of attack or
-	# defense, as should extra deck summons in the prompt window". `ask`: an effect summon (SpecialOps._op_summon,
-	# Ambush, a revive) or an Extra Deck summon made in the prompt window (Fusion, an Arcane Tribute picked in the
-	# tray) asks Attack or Defense in every phase; the B3 default (Attack, unasked, in the player's own Setup or
-	# Recovery Phase) is left to a summon command that names no stance.
+	# `ask`: an effect summon (SpecialOps._op_summon, a revive) or an Extra Deck summon made in the prompt window
+	# (Fusion, an Arcane Tribute picked in the tray) asks Attack or Defense in every phase; a summon command that
+	# names no stance enters in Attack, unasked, in the player's own Setup or Recovery Phase (stance_choice_open).
 	if op.get("fixed", "") == "atk" or (not op.get("ask", false) and not stance_choice_open(f["ctl"])):
 		f["vars"][op["as"]] = "atk"
 		return R.CONT
@@ -125,7 +122,7 @@ func _op_pick_stance(f: Dictionary, op: Dictionary) -> int:
 
 func _op_place(f: Dictionary, op: Dictionary) -> int:
 	f["committed"] = true
-	_release_resolving_source(f)          # L19: a summoning Spell/Trap is used up before the unit lands
+	_release_resolving_source(f)   # a summoning Spell/Trap is used up before the unit lands
 	var uid: int = refs(f, op["target"])[0]
 	var slot: int = eval_num(f, op["slot"])
 	var stance: String = f["vars"].get("stance", "atk") if op.get("stance", "") is String and String(op.get("stance", "")).begins_with("$") else op.get("stance", "atk")
@@ -137,19 +134,19 @@ func _op_place(f: Dictionary, op: Dictionary) -> int:
 			return R.END
 		slot = free[0]
 	note("summon", {"uid": uid, "p": f["ctl"], "from": cards[uid]["zone"], "frame": f})
-	# 2026-11-24 Faustian Pact (213): the pile the unit is summoned from, read (once) by _op_summoned.
+	# The pile the unit is summoned from, read (once) by _op_summoned (Faustian Pact).
 	cards[uid]["summoned_from"] = String(cards[uid]["zone"])
 	place_unit(uid, f["ctl"], slot, stance)
 	add_log("%s summons %s in %s stance (%s row, column %d)." % [pname(f["ctl"]), name_of(uid),
 		"Attack" if stance == "atk" else "Defense", "front" if slot_row(slot) == 0 else "back", slot_col(slot) + 1])
-	# A summoned unit is face up and public: `id` lets the presentation show it even when it leaves the
-	# field again in the same batch (B5, Divine Serpents).
+	# A summoned unit is face up and public: `id` lets the presentation show it even when it leaves the field again in
+	# the same batch (Divine Serpents).
 	add_fx({"k": "summon", "p": f["ctl"], "slot": slot, "id": d(uid)["id"], "stance": stance})
 	return R.CONT
 
 
 func _op_summoned(f: Dictionary, op: Dictionary) -> int:
-	_emit_tribute_events(f)               # L19: normally already done by tribute_bonus
+	_emit_tribute_events(f)   # normally already done by tribute_events
 	var uid: int = op["target"] if op["target"] is int else refs(f, op["target"])[0]
 	if unit_on_field(uid):
 		# "from": the pile it was summoned from ("extra", "hand", "spent"...; "" for a Transform, which does not move it).
@@ -181,12 +178,12 @@ func _op_put_power(f: Dictionary, op: Dictionary) -> int:
 	var t := refs(f, op["target"])
 	if t.is_empty() or on_field(t[0]):
 		return R.CONT
-	# 2026-12-09 batch 4, Domain Tesseract - Race, Dragon line: "Both players cannot Set or activate Powers."
+	# Domain Tesseract - Race (Dragon): "Both players cannot Set or activate Powers."
 	var why_dp := domain_lock_reason(int(f["ctl"]), "powers")
 	if why_dp != "":
 		add_log("%s cannot be activated (%s)." % [name_of(t[0]), why_dp])
 		return R.CONT
-	# Rewards v2: a Power placed by an effect is "played" too, so its play-time upgrades fire.
+	# A Power placed by an effect is "played" too, so its play-time upgrades fire.
 	_splice(f, [{"op": "pick_slot", "zone": "power", "as": "pslot", "for": t[0]},
 		{"op": "place_power", "slot": "$pslot", "target": t[0]},
 		{"op": "played", "target": t[0]},
@@ -206,36 +203,33 @@ func _op_place_power(f: Dictionary, op: Dictionary) -> int:
 	players[f["ctl"]]["powers"][slot] = uid
 	add_log("%s plays Power %s." % [pname(f["ctl"]), name_of(uid)])
 	if op.has("transformed_from"):
-		# b #16: a Spell that became this Power (Obsessive Gratification) transforms in its zone instead of arriving.
+		# A Spell that became this Power (Obsessive Gratification) transforms in its zone instead of arriving.
 		add_fx({"k": "transform", "at": fx_pos(uid), "from": int(op["transformed_from"]), "to": int(inst["id"])})
 	else:
 		add_fx({"k": "play", "p": f["ctl"], "zone": "power", "slot": slot})
 	return R.CONT
 
 
-## Tribute materials for a special summon. Field materials go to Spent; Spent materials (Spirit) are
-## exhausted. Both are tributed (owner, 18 Nov): their tribute bonuses and triggers apply.
-## L19 (2026-11-05): every material has left for its pile before the summoned unit lands, so its On
-## Summon effects never see one. A Field material's own "If this Unit is Tributed" effects
-## (tribute_or_sacrifice) are queued here and emitted once the unit has landed (_op_tribute_bonus),
-## before its On Summon: they may pick the summoned unit, and the materials and the summon reach the
-## presentation in one batch.
+## Tribute materials for a special summon. Field materials go to Spent; materials from Spent (Spirit) or the Hand are
+## exhausted. All are tributed: their own "If this Unit is Tributed" effects (tribute_or_sacrifice) apply. Every
+## material has left for its pile before the summoned unit lands, so its On Summon effects never see one. Those
+## effects are queued here and emitted once the unit has landed (_op_tribute_events), before its On Summon: they may
+## pick the summoned unit, and the materials and the summon reach the presentation in one batch.
 func _op_tribute(f: Dictionary, op: Dictionary) -> int:
 	f["committed"] = true
-	_release_resolving_source(f)          # L19: the Spell/Trap doing the summoning leaves first
+	_release_resolving_source(f)   # the Spell/Trap doing the summoning leaves first
 	var p: int = f["ctl"]
-	# 2026-12-09 batch 4, Domain Tesseract - Type, Earth line: "If you Tribute an Earth Unit: gain +1 AP". The materials
-	# of one Summon are Tributed together, so the versions in play as it starts count for each of them.
+	# Domain Tesseract - Type (Earth): "If you Tribute an Earth Unit: gain +1 AP". The materials of one Summon are
+	# Tributed together, so the Tesseracts active as it starts count for each of them.
 	var earth_ap := domain_tribute_ap(p, "Earth")
 	for m in refs(f, op["target"]):
 		if cannot_be_tributed(m):
-			continue                      # 2026-11-18: never offered as a material; never tributed either
+			continue   # never offered as a material; never tributed either
 		if earth_ap > 0 and unit_type(m) == "Earth":
 			change_ap(p, earth_ap, " (an Earth unit tributed: Domain Tesseract - Earth)")
 		var from: String = cards[m]["zone"]
 		note("material", {"uid": m, "from": from})
-
-		# Presentation only (F03-17): where the material came from and where it goes, by summon kind.
+		# Presentation only: where the material came from and where it goes, by summon kind.
 		var mfx := {"k": "material", "p": p, "from": from, "at": fx_pos(m),
 			"kind": "arcane" if op.get("arcane", false) else ("spirit" if op.get("to", "") == "exhaust" else "fusion"),
 			"to": "spent" if from == "unit" and not has_flag_raw(m, "exhaust_on_spent") else "exhaust"}
@@ -243,44 +237,23 @@ func _op_tribute(f: Dictionary, op: Dictionary) -> int:
 		if op.get("arcane", false):
 			f["vars"]["runes_used"] = status_count(m, "rune")
 		if from == "unit":
-			var snap := _leave_field(m, op.get("to", "spent") if op.get("to", "") != "exhaust" else "spent", "tribute")
+			var snap := _leave_field(m, "spent")
 			add_log("%s tributes %s." % [pname(p), name_of(m)])
 			add_fx(_material_fx_to(mfx, m))
-			if not f["vars"].has("tribute_events"):
-				f["vars"]["tribute_events"] = []
-			f["vars"]["tribute_events"].append({"self": m, "ctl": p, "player": p, "tribute": true, "debilitated": snap["st"].get("debilitate", 0) > 0})
-			# Magentric (2026-10-17): "If this Unit is Tributed, Apply 2 Pierce to the Fusion or
-			# Arcane Unit Summoned". Its On Field text needs it undebilitated on the Field.
-			var tb: Dictionary = script_of(m).get("tribute_bonus", {})
-			if not tb.is_empty() and snap["st"].get("debilitate", 0) <= 0 and not op.get("to", "") == "exhaust":
-				if not f["vars"].has("tribute_bonus"):
-					f["vars"]["tribute_bonus"] = []
-				f["vars"]["tribute_bonus"].append({"s": tb["s"], "n": tb["n"], "from": name_of(m)})
+			_queue_tribute_event(f, {"self": m, "ctl": p, "player": p, "tribute": true, "debilitated": snap["st"].get("debilitate", 0) > 0})
 		elif from == "hand":
 			move_to_pile(m, "exhaust")
 			add_log("%s tributes a card from Hand (exhausted)." % pname(p), {p: "%s tributes %s from Hand (exhausted)." % [pname(p), name_of(m)]})
 			add_fx(_material_fx_to(mfx, m))
-			# O15 (owner feedback 2026-12-07): a unit Tributed from the Hand (Unstable Fusions) is Tributed too: its own
-			# "If this Unit is Tributed" effect fires, from Exhaust, named to its owner only.
-			_queue_tribute_event(f, m, p)
+			# Tributed unseen, from the Hand (Unstable Fusions) or Spent (a Spirit material, Void Basilisk's Fusion):
+			# its own "If this Unit is Tributed" effects fire too, from Exhaust, named to its owner only (`hidden`).
+			_queue_tribute_event(f, {"self": m, "ctl": p, "player": p, "tribute": true, "debilitated": false, "hidden": true})
 		else:
 			move_to_pile(m, "exhaust")
 			add_log("%s exhausts a card from %s as material." % [pname(p), from.capitalize()],
 				{p: "%s exhausts %s from %s as material." % [pname(p), name_of(m), from.capitalize()]})
 			add_fx(_material_fx_to(mfx, m))
-			# Owner, 18 Nov: "Tribute now also means spirit summon as well as fusion/arcane": a Spirit
-			# material (exhausted from Spent) is tributed: its tribute bonus and its own "If this Unit is
-			# Tributed" effects apply as for a Field material.
-			# O15 (owner feedback 2026-12-07: "effects that trigger on being Tributed fire from Spent", Mumen's Bounty):
-			# so is a Fusion material Tributed from Spent (Void Basilisk's Field-and/or-Spent Fusion); it used to fire
-			# for a Spirit material only.
-			_queue_tribute_event(f, m, p)
-			if op.get("to", "") == "exhaust":
-				var stb: Dictionary = script_of(m).get("tribute_bonus", {})
-				if not stb.is_empty():
-					if not f["vars"].has("tribute_bonus"):
-						f["vars"]["tribute_bonus"] = []
-					f["vars"]["tribute_bonus"].append({"s": stb["s"], "n": stb["n"], "from": name_of(m), "hidden": true, "p": p})
+			_queue_tribute_event(f, {"self": m, "ctl": p, "player": p, "tribute": true, "debilitated": false, "hidden": true})
 	if op.get("arcane", false) and d(f["src"])["cost"] == null:
 		var n: int = f["vars"]["runes_used"]
 		cards[f["src"]]["runes_used"] = n
@@ -295,36 +268,21 @@ func _material_fx_to(mfx: Dictionary, m: int) -> Dictionary:
 	return mfx
 
 
-## Applies benefits recorded by `_op_tribute` to the Fusion/Arcane unit that just landed,
-## before its own On Summon effects and the summon-response window; then the materials' own
-## "If this Unit is Tributed" effects are emitted (L19), so they resolve next.
-func _op_tribute_bonus(f: Dictionary, op: Dictionary) -> int:
-	var bonuses: Array = f["vars"].get("tribute_bonus", [])
-	f["vars"].erase("tribute_bonus")
-	for u in refs(f, op["target"]):
-		if not unit_on_field(u):
-			continue
-		for b in bonuses:
-			var line := "%s was tributed: %s gains %d %s." % [b["from"], name_of(u), b["n"], CardDB.status_name(String(b["s"]))]
-			if b.get("hidden", false):           # 2026-12-02: a Spirit material from Spent is named to its owner only
-				add_log("A hidden card was tributed: %s gains %d %s." % [name_of(u), b["n"], CardDB.status_name(String(b["s"]))], {int(b["p"]): line})
-			else:
-				add_log(line)
-			apply_status(u, b["s"], b["n"], status_batch(f))
+## The materials' own "If this Unit is Tributed" effects, once the summoned unit has landed: before its On Summon effects
+## and the summon-response window.
+func _op_tribute_events(f: Dictionary, _op: Dictionary) -> int:
 	_emit_tribute_events(f)
 	return R.CONT
 
 
-## Queues the "tribute_or_sacrifice" event of material `m` Tributed by player p from a hidden pile (Spent or Hand) in
-## frame `f`, emitted with the Field materials' once the summoned unit has landed (_op_tribute_bonus). 2026-12-02:
-## `hidden`: the material left its owner's pile unseen, so its name stays private.
-func _queue_tribute_event(f: Dictionary, m: int, p: int) -> void:
+## Queues "tribute_or_sacrifice" event `ev` in frame `f` until the summoned unit has landed (_op_tribute_events).
+func _queue_tribute_event(f: Dictionary, ev: Dictionary) -> void:
 	if not f["vars"].has("tribute_events"):
 		f["vars"]["tribute_events"] = []
-	f["vars"]["tribute_events"].append({"self": m, "ctl": p, "player": p, "tribute": true, "debilitated": false, "hidden": true})
+	f["vars"]["tribute_events"].append(ev)
 
 
-## L19: emits the "tribute_or_sacrifice" events `_op_tribute` queued in frame `f` (once).
+## Emits the "tribute_or_sacrifice" events `_op_tribute` queued in frame `f` (once).
 func _emit_tribute_events(f: Dictionary) -> void:
 	var evs: Array = f["vars"].get("tribute_events", [])
 	f["vars"].erase("tribute_events")
@@ -336,7 +294,7 @@ func _arcane_materials(p: int, uid: int) -> Array:
 	var need = extra_cost(uid)
 	var out := []
 	for u in field_units(p):
-		# 2026-11-18: no_tribute units are never materials. Owner, 8 Dec 2026: a Debilitated unit can be Tributed.
+		# no_tribute units are never materials; a Debilitated unit can be Tributed.
 		if cannot_be_tributed(u):
 			continue
 		var r := status_count(u, "rune")
@@ -350,7 +308,7 @@ func _op_arcane_material(f: Dictionary, op: Dictionary) -> int:
 	if ans != null:
 		f["vars"][op["as"]] = ans
 		return R.CONT
-	# Arcane Tribute (2026-10-18): the material was chosen by starting from it.
+	# Arcane Tribute: the material was chosen by starting from it.
 	var preset: int = int(op.get("preset", -1))
 	if preset != -1 and preset in _arcane_materials(f["ctl"], f["src"]):
 		f["vars"][op["as"]] = [preset]
@@ -363,13 +321,13 @@ func _op_arcane_material(f: Dictionary, op: Dictionary) -> int:
 	return ask(f, f["ctl"], "select", "Choose the unit to tribute for %s." % name_of(f["src"]), opts, 1, 1, true)
 
 
-## Spirit materials player p may offer (F03-04 / F03-05): ordinary AP-cost Units in Spent
-## (never Extra Deck units or non-Units) whose *current* cost is above 0. A zero-cost Unit
-## adds nothing to an exact total, so it is not offered in the Spirit material choice.
+## Spirit materials player p may offer: ordinary AP-cost Units in Spent (never Extra Deck units or non-Units) whose
+## *current* cost is above 0. A zero-cost Unit adds nothing to an exact total, so it is not offered in the Spirit
+## material choice.
 func spirit_materials(p: int) -> Array:
 	var out := []
 	for u in players[p]["spent"]:
-		# 2026-11-18: a unit that "cannot be Tributed or Sacrificed" (a God in Spent) is never offered.
+		# A unit that "cannot be Tributed or Sacrificed" (a God in Spent) is never offered.
 		if d(u)["cost_kind"] == "ap" and is_unit(u) and not is_extra(u) and current_cost(u) > 0 and not cannot_be_tributed(u):
 			out.append(u)
 	return out
@@ -407,7 +365,7 @@ static func exact_subset(values: Array, target: int) -> Array:
 	return out
 
 
-## True when some combination of p's Spirit materials totals exactly `need` (F03-04).
+## True when some combination of p's Spirit materials totals exactly `need`.
 func spirit_payable(p: int, need: int) -> bool:
 	return not exact_subset(spirit_materials(p).map(func(u): return current_cost(u)), need).is_empty()
 
@@ -440,7 +398,7 @@ func _op_move_slot(f: Dictionary, op: Dictionary) -> int:
 		cards[uid]["moved_turn"] = turn
 		decrement_status(uid, "nimble")
 	add_log("%s moves to %s row, column %d." % [name_of(uid), "front" if slot_row(slot) == 0 else "back", slot_col(slot) + 1])
-	# Owner, 8 Dec 2026: both seats see the move (the card slides from its old zone; FxCardEffects.move).
+	# Both seats see the move (the card slides from its old zone; FxCardEffects.move).
 	add_fx({"k": "move", "from": from, "at": fx_pos(uid)})
 	emit("moved", {"self": uid, "ctl": cards[uid]["ctl"], "player": active})
 	emit("own_unit_moved", {"unit": uid, "ctl": cards[uid]["ctl"], "player": active})

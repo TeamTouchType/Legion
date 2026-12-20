@@ -286,3 +286,47 @@ func test_enter_claims_and_escape_is_held() -> void:
 	pg._input(enter)
 	assert_int(pg.state).is_equal(PostGameScreen.State.CLAIMING)
 	assert_int(GemBank.total()).is_equal(20)
+
+
+# ---------------------------------------------------------------- skipping what still moves
+
+## Claim and a click while the screen still rises in: the "+N" row, already fading out, does not fade back in.
+func test_the_amount_does_not_come_back_when_claimed_and_skipped_during_the_intro() -> void:
+	var pg := _open(50)
+	await get_tree().create_timer(0.05).timeout
+	pg.claim()
+	await get_tree().create_timer(0.05).timeout
+	pg.skip()
+	await get_tree().create_timer(0.35).timeout
+	assert_float(pg._amount_row.modulate.a).is_equal_approx(0.0, 0.01)
+	await get_tree().create_timer(0.3).timeout
+	assert_float(pg._amount_row.modulate.a).is_equal_approx(0.0, 0.01)
+
+
+## Reduced motion: a click during the count shows the final total and it stays there.
+func test_the_count_stays_at_its_end_when_skipped_under_reduced_motion() -> void:
+	UIStyle.reduce_motion = true
+	var pg := _open(40)
+	pg.claim()
+	await get_tree().create_timer(0.1).timeout
+	pg.skip()
+	assert_int(pg.shown_total).is_equal(pg._to_total)
+	await get_tree().create_timer(0.2).timeout
+	assert_int(pg.shown_total).is_equal(pg._to_total)
+
+
+## The second click of a double click on Claim does not end the gems' flight; a click a moment later does.
+func test_a_double_click_on_claim_leaves_the_gems_flying() -> void:
+	var pg := _open(50)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	pg.claim()
+	for i in 12:   # 0.2 s: a double click's gap
+		pg._process(STEP)
+	pg._gui_input(click)
+	assert_int(pg.state).is_equal(PostGameScreen.State.CLAIMING)
+	for i in 18:   # 0.5 s after Claim
+		pg._process(STEP)
+	pg._gui_input(click)
+	assert_int(pg.state).is_equal(PostGameScreen.State.LANDED)

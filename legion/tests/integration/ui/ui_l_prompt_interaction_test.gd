@@ -62,7 +62,6 @@ func test_cancel_is_a_real_button_as_wide_as_the_panel() -> void:
 	assert_bool(m.pending.get("cancellable", false)).is_true()
 	var b := _cancel_button()
 	assert_object(b).is_not_null()
-	assert_bool(b is TextLink).is_false()
 	assert_bool(b is PromptPlate.CancelButton).is_true()
 	assert_bool(b.is_visible_in_tree()).is_true()
 	assert_str(b.text).is_equal("Cancel")
@@ -198,7 +197,7 @@ func test_responding_notice_names_the_opponent_and_clears_after_their_answer() -
 	TB.unit(m, o, TB.WATER, 1)
 	TB.unit(m, me, TB.WATER, 4, "def", 0, 10)      # 2026-12-03: Dimensional Conversion answers only when the attacker's side has 3 or more Units.
 	TB.unit(m, me, TB.WATER, 5, "def", 0, 10)
-	var tr := m._create_instance(DAMAGE_CONVERSION, o)
+	var tr := TB.instance(m, DAMAGE_CONVERSION, o)
 	m.cards[tr]["zone"] = "backrow"
 	m.cards[tr]["slot"] = 1
 	m.cards[tr]["ctl"] = o
@@ -208,7 +207,7 @@ func test_responding_notice_names_the_opponent_and_clears_after_their_answer() -
 	m.phase = "battle"
 	host.broadcast()
 	gs.skip_effects()
-	var wn := gs.prompt.wait_chip as WaitNotice
+	var wn := gs.notices.wait_chip as WaitNotice
 	# Act: attack; the opponent's Trap window opens.
 	host.handle(me, {"t": "attack", "uid": atk})
 	if String(m.pending.get("kind", "")) == "attack_target":

@@ -7,22 +7,20 @@ extends RefCounted
 
 const INIT_OK := 0
 const LOBBY_FRIENDS_ONLY := 1
-## Steam's public lobby type. Unused by the game since owner Q1 (6 Dec 2026): every hosted lobby is
-## friends-only. Kept for the manual Steam probe (tests/steam/steam_probe.gd).
-const LOBBY_PUBLIC := 2
 const LOBBY_ENTER_SUCCESS := 1
 const LOBBY_GAME_KEY := "legion_game"
 const LOBBY_GAME_VALUE := "Legion-v1"
 ## The App ID lives in the project settings: GodotSteam reads it when it initialises at startup.
-## 480 is Valve's Spacewar test app (development only); replace it with the real App ID.
 const APP_ID_SETTING := "steam/initialization/app_data/app_id"
+## Valve's Spacewar test app, shared by every developer (development builds only).
+const DEV_APP_ID := 480
 
 static var _tried := false
 static var _ok := false
 ## The player-facing notice when Steam is not running (owner, 7 Dec 2026: short; the reason goes to the log).
 const OFF_NOTICE := "Steam is off"
 static var _message := OFF_NOTICE
-static var app_id: int = 480
+static var app_id: int = DEV_APP_ID
 
 # ---------------------------------------------------------------- friends and presence (Q2)
 ## Friends and presence contract (design/ui-feedback-2026-12-06-agent-brief.md): the local player's
@@ -35,6 +33,9 @@ const RP_STATE := "legion_state"
 const RP_BEST_OF := "legion_best_of"
 const RP_GAME := "legion_game"
 const RP_LOBBY := "legion_lobby"
+## The random id of the host's game on the local network (NetSession.lan_session): Join Game lists a host seen both ways
+## once.
+const RP_LAN := "legion_lan"
 ## Steam's own keys: the friends list line (a token from the app's rich presence localisation file,
 ## docs/steam/rich_presence_localization.vdf; until it is uploaded Steam shows only the game name),
 ## the "Join Game" command line, and the player group (friends in one lobby are grouped).
@@ -48,8 +49,6 @@ const CONNECT_ARG := "+connect_lobby"
 ## Steam constants (GodotSteam 4.23): EFriendFlags k_EFriendFlagImmediate, EPersonaState offline.
 const FRIEND_FLAG_IMMEDIATE := 4
 const PERSONA_OFFLINE := 0
-## Valve's Spacewar test App ID (development builds).
-const DEV_APP_ID := 480
 ## A friend's rich presence is requested again at most this often (seconds). Steam pushes the presence
 ## of friends in the same game by itself; the request is a backstop (Steam rate-limits it per friend).
 const PRESENCE_REQUEST_EVERY := 10.0
@@ -61,14 +60,14 @@ const FRIENDS_POLL_EVERY := 3.0
 ## game froze when Steam answered getFriendCount with a count far past the real list.
 const MAX_FRIENDS := 3000
 
-## Dev drivers and tests: when non-empty, friends() returns these (sorted), Steam or not. Each entry
-## has the friends() keys; missing ones read as their defaults.
+# Hooks for tests and dev drivers. The game never sets them.
+## When not empty, friends() returns these (sorted), Steam or not; keys an entry lacks read as their defaults.
 static var fake_friends: Array = []
-## Tests: when valid, join_friend calls it with (lobby_id, friend steam id) instead of going through Steam.
+## When valid, join_friend calls it with (lobby_id, friend steam id) instead of going through Steam.
 static var join_handler: Callable = Callable()
-## Tests and dev drivers: when valid, open_invite calls it with (lobby_id) instead of opening Steam's
-## invite overlay.
+## When valid, open_invite calls it with (lobby_id) instead of opening Steam's invite overlay.
 static var invite_handler: Callable = Callable()
+
 ## What set_presence last published: {"state", "best_of", "game", "lobby_id"} (kept without Steam too,
 ## so tests and the session can read it back; Steam is only written when available).
 static var presence: Dictionary = {"state": "", "best_of": 0, "game": 0, "lobby_id": 0}
@@ -101,11 +100,16 @@ static func steam() -> Object:
 ## Vulkan when the game is not launched by Steam; a later init only gets an overlay with OpenGL.
 ## If the startup init did not succeed it is retried here. Callbacks cannot be embedded at startup
 ## (there is no SceneTree yet), so they are run every frame from here.
-static func init() -> void:
+## An automated run stays off Steam, which belongs to the person at the computer; the few scripts that check the real
+## thing pass `live`.
+static func init(live: bool = false) -> void:
 	if _tried:
 		return
+	if RunMode.automated() and not live:
+		_message = OFF_NOTICE
+		return
 	_tried = true
-	app_id = int(ProjectSettings.get_setting(APP_ID_SETTING, 480))
+	app_id = int(ProjectSettings.get_setting(APP_ID_SETTING, DEV_APP_ID))
 	var s := steam()
 	if s == null:
 		_message = OFF_NOTICE
@@ -124,7 +128,7 @@ static func init() -> void:
 			s.initRelayNetworkAccess()
 		_message = ""
 		# The persona name is never printed: stdout is also written to the log file on disk.
-		print("Steam ready (App ID %d%s)." % [s.getAppID(), ", Spacewar dev ID" if app_id == 480 else ""])
+		print("Steam ready (App ID %d%s)." % [s.getAppID(), ", Spacewar dev ID" if app_id == DEV_APP_ID else ""])
 	else:
 		_message = OFF_NOTICE
 		print("Steam unavailable (%s). Start the Steam client and log in, then restart the game." % r.get("verbal", "unknown error"))
@@ -132,9 +136,12 @@ static func init() -> void:
 		_log_overlay()
 
 
-## Logs whether the Steam overlay hooked the renderer (it needs a moment after the first frames).
+## Logs whether the Steam overlay hooked the renderer (it needs a moment after the first frames), 2 s from now.
 static func _log_overlay() -> void:
-	await (Engine.get_main_loop() as SceneTree).create_timer(2.0).timeout
+	(Engine.get_main_loop() as SceneTree).create_timer(2.0).timeout.connect(_print_overlay)
+
+
+static func _print_overlay() -> void:
 	print("Steam overlay %s." % ("available" if steam().isOverlayEnabled() else "NOT available (invites need the overlay)"))
 
 
@@ -180,7 +187,7 @@ static func name_of(steam_id: int) -> String:
 static func launch_lobby() -> int:
 	var args := OS.get_cmdline_args()
 	for i in args.size():
-		if args[i] == "+connect_lobby" and i + 1 < args.size():
+		if args[i] == CONNECT_ARG and i + 1 < args.size():
 			return int(args[i + 1])
 	return 0
 
@@ -260,10 +267,11 @@ static func presence_keys(state: String, data: Dictionary = {}) -> Dictionary:
 	var game := int(data.get("game", 0))
 	var lobby := int(data.get("lobby_id", 0))
 	var f := {"state": state, "best_of": best, "game": game}
-	var k := {RP_STATE: state, RP_BEST_OF: "", RP_GAME: "", RP_LOBBY: "", RP_STATUS: friends_status_text(f),
+	var k := {RP_STATE: state, RP_BEST_OF: "", RP_GAME: "", RP_LOBBY: "", RP_LAN: "", RP_STATUS: friends_status_text(f),
 		RP_DISPLAY: "#Status_" + state, RP_CONNECT: "", RP_GROUP: "", RP_GROUP_SIZE: ""}
-	if best > 0 and state in ["hosting", "in_series"]:
-		k[RP_BEST_OF] = str(best)
+	if state in ["hosting", "in_series"]:
+		k[RP_BEST_OF] = str(best) if best > 0 else ""
+		k[RP_LAN] = String(data.get("lan", ""))
 	if state == "in_series" and game > 0:
 		k[RP_GAME] = str(game)
 	if state == "hosting" and lobby != 0:
@@ -317,7 +325,7 @@ static func normalised_friend(f: Dictionary) -> Dictionary:
 	var online := bool(f.get("online", state != "offline"))
 	return {"id": int(f.get("id", 0)), "name": String(f.get("name", "")), "online": online, "state": state,
 		"best_of": int(f.get("best_of", 0)), "game": int(f.get("game", 0)),
-		"lobby_id": int(f.get("lobby_id", 0)) if state == "hosting" else 0,
+		"lobby_id": int(f.get("lobby_id", 0)) if state == "hosting" else 0, "lan_session": String(f.get("lan_session", "")),
 		"avatar": f.get("avatar", null) if f.get("avatar", null) is Texture2D else null, "app_id": int(f.get("app_id", 0))}
 
 
@@ -406,6 +414,7 @@ static func avatar_of(steam_id: int) -> Texture2D:
 static func on_friends_changed(cb: Callable) -> void:
 	if not _listeners.has(cb):
 		_listeners.append(cb)
+	@warning_ignore("missing_await")   # fire and forget: the poll loop runs while someone listens
 	_start_poll()
 
 
@@ -414,13 +423,13 @@ static func off_friends_changed(cb: Callable) -> void:
 
 
 ## What a friends list row shows of each friend in `list` (friends() entries), for change detection:
-## [id, name, online, state, best_of, game, lobby_id] per friend, in order (avatars are left out: their
+## [id, name, online, state, best_of, game, lobby_id, lan_session] per friend, in order (avatars are left out: their
 ## own Steam callback refreshes them).
 static func friends_signature(list: Array) -> Array:
 	var out: Array = []
 	for f in list:
 		out.append([int(f.get("id", 0)), String(f.get("name", "")), bool(f.get("online", false)), String(f.get("state", "")),
-			int(f.get("best_of", 0)), int(f.get("game", 0)), int(f.get("lobby_id", 0))])
+			int(f.get("best_of", 0)), int(f.get("game", 0)), int(f.get("lobby_id", 0)), String(f.get("lan_session", ""))])
 	return out
 
 
@@ -432,11 +441,7 @@ static func poll_friends() -> bool:
 	if sig == _poll_sig:
 		return false
 	_poll_sig = sig
-	for cb in _listeners.duplicate():
-		if (cb as Callable).is_valid():
-			(cb as Callable).call()
-		else:
-			_listeners.erase(cb)
+	_tell_listeners()
 	return true
 
 
@@ -465,7 +470,7 @@ static func _start_poll() -> void:
 ## joined) that old, empty lobby instead of the new one.
 static func read_friend(s: Object, id: int, ours: int) -> Dictionary:
 	var f := {"id": id, "name": display_name(String(s.getFriendPersonaName(id))), "online": false, "state": "offline",
-		"best_of": 0, "game": 0, "lobby_id": 0, "avatar": _avatar(s, id), "app_id": 0}
+		"best_of": 0, "game": 0, "lobby_id": 0, "lan_session": "", "avatar": _avatar(s, id), "app_id": 0}
 	if int(s.getFriendPersonaState(id)) == PERSONA_OFFLINE:
 		return f
 	f["online"] = true
@@ -486,6 +491,7 @@ static func read_friend(s: Object, id: int, ours: int) -> Dictionary:
 	f["state"] = st if st in PRESENCE_STATES else "online"
 	f["best_of"] = int(String(s.getFriendRichPresence(id, RP_BEST_OF)))
 	f["game"] = int(String(s.getFriendRichPresence(id, RP_GAME)))
+	f["lan_session"] = String(s.getFriendRichPresence(id, RP_LAN))
 	if f["state"] == "hosting":
 		var published := String(s.getFriendRichPresence(id, RP_LOBBY))
 		f["lobby_id"] = int(published) if published.is_valid_int() and int(published) > 0 else int(gp.get("lobby", 0))
@@ -502,13 +508,13 @@ static func create_lobby(cb: Callable, max_members: int) -> void:
 ## Steam answered a createLobby (`s`: the Steam singleton or a test double with leaveLobby): the oldest
 ## waiting session gets it, or the lobby is left when that session is gone. An answer nobody here asked
 ## for (the manual Steam probe) is left alone.
-static func lobby_created(s: Object, connect: int, lobby_id: int) -> void:
+static func lobby_created(s: Object, result: int, lobby_id: int) -> void:
 	if _lobby_waiters.is_empty():
 		return
 	var cb: Callable = _lobby_waiters.pop_front()
 	if cb.is_valid():
-		cb.call(connect, lobby_id)
-	elif connect == 1 and lobby_id != 0:
+		cb.call(result, lobby_id)
+	elif result == 1 and lobby_id != 0:
 		s.leaveLobby(lobby_id)
 
 
@@ -550,7 +556,7 @@ static func _connect_friend_signals(s: Object) -> void:
 		["avatar_image_loaded", func(id: int, _i: int, _w: int, _h: int):
 			_avatars.erase(id)
 			_changed()],
-		["lobby_created", func(connect: int, lobby: int): lobby_created(s, connect, lobby)],
+		["lobby_created", func(result: int, lobby: int): lobby_created(s, result, lobby)],
 		["join_game_requested", func(user: int, cmd: String):
 			var lobby := connect_lobby(cmd)
 			if lobby != 0:
@@ -588,8 +594,8 @@ static func reset_session_state() -> void:
 
 
 ## The lobby id in a "connect" string ("+connect_lobby <id>"), or 0.
-static func connect_lobby(connect: String) -> int:
-	var parts := connect.strip_edges().split(" ", false)
+static func connect_lobby(connect_str: String) -> int:
+	var parts := connect_str.strip_edges().split(" ", false)
 	for i in parts.size():
 		if parts[i] == CONNECT_ARG and i + 1 < parts.size() and parts[i + 1].is_valid_int():
 			return int(parts[i + 1])
@@ -600,8 +606,16 @@ static func _changed() -> void:
 	if _notify_pending:
 		return
 	_notify_pending = true
-	await (Engine.get_main_loop() as SceneTree).create_timer(0.25).timeout
+	(Engine.get_main_loop() as SceneTree).create_timer(0.25).timeout.connect(_flush_changed)
+
+
+static func _flush_changed() -> void:
 	_notify_pending = false
+	_tell_listeners()
+
+
+## Calls every listener and drops those whose object was freed.
+static func _tell_listeners() -> void:
 	for cb in _listeners.duplicate():
 		if (cb as Callable).is_valid():
 			(cb as Callable).call()

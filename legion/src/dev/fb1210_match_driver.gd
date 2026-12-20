@@ -27,8 +27,8 @@ func run(main_node: Node, dir: String) -> void:
 		Sfx.load_settings()
 	Sfx._muted = true
 	await _frames(5)
-	GameScreen._coin_shown.clear()
-	main._clear_screens()
+	GameOpening.coin_shown.clear()
+	main.clear_screens()
 	await _frames(2)
 	main._sessions._start_local_host({"seed": 4242, "best_of": 3, "deck_mode": "starter", "names": ["Player", "Bot"],
 		"mode": "bot", "bot_deck_pick": false})
@@ -39,7 +39,7 @@ func run(main_node: Node, dir: String) -> void:
 	host.handle(1, {"t": "pick_starter", "index": 3})
 	await _frames(4)
 	m = host.series.game
-	gs._coin_shown[String(gs.view.get("save_id", "local"))] = true
+	GameOpening.coin_shown[String(gs.view.get("save_id", "local"))] = true
 	for n in gs.get_children():
 		if n is CoinFlip:
 			n.queue_free()
@@ -175,12 +175,12 @@ func _atk10_step() -> void:
 func _pile_step() -> void:
 	gs.selection.open_pile("spent")
 	await _wait(1.2)
-	var rows: Array = gs.details.pile_rows()
+	var rows: Array = gs.piles.rows()
 	if not rows.is_empty():
 		(rows[0] as Control).gui_input.emit(_click_ev())
 		await _wait(0.8)
-	await _zoom("04z_spent_list_row_clicked", _srect(gs.details.pile_scroll, 8), 2)
-	gs.details.close_pile()
+	await _zoom("04z_spent_list_row_clicked", _srect(gs.piles.scroll, 8), 2)
+	gs.piles.close()
 	await _wait(0.4)
 
 

@@ -33,7 +33,7 @@ func test_automated_runs_never_use_the_players_file() -> void:
 
 
 func test_no_duels_means_no_facts() -> void:
-	assert_array(PlayerStats.facts()).is_empty()
+	assert_array(StatsText.facts()).is_empty()
 
 
 func test_host_duel_records_result_deck_and_damage() -> void:
@@ -78,7 +78,7 @@ func test_a_hot_seat_series_is_never_recorded_and_its_stored_rows_count_in_no_fi
 	PlayerStats.record_duel({"mode": "local", "won": null, "turns": 9})
 	PlayerStats.record_series("local", null, [2, 0])
 	var data := PlayerStats.load_data()
-	var facts := PlayerStats.facts()
+	var facts := StatsText.facts()
 	# Assert: the stored rows stay valid data (a cloud merge keeps them); nothing new was added; no figure counts them
 	assert_int(data["duels"].size()).is_equal(2)
 	assert_int(data["series"].size()).is_equal(1)
@@ -144,7 +144,7 @@ func test_a_bot_series_records_no_duel_series_or_draft_pick() -> void:
 	assert_array(data["duels"]).is_empty()
 	assert_array(data["series"]).is_empty()
 	assert_dict(PlayerStats.draft_picks(data)).is_empty()
-	assert_array(PlayerStats.facts()).is_empty()
+	assert_array(StatsText.facts()).is_empty()
 
 
 func test_a_bot_series_stops_the_recording_of_the_series_before_it() -> void:
@@ -181,7 +181,7 @@ func test_stored_bot_rows_are_kept_but_counted_in_no_figure() -> void:
 	PlayerStats.forget()
 	# Act
 	var data := PlayerStats.load_data()
-	var f := PlayerStats.facts()
+	var f := StatsText.facts()
 	# Assert: stored data is untouched
 	assert_int(data["duels"].size()).is_equal(3)
 	assert_int(data["series"].size()).is_equal(2)
@@ -195,7 +195,7 @@ func test_stored_bot_rows_are_kept_but_counted_in_no_figure() -> void:
 	assert_dict(_fact(f, "Fastest win")).is_empty()
 	assert_str(String(_fact(f, "Longest duel")["value"])).is_equal("8 turns")
 	assert_str(String(_fact(f, "Biggest single hit")["value"])).is_equal("6 damage")
-	assert_str(String(_fact(f, "Most played card")["value"])).is_equal(PlayerStats._name("33"))
+	assert_str(String(_fact(f, "Most played card")["value"])).is_equal(StatsText.card_name("33"))
 	assert_str(String(_fact(f, "Time in duels")["value"])).is_equal("5 min")
 	for x in f:
 		assert_bool(String(x["label"]).to_lower().contains("bot")).is_false()
@@ -206,7 +206,7 @@ func test_only_bot_rows_stored_means_no_facts() -> void:
 	var d := PlayerStats.empty()
 	d["duels"] = [{"id": "00000000000000b1", "t": 100, "s": 1, "mode": "bot", "won": true, "turns": 3}]
 	PlayerStats.replace(d)
-	assert_array(PlayerStats.facts()).is_empty()
+	assert_array(StatsText.facts()).is_empty()
 
 
 func test_dialog_shows_no_bot_record() -> void:
@@ -259,7 +259,7 @@ func test_facts_summarise_record_streaks_cards_and_decks() -> void:
 	PlayerStats.record_draft_pick(33)
 	PlayerStats.record_draft_done()
 	PlayerStats.forget()   # the facts come from the saved file
-	var f := PlayerStats.facts()
+	var f := StatsText.facts()
 	assert_str(String(_fact(f, "Duels played")["value"])).is_equal("7")
 	assert_str(String(_fact(f, "Duels played")["detail"])).is_equal("7 online")
 	assert_str(String(_fact(f, "Win rate")["value"])).is_equal("86%")
@@ -270,7 +270,7 @@ func test_facts_summarise_record_streaks_cards_and_decks() -> void:
 	assert_str(String(_fact(f, "Fastest win")["value"])).is_equal("4 turns")
 	assert_str(String(_fact(f, "Longest duel")["value"])).is_equal("8 turns")
 	assert_str(String(_fact(f, "Biggest single hit")["value"])).is_equal("20 damage")
-	assert_str(String(_fact(f, "Most played card")["value"])).is_equal(PlayerStats._name("33"))
+	assert_str(String(_fact(f, "Most played card")["value"])).is_equal(StatsText.card_name("33"))
 	assert_str(String(_fact(f, "Most played card")["detail"])).is_equal("played 18 times")
 	assert_str(String(_fact(f, "Your best card")["detail"])).is_equal("won 6 of 7 duels it was in your deck")
 	assert_str(String(_fact(f, "Favourite deck")["value"])).is_equal("Spirit, the Virtuous")
@@ -284,7 +284,7 @@ func test_shared_card_names_carry_their_type() -> void:
 		names[c["name"]] = int(names.get(c["name"], 0)) + 1
 	for c in CardDB.all():
 		if names[c["name"]] > 1:
-			assert_str(PlayerStats._name(str(c["id"]))).is_equal("%s (%s)" % [c["name"], c["type"]])
+			assert_str(StatsText.card_name(str(c["id"]))).is_equal("%s (%s)" % [c["name"], c["type"]])
 			return
 
 
@@ -306,7 +306,7 @@ func test_dialog_lists_every_fact_and_closes_on_escape() -> void:
 	var texts := []
 	for l in d.find_children("*", "Label", true, false):
 		texts.append((l as Label).text)
-	for f in PlayerStats.facts():
+	for f in StatsText.facts():
 		assert_bool(texts.has(f["label"])).is_true()
 		assert_bool(texts.has(f["value"])).is_true()
 	var ev := InputEventKey.new()
@@ -368,7 +368,7 @@ func test_campaign_duels_show_in_the_statistics_but_bot_practice_does_not() -> v
 	PlayerStats.record_duel({"mode": "campaign", "won": false, "turns": 8})
 	PlayerStats.record_duel({"mode": "bot", "won": true, "turns": 5})
 	# Act
-	var facts := PlayerStats.facts()
+	var facts := StatsText.facts()
 	# Assert
 	assert_str(String(_fact(facts, "Duels played")["value"])).is_equal("2")
 	assert_str(String(_fact(facts, "Duels played")["detail"])).is_equal("2 campaign")

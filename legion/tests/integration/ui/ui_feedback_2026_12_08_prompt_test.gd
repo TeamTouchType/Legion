@@ -67,7 +67,7 @@ func test_declared_basic_shows_the_type_in_your_deck_not_water() -> void:
 	var pd := {"id": 882, "mine": true, "player": 0, "kind": "mode", "prompt": "Declare a card name.",
 		"options": [{"i": 0, "label": "Basic Mage", "card": MatchView.def_view(fire_mage)}], "min": 1, "max": 1}
 	# Act
-	var cards := GamePromptBanner.declare_cards(pd)
+	var cards := PromptRules.declare_cards(pd)
 	# Assert
 	assert_int(int(cards[0]["id"])).is_equal(fire_mage)
 	assert_str(String(cards[0]["type"])).is_equal("Fire")

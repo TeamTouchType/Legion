@@ -11,6 +11,8 @@ extends GdUnitTestSuite
 ## reply lethal, so it scored no better (worse, even: an earlier lethal left more units "alive"); only flipping both
 ## escaped, and the search never got that far.
 
+const BotBudget := preload("res://tests/helpers/bot_budget.gd")
+
 const MAGE := TB.WATER                 # Basic Mage (Water) 8/6
 const DRAGON := 131                    # Basic Dragon (Lightning): Lightning beats Water
 const TAG_F := 9
@@ -18,6 +20,14 @@ const MAGENTRIC := 69
 const TAG_C := 26
 const SPARKY := 74
 const HP := 40
+
+
+func before_test() -> void:
+	BotBudget.brisk()
+
+
+func after_test() -> void:
+	BotBudget.restore()
 
 
 ## The player's side of the owner's screenshot (seat 0), every unit in Attack stance.
@@ -99,10 +109,11 @@ func test_forecast_reply_keeps_playing_after_lethal_and_reports_all_damage() -> 
 	# Arrange: both Mages in Attack: 62 damage is on offer (two Dragons on the Mages for 12 each, Tag Team - F and
 	# Magentric direct once the Field is clear), well past the bot's 40 HP.
 	var m: MatchEngine = _owner_board_with_mages("atk", "atk")[0]
-	var s := BotForecast.snapshot(m)
+	var forecast := BotForecast.new(BotWeights.new())
+	var s := forecast.snapshot(m)
 	s["active"] = 0
 	# Act
-	var r := BotForecast.battle(s, 0, false, true, true)
+	var r := forecast.battle(s, 0, false, true, true)
 	# Assert
 	assert_int(int(r["dmg"])).is_equal(62)
 	assert_int(int(r["kills"])).is_equal(4)

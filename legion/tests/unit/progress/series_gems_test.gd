@@ -135,9 +135,8 @@ func test_friends_the_tutorial_and_the_campaign_pay_nothing() -> void:
 			assert_dict(SeriesGems.payout(s.view_for(seat))).override_failure_message(mode).is_empty()
 			assert_bool(SeriesGems.ends_with_gems(s.view_for(seat))).override_failure_message(mode).is_false()
 			assert_int(SeriesGems.bank(s.view_for(seat))).override_failure_message(mode).is_equal(0)
-	assert_bool(SeriesGems.pays("bot")).is_true()
-	assert_bool(SeriesGems.pays("lan")).is_false()
-	assert_bool(SeriesGems.pays("steam")).is_false()
+	for mode in ["bot", "lan", "steam"]:
+		assert_bool(SeriesGems.pays_view({"mode": mode, "you": 0})).override_failure_message(mode).is_equal(mode == "bot")
 	assert_int(GemBank.total()).is_equal(0)
 
 

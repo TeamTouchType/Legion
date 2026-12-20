@@ -50,26 +50,26 @@ func _material_pd(need: int, costs: Array) -> Dictionary:
 
 func test_exact_payment_counts_paid_and_remaining() -> void:
 	var pd := _material_pd(5, [2, 3, 1, 4])
-	var ep := GamePromptBanner.exact_payment(pd, [0])
+	var ep := PromptRules.exact_payment(pd, [0])
 	assert_int(ep["need"]).is_equal(5)
 	assert_int(ep["paid"]).is_equal(2)
 	assert_int(ep["remaining"]).is_equal(3)
-	assert_dict(GamePromptBanner.exact_payment({"kind": "select", "options": []}, [0])).is_empty()
+	assert_dict(PromptRules.exact_payment({"kind": "select", "options": []}, [0])).is_empty()
 
 
 func test_zero_cost_and_over_total_materials_are_not_offered() -> void:
 	var pd := _material_pd(4, [0, 2, 5, 4])
-	var offered: Array = pd["options"].filter(func(o): return GamePromptBanner.payable_option(pd, o)).map(func(o): return int(o["i"]))
+	var offered: Array = pd["options"].filter(func(o): return PromptRules.payable_option(pd, o)).map(func(o): return int(o["i"]))
 	assert_array(offered).is_equal([1, 3])
 
 
 func test_options_that_would_overpay_are_refused_and_picks_stay_deselectable() -> void:
 	var pd := _material_pd(5, [2, 3, 4, 1])
-	assert_bool(GamePromptBanner.would_overpay(pd, [], 2)).is_false()      # 4 <= 5
-	assert_bool(GamePromptBanner.would_overpay(pd, [0], 2)).is_true()      # 2 + 4 > 5
-	assert_bool(GamePromptBanner.would_overpay(pd, [0], 1)).is_false()     # 2 + 3 = 5
-	assert_bool(GamePromptBanner.would_overpay(pd, [0, 1], 0)).is_false()  # already picked
-	assert_bool(GamePromptBanner.would_overpay(pd, [0, 1], 3)).is_true()   # nothing remains
+	assert_bool(PromptRules.would_overpay(pd, [], 2)).is_false()      # 4 <= 5
+	assert_bool(PromptRules.would_overpay(pd, [0], 2)).is_true()      # 2 + 4 > 5
+	assert_bool(PromptRules.would_overpay(pd, [0], 1)).is_false()     # 2 + 3 = 5
+	assert_bool(PromptRules.would_overpay(pd, [0, 1], 0)).is_false()  # already picked
+	assert_bool(PromptRules.would_overpay(pd, [0, 1], 3)).is_true()   # nothing remains
 
 
 ## UI review F08: a paid circle grows in with a small overshoot and settles exactly full.
@@ -91,7 +91,7 @@ func test_material_tray_marks_overpay_and_confirm_needs_the_exact_total() -> voi
 	gs.prompt.prompt_sig = 0
 	gs.prompt.render()
 	await await_idle_frame()
-	assert_int(gs.prompt.tray_cards.size()).is_equal(3)          # 0-cost and 6-cost left out
+	assert_int(gs.prompt.well.tray_cards.size()).is_equal(3)          # 0-cost and 6-cost left out
 	assert_bool(gs.prompt.cost_pips.visible).is_true()
 	assert_int(gs.prompt.cost_pips.need).is_equal(5)
 	gs.selection.pick_option(0)                                  # pays 2
@@ -117,7 +117,7 @@ func test_material_tray_marks_overpay_and_confirm_needs_the_exact_total() -> voi
 
 
 func _tray_widget(gs: GameScreen, uid: int) -> CardWidget:
-	for w in _all(gs.prompt.tray_box):
+	for w in _all(gs.prompt.well.tray_box):
 		if w is CardWidget and int(w.view.get("uid", -1)) == uid:
 			return w
 	return null
@@ -178,13 +178,13 @@ func test_offered_reward_card_click_takes_it_once() -> void:
 	add_child(gs)
 	var rw := {"pending": true, "offer": [MatchView.def_view(13), MatchView.def_view(36)], "left": 3, "taken": []}
 	gs.view = {"stage": "rewards", "rewards": rw}
-	var sig := GameRewardPanels.offer_sig(rw)
+	var sig := RewardRules.offer_sig(rw)
 	var before := gs.debug_sent
-	assert_bool(gs.overlays.rewards.take_offer(1, sig)).is_true()
-	assert_bool(gs.overlays.rewards.take_offer(1, sig)).is_false()   # double click
-	assert_bool(gs.overlays.rewards.take_offer(0, sig)).is_false()   # another card of the same offer
+	assert_bool(gs.overlays.rewards.pick_offer(1, sig)).is_true()
+	assert_bool(gs.overlays.rewards.pick_offer(1, sig)).is_false()   # double click
+	assert_bool(gs.overlays.rewards.pick_offer(0, sig)).is_false()   # another card of the same offer
 	assert_int(gs.debug_sent - before).is_equal(1)
-	assert_bool(gs.overlays.rewards.take_offer(0, sig + 1)).is_false()   # a stale offer
+	assert_bool(gs.overlays.rewards.pick_offer(0, sig + 1)).is_false()   # a stale offer
 
 
 # ---------------------------------------------------------------- F05 card context in the prompt
@@ -199,7 +199,7 @@ func test_zone_prompt_shows_the_card_being_summoned() -> void:
 	host.handle(a, {"t": "summon", "uid": hu})
 	await await_idle_frame()
 	assert_bool(gs.prompt.subject_box.visible).is_true()
-	assert_str(gs.prompt.subject_name.text).is_equal(String(m.d(hu)["name"]))
+	assert_str(String(gs.prompt.subject_card.view["name"])).is_equal(String(m.d(hu)["name"]))
 	assert_int(int(gs.prompt.subject_card.view.get("uid", -1))).is_equal(hu)
 	host.handle(a, {"t": "cancel", "id": m.pending["id"]})
 
@@ -258,7 +258,7 @@ func _extra_board() -> Array:
 
 
 func _summon_buttons(gs: GameScreen, uid: int) -> Array:
-	var row := gs.details.pile_row(uid)
+	var row := gs.piles.row_of(uid)
 	if row == null:
 		return []
 	return _all(row).filter(func(n): return n is Button and n.has_meta("summon_kind"))
@@ -267,7 +267,7 @@ func _summon_buttons(gs: GameScreen, uid: int) -> Array:
 func test_extra_list_shows_summon_buttons_without_selection() -> void:
 	var r := await _extra_board()
 	var gs: GameScreen = r[0]
-	gs.details.show_pile("extra")
+	gs.piles.open("extra")
 	await await_idle_frame()
 	var wy := _summon_buttons(gs, r[5])
 	assert_array(wy.map(func(b): return String(b.get_meta("summon_kind")))).contains(["fusion"])
@@ -282,10 +282,10 @@ func test_extra_list_shows_summon_buttons_without_selection() -> void:
 func test_extra_viewer_has_no_hint_and_summon_buttons_per_stance() -> void:
 	var r := await _extra_board()
 	var gs: GameScreen = r[0]
-	gs.details.show_pile("extra")
+	gs.piles.open("extra")
 	for i in 3:
 		await await_idle_frame()
-	assert_bool(gs.details.pile_hint.visible).is_false()
+	assert_array(gs.piles.title.get_parent().get_children().filter(func(c): return c is Label and (c as Label).visible)).is_equal([gs.piles.title])   # no hint line
 	var ka: Array = _summon_buttons(gs, r[6]).filter(func(b): return String(b.get_meta("summon_kind")) == "spirit")
 	assert_array(ka.map(func(b): return (b as Button).text)).contains_exactly(["Summon Attack", "Summon Defense"])
 
@@ -296,19 +296,19 @@ func test_fusion_with_two_methods_asks_which_then_continues() -> void:
 	var m: MatchEngine = r[2]
 	var poly: int = r[4]
 	var wyrm: int = r[5]
-	assert_int(gs.details.fusion_methods_for(wyrm).size()).is_equal(2)
-	gs.details.show_pile("extra")
+	assert_int(gs.fusion.methods_for(wyrm).size()).is_equal(2)
+	gs.piles.open("extra")
 	await await_idle_frame()
 	var fb: Button = _summon_buttons(gs, wyrm).filter(func(b): return b.get_meta("summon_kind") == "fusion")[0]
 	fb.pressed.emit()
 	await await_idle_frame()
-	assert_bool(gs.details.method_picker_open()).is_true()
+	assert_bool(gs.fusion.is_open()).is_true()
 	assert_bool(m.pending.is_empty()).is_true()                 # nothing sent, nothing chosen for them
-	var poly_m: Dictionary = gs.details.fusion_methods_for(wyrm).filter(func(x): return int(x["via"]) == poly)[0]
-	gs.details.run_fusion(wyrm, poly_m)
+	var poly_m: Dictionary = gs.fusion.methods_for(wyrm).filter(func(x): return int(x["via"]) == poly)[0]
+	gs.fusion.run(wyrm, poly_m)
 	for i in 4:
 		await await_idle_frame()
-	assert_bool(gs.details.method_picker_open()).is_false()
+	assert_bool(gs.fusion.is_open()).is_false()
 	assert_bool(m.pending.is_empty()).is_false()
 	assert_str(String(m.pending["prompt"])).not_contains("Choose a Fusion unit")   # answered with the Wyrm
 	assert_int(int(m.pending["player"])).is_equal(int(r[3]))
@@ -320,17 +320,17 @@ func test_method_picker_closes_on_cancel_and_when_the_state_changes() -> void:
 	var host: LocalHost = r[1]
 	var m: MatchEngine = r[2]
 	var wyrm: int = r[5]
-	gs.details.open_method_picker(wyrm)
+	gs.fusion.open(wyrm)
 	assert_bool(gs.selection.cancel()).is_true()
-	assert_bool(gs.details.method_picker_open()).is_false()
-	gs.details.show_pile("extra")
-	gs.details.open_method_picker(wyrm)
+	assert_bool(gs.fusion.is_open()).is_false()
+	gs.piles.open("extra")
+	gs.fusion.open(wyrm)
 	m.players[r[3]]["hand"].erase(r[4])       # Fusion Ceremony leaves the Hand: one method left
 	m.players[r[3]]["spent"].append(r[4])
 	m.cards[r[4]]["zone"] = "spent"
 	host.broadcast()
 	await await_idle_frame()
-	assert_bool(gs.details.method_picker_open()).is_false()
+	assert_bool(gs.fusion.is_open()).is_false()
 
 
 ## UI review F04: each method button names only the action (the card is shown above it), its full
@@ -339,10 +339,10 @@ func test_method_picker_buttons_name_the_action_and_are_not_clipped() -> void:
 	var r := await _extra_board()
 	var gs: GameScreen = r[0]
 	var wyrm: int = r[5]
-	gs.details.open_method_picker(wyrm)
+	gs.fusion.open(wyrm)
 	for i in 3:
 		await await_idle_frame()
-	var btns: Array = _all(gs.details._method_dim).filter(func(n): return n is Button and n.text != "Cancel")
+	var btns: Array = _all(gs.fusion._dim).filter(func(n): return n is Button and n.text != "Cancel")
 	assert_int(btns.size()).is_equal(2)
 	var texts := []
 	for b in btns:
@@ -357,4 +357,4 @@ func test_method_picker_buttons_name_the_action_and_are_not_clipped() -> void:
 		assert_bool(bt.tooltip_text.begins_with("Cast Fusion Configuration") or bt.tooltip_text.begins_with("Alasdair the Inventor:")).is_true()
 	assert_array(texts).contains(["Cast"])
 	assert_bool(texts.all(func(t): return not String(t).contains("Alasdair"))).is_true()   # no card name on the button
-	gs.details.close_method_picker()
+	gs.fusion.close()

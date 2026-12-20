@@ -1,9 +1,14 @@
 extends GdUnitTestSuite
-## F11: bot stance decisions follow bounded, explainable scoring (BotStance) instead of
-## "Defense whenever DEF > ATK". Representative positions plus full bot-vs-bot games.
+## F11: the bot's stance decisions are not "Defense whenever DEF > ATK". Representative positions plus full bot-vs-bot games.
+
+const BotBudget := preload("res://tests/helpers/bot_budget.gd")
 
 ## Longest a bot-vs-bot game may run (turns) before it counts as a passive stalemate.
 const TURN_BOUND := 120
+
+
+func after_test() -> void:
+	BotBudget.restore()
 
 
 ## Player 1 (the bot) active in Setup, no AP so only stance / phase moves are attractive.
@@ -61,19 +66,8 @@ func test_a_defending_guard_is_not_flipped_into_a_beatable_attack() -> void:
 	assert_bool(String(cmd.get("t", "")) == "stance" and int(cmd.get("uid", -1)) == g).is_false()
 
 
-func test_score_breakdown_is_explained_and_bounded() -> void:
-	var m := _setup()
-	var u := TB.unit(m, 1, TB.WATER, 0, "def", 10, 20)
-	TB.unit(m, 0, TB.WATER, 0, "atk", 5, 5)
-	var atk := BotStance.explain(m, u, 1, "atk")
-	var def := BotStance.explain(m, u, 1, "def")
-	assert_float(atk["total"]).is_greater(def["total"])
-	assert_float(atk["offense"]).is_less_equal(BotStance.CAP)
-	assert_str(atk["text"]).contains("offense")
-	assert_str(BotStance.compare_text(m, u, 1)).contains("def")
-
-
 func test_stance_decisions_are_deterministic_for_a_seed() -> void:
+	BotBudget.brisk()
 	var a := _setup()
 	TB.unit(a, 1, TB.WATER, 0, "def", 10, 20)
 	TB.unit(a, 0, TB.WATER, 0, "atk", 5, 5)
@@ -86,6 +80,7 @@ func test_stance_decisions_are_deterministic_for_a_seed() -> void:
 ## Full games between two bots end without a stalemate inside the turn bound. Prints stance mix
 ## and turn counts so before/after balance can be compared.
 func test_bot_vs_bot_games_complete_without_stalemate() -> void:
+	BotBudget.small()
 	var finished := 0
 	var turns_total := 0
 	var summons := {"atk": 0, "def": 0}

@@ -162,7 +162,7 @@ func test_l22_the_setting_persists_and_keeps_other_settings() -> void:
 func test_l22_automated_runs_save_to_the_test_settings_file() -> void:
 	CursorSkin.settings_path_override = ""
 	assert_str(DeckStore.PATH).is_equal(DeckStore.TEST_PATH)
-	assert_str(CursorSkin.settings_path()).is_equal(CursorSkin.TEST_SETTINGS_PATH)
+	assert_str(CursorSkin.settings_path()).is_equal(UserSettings.TEST_PATH)
 
 
 func test_l22_settings_form_has_the_custom_cursor_toggle() -> void:

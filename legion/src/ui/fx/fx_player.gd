@@ -3,15 +3,11 @@ extends Node
 ## Presentation-only effects driven by the public `fx` events of NEW log entries
 ## (art bible section 6). It never sends commands and never owns state: the board is
 ## already rendered in its final state, effects animate overlays or transient offsets on
-## top of it. Any click calls finish_all(), which snaps everything back to the final state.
+## top of it. finish_all() snaps everything back to the final state.
 ##
-## FxPlayer schedules the events and owns the shared bookkeeping (tweens, cleanups, hidden
-## widgets, overlay nodes). The effects themselves live in components that create everything
-## through the public helpers below, so finish_all() cleans them all: FxCardEffects,
-## FxResourceEffects, FxSpotlight and FxBanner.
-##
-## Host contract (GameScreen): fx_layer, banner_layer, me(), fx_slot_item(p, zone, slot),
-## fx_slot_global_rect(p, zone, slot), plate_of(p), hand_anchor(p), board_global_rect().
+## FxBatchPlanner turns a batch of events into an FxPlan; FxPlayer plays it and owns the shared bookkeeping (tweens,
+## cleanups, hidden widgets, overlay nodes). The effects themselves live in the parts (FxPart) below, which create
+## everything through the public helpers, so finish_all() cleans them all. The screen they play on is an FxHost.
 
 ## Seconds one Spell/Trap spotlight occupies the screen (see FxSpotlight.HOLD).
 const SPOT_HOLD := FxSpotlight.HOLD
@@ -19,81 +15,71 @@ const SHOCKWAVE_SHADER := "res://assets/shaders/canvas_fx_shockwave.gdshader"
 ## Absolute z of the set-piece vignette and distortion: above the board, below UiLayers.FX_CARD.
 const VIGNETTE_Z := 12
 const DISTORT_Z := 16
-## H23: the z a struck plate is raised to so it reads above its own blast (FxStrike / FxSerpent), and the
-## absolute z of every floating damage / HP / AP number, above that plate (a raised plate once hid them).
+## The z a struck plate is raised to so it reads above its own blast, and the absolute z of every floating damage / HP /
+## AP number, above that plate.
 const STRUCK_PLATE_Z := UiLayers.FX + 1
 const NUMBER_Z := UiLayers.FX + 2
-## A batch is compressed to fit this many seconds (spotlight holds are added afterwards).
-const MAX_BATCH_TIME := 3.0
-## B5: seconds a unit summoned and removed in the same batch stands (as a ghost) before it can be removed.
-const TRANSIENT_HOLD := 0.55
-## Owner (7 Dec): the flourish that follows a Power's card_play.
-const POWER_CUE := "power_play"
-## L8: the status events FxStatus shows (applied, stopped by a ward, paying out, wearing off).
+## The status events FxStatus shows (applied, stopped by a ward, paying out, wearing off).
 const STATUS_FX := ["status", "status_blocked", "status_tick", "status_expire"]
-
-## Owner, 14 Dec 2026 (#23): fizzles within this many batch seconds of a sounding one are silent (one cue per effect).
-const FIZZLE_CUE_GAP := 0.35
-
-## L4: seconds past a batch's planned end after which a batch that still holds the queue (a tween that
-## never ends would be a bug) is finished so the views behind it are shown.
+## Seconds past a batch's planned end after which a batch that still holds the queue (a tween that never ends would be
+## a bug) is finished so the views behind it are shown.
 const STALL_GRACE := 4.0
 
-## The host screen (GameScreen) that owns the layers and answers the host contract.
-var screen: GameScreen
-## L4 (owner feedback 2026-11-05): views that arrive while effects play wait in `views` and are shown in
-## order once the effects before them have played out (GameScreen._on_view / _pump; see FxViewQueue).
-## Off under the headless display server only (the gdUnit suites act and assert within a frame, faster
-## than any animation); the game always runs windowed, and the L4 suites turn it on.
+## The screen that owns the layers and places the cards.
+var screen: FxHost
+## Views that arrive while effects play wait in `views` and are shown in order once the effects before them have played
+## out (GameScreen._on_view / _pump; see FxViewQueue). Off under the headless display server only (the gdUnit suites act
+## and assert within a frame, faster than any animation); the game always runs windowed, and the queue suites turn it on.
 static var sequence_views := DisplayServer.get_name() != "headless"
 ## Views waiting for the running effects (GameScreen fills and drains it).
 var views := FxViewQueue.new()
-## L4: playback speed of the current batch (FxViewQueue.speed_for the views waiting behind it); every
-## tween made through new_tween() runs at it.
+## Playback speed of the current batch (FxViewQueue.speed_for the views waiting behind it); every tween made through
+## new_tween() runs at it.
 var speed := 1.0
+
+var cards := FxCardEffects.new(self)
+var resources := FxResourceEffects.new(self)
+var spotlight := FxSpotlight.new(self)
+var banner := FxBanner.new(self)
+var piles := FxPileEffects.new(self)
+var game_end := FxGameEnd.new(self)
+var strike := FxStrike.new(self)
+var summon := FxSummon.new(self)
+var serpent := FxSerpent.new(self)
+var transform := FxTransform.new(self)
+var status := FxStatus.new(self)
+var control := FxControlMove.new(self)
+
+## Test seam: true keeps the schedule of each batch in `last_plan`. Off in an exported game.
+static var capture := OS.has_feature("editor")
+## Test seam: the schedule of the last play() call, [{t: seconds after the call, tag}].
+var last_plan: Array = []
+## Test seam: mode of the last killing blow played ("direct", "unit", "effect" or "").
+var last_lethal_mode := ""
+
 ## Tweens that never hold the queue (floating text, particles, a fading effect arrow): tails.
 var _tails: Array = []
 ## Time (msec) after which the running batch no longer holds the queue (STALL_GRACE past its plan).
 var _stall_at := 0
-
 var _tweens: Array = []
 var _cleanups: Array = []
 var _hidden: Array = []
 var _nodes: Array = []
-var _cards := FxCardEffects.new(self)
-var _resources := FxResourceEffects.new(self)
-var _spotlight := FxSpotlight.new(self)
-var _banner := FxBanner.new(self)
-var _piles := FxPileEffects.new(self)
-var _game_end := FxGameEnd.new(self)
-var _strike := FxStrike.new(self)
-var _summon := FxSummon.new(self)
-var _serpent := FxSerpent.new(self)
-## L23 / L11: the Transform set piece and the copied-art shimmer.
-var _transform := FxTransform.new(self)
-## L8: status application, ward, tick and expiry looks.
-var _status := FxStatus.new(self)
-## L9: Hypnotise's glide of a unit to its new zone (and home again).
-var _control := FxControlMove.new(self)
-## B5: ghosts of cards summoned and removed in the same batch, by transient_key().
+## Ghosts of cards summoned and removed in the same batch, by transient_key().
 var _transient := {}
 ## True from the moment a view that ends the game arrives until its victory / defeat presentation has
-## finished (or been skipped): GameSeriesOverlay keeps the result modal back meanwhile (F03-13).
+## finished (or been skipped): GameSeriesOverlay keeps the result modal back meanwhile.
 var game_end_hold := false
 var _hold_gen := 0
 var _cam_users := 0
 var _cam_rest := {}
-## F12: the last attack event seen and the game it belongs to. An attack answered in a trap window
+## The last attack event seen and the game it belongs to. An attack answered in a trap window
 ## resolves in a later batch, which then carries only the battle damage and game_over.
 var _last_attack := {}
 var _last_attack_game := -1
-## Mode of the last killing blow played ("direct", "unit", "effect" or ""; dev/QA verification only).
-var last_lethal_mode := ""
-## The schedule of the last play() call, [{t: seconds after the call, tag}] (dev/QA and tests only).
-var last_plan: Array = []
 
 
-## M5: for each status event of `events` (by index), the kind of the next status event on the same card
+## For each status event of `events` (by index), the kind of the next status event on the same card
 ## ("status", "status_expire", ...), absent when it is the card's last. Curse / Cleanse clearing
 ## statuses come from the rules as the application followed by one "status_expire" per cleared status.
 static func next_status_kinds(events: Array) -> Dictionary:
@@ -103,11 +89,10 @@ static func next_status_kinds(events: Array) -> Dictionary:
 		var e: Dictionary = events[i]
 		if not (String(e.get("k", "")) in STATUS_FX):
 			continue
-		var at: Dictionary = e.get("at", {})
-		var sk := "%d:%s:%d" % [int(at.get("p", -1)), String(at.get("zone", "")), int(at.get("slot", -1))]
-		if last.has(sk):
-			out[int(last[sk])] = String(e["k"])
-		last[sk] = i
+		var key := FxPart.slot_key(e.get("at", {}))
+		if last.has(key):
+			out[int(last[key])] = String(e["k"])
+		last[key] = i
 	return out
 
 
@@ -123,30 +108,30 @@ func busy() -> bool:
 
 
 ## True while the board is still being animated in a way the bot must wait for before its next move: views
-## waiting to be shown or effects that gate the queue. Fading tails (floating numbers, particles) do not count:
-## owner, 10 Dec 2026, "we should consider that animation ended as soon as the unit returns to its place".
+## waiting to be shown or effects that gate the queue. Fading tails (floating numbers, particles) do not count: an
+## attack is over as soon as the unit is back in its place.
 func blocking() -> bool:
 	return gating() or not views.is_empty()
 
 
-## L4: true while the running effects must play out before the next waiting view is shown: any effect
+## True while the running effects must play out before the next waiting view is shown: any effect
 ## tween (not the tails: floating numbers, particles, a fading effect arrow), a banner, a spotlight or
 ## the victory / defeat presentation.
 func gating() -> bool:
 	for t in _tweens:
 		if t is Tween and t.is_valid() and t.is_running():
 			return true
-	return _banner.is_active() or _spotlight.is_active() or _game_end.is_active()
+	return banner.is_active() or spotlight.is_active() or game_end.is_active()
 
 
-## L4: true when the running batch has held the queue STALL_GRACE seconds past its plan (a safety net).
+## True when the running batch has held the queue STALL_GRACE seconds past its plan (a safety net).
 func stalled() -> bool:
 	return _stall_at > 0 and Time.get_ticks_msec() > _stall_at
 
 
 ## Called by the screen with the events of a NEW view before it renders: when they end the game the
 ## result modal waits for the victory / defeat presentation. Safety net: released after 8 s regardless
-## (plus the extra seconds a killing-blow sequence adds, F04-07).
+## (plus the extra seconds a killing-blow sequence adds).
 func expect_game_end(events: Array) -> void:
 	for e in events:
 		if String(e.get("k", "")) == "game_over":
@@ -165,7 +150,7 @@ func lethal_info(events: Array) -> Dictionary:
 	return _lethal(stage_attacks(events))
 
 
-## K4 (owner feedback 2026-10-23): when each attack strikes. The rules write "attack" when an attack is
+## When each attack strikes. The rules write "attack" when an attack is
 ## declared and "battle" when it resolves; between the two the defender may be asked whether to use a
 ## Trap, and that prompt arrives in the same view as the declaration. So the strike plays at "battle",
 ## in whichever batch it comes: "battle" becomes the "attack" every effect below plays (the lunge, its
@@ -217,54 +202,9 @@ func _note_attacks(events: Array) -> void:
 				_last_attack = {}
 
 
-## F12: a still ghost of the card `e` destroys, held in its slot until the killing blow lands (or null).
-func hold_destroy_ghost(e: Dictionary, prev_mv: Dictionary) -> CardWidget:
-	return _piles.hold_ghost(e, prev_mv)
-
-
-## Shows the destruction event `e` now (with its sound); the lethal strike on a unit uses it at the impact.
-func play_destroy(e: Dictionary, prev_mv: Dictionary) -> void:
-	Sfx.play(Sfx.for_fx(e, screen.me()), 0.0, 0.0)
-	_piles.destroy(e, prev_mv)
-
-
-## B5: a ghost of the unit summoned by `summon_e`, standing in its slot until it is removed (or null).
-func summon_ghost(p: int, slot: int, summon_e: Dictionary) -> CardWidget:
-	return _piles.summon_ghost(p, slot, summon_e)
-
-
-## A still ghost of the card destroyed by `e` in its slot (or null when it may not be shown).
-func destroy_ghost(e: Dictionary, prev_mv: Dictionary) -> CardWidget:
-	return _piles.destroy_ghost(e, prev_mv)
-
-
-## The card view an event may show (FxPileEffects.ghost_view: public or authorised cards only).
-## L1: the public view of the unit an attack event `e` targets, from the view before the batch
-## (null when there is none: a direct attack, an empty slot or no previous view).
-static func _defender_view(e: Dictionary, prev_mv: Dictionary) -> Variant:
-	var to: Dictionary = e.get("to", {})
-	if prev_mv.is_empty() or to.is_empty() or to.get("direct", false) or not prev_mv.has("players"):
-		return null
-	var arr: Array = prev_mv["players"][int(to.get("p", 0))].get(Zones.KEY["unit"], [])
-	var slot := int(to.get("slot", -1))
-	return arr[slot] if slot >= 0 and slot < arr.size() else null
-
-
-## Owner, 10 Dec 2026 b (#33): the card back player `p`'s face-down ghosts show (GameBoardView.back_of; "" = the
-## player's chosen back when there is no board).
+## The card back player `p`'s face-down ghosts show.
 func back_of(p: int) -> String:
-	if screen == null or screen.board == null or screen.board.gs == null:
-		return ""
-	return screen.board.back_of(p)
-
-
-func pile_view(e: Dictionary, prev_mv: Dictionary) -> Dictionary:
-	return _piles.ghost_view(e, prev_mv)
-
-
-## The big punchy damage number of the strikes for a plate at global `plate_c` (placed clear of the edge).
-func damage_number(plate_c: Vector2, dmg: int, col: Color, fs: int) -> void:
-	_strike.big_number(plate_c, dmg, col, fs)
+	return screen.card_back_of(p) if screen != null else ""
 
 
 ## Lets the result modal appear (idempotent).
@@ -273,8 +213,8 @@ func release_game_end_hold() -> void:
 		return
 	game_end_hold = false
 	_hold_gen += 1
-	if screen != null and screen.overlays != null:
-		screen.overlays.render()
+	if screen != null:
+		screen.show_result()
 
 
 ## Skips everything running: kills tweens, runs cleanups (resets transient offsets) and
@@ -300,352 +240,55 @@ func finish_all() -> void:
 			n.queue_free()
 	_nodes.clear()
 	_transient.clear()
-	_banner.reset()
-	_spotlight.reset()
-	_game_end.reset()
+	banner.reset()
+	spotlight.reset()
+	game_end.reset()
 	release_game_end_hold()
 
 
 # ---------------------------------------------------------------- scheduling
 
-## Plays the events of the newly seen log entries in order. `prev_mv` is the match view
-## before this update (used to draw destroyed cards that are already gone).
+## Plays the events of the newly seen log entries in order (FxBatchPlanner decides what plays when). `prev_mv` is the
+## match view before this update (used to draw cards that are already gone).
 ##
-## Holds (never compressed): a Spell/Trap spotlight, a special-summon set piece (FxSummon), the arrival of
-## a unit that leaves the field again in the same batch (B5, TRANSIENT_HOLD) and the Divine Serpents'
-## strike (FxSerpent) each delay everything after them in the batch by their full length, so the events
-## that follow (triggers, destructions, damage) always play after them, in log order.
+## Holds (never compressed): a spotlight, a special-summon set piece, a transform, a control move, the Divine Serpents'
+## strike and the arrival of a unit that leaves the field again in the same batch each delay everything after them by
+## their full length, so what follows always plays after them, in log order.
 func play(events: Array, prev_mv: Dictionary) -> void:
 	if events.is_empty():
 		return
-	events = stage_attacks(events)   # K4: strikes play when the battle resolves, never at the declaration
+	events = stage_attacks(events)
 	if not gating():
 		_tweens.clear()
 		_cleanups.clear()
 	_tails = _tails.filter(func(tw): return tw is Tween and tw.is_valid() and tw.is_running())
-	# L4: a backlog plays a little faster (FxViewQueue.speed_for); a killing blow or a game's end never.
+	# A backlog plays a little faster; a killing blow or a game's end never.
 	var ends := events.any(func(ev): return String(ev.get("k", "")) == "game_over")
 	speed = 1.0 if ends else FxViewQueue.speed_for(views.size())
-	var sched: Array = []   # [time, Callable, tag]
-	var holds: Array = []   # [sched index from which the hold applies, seconds]
-	var t := 0.0
-	var attack_end := 0.0
-	var fizzle_cue_t := -INF   # #23: when this batch's last fizzle cue sounds
-	var turn_in_batch := false
-	for e in events:
-		if e["k"] == "turn":
-			turn_in_batch = true
-	var fast := UIStyle.reduce_motion
-	var lethal := _lethal(events)   # F04-07 / F12: the killing blow of this batch, if it has one
+	var lethal := _lethal(events)
 	_note_attacks(events)
-	var lmode := String(lethal.get("mode", ""))
-	if lmode != "":
-		last_lethal_mode = lmode
-	var lstrike := lmode == "direct" or lmode == "unit"
-	var ldestroy := int(lethal.get("destroy", -1))
-	var claimed := {}   # hp event index -> true when a direct attack shows that damage itself
-	var serpent := FxSerpent.detect(events)   # B5: the Divine Serpents' strike, if this batch has one
-	var serpent_owned := {}   # event indices the Serpent strike shows itself (its damage and destructions)
-	if not serpent.is_empty():
-		_serpent.prepare(serpent)   # the struck HP bar waits for the blow
-		serpent_owned[int(serpent["hp"])] = true
-		for j in serpent["destroys"]:
-			serpent_owned[int(j)] = true
-	if not lethal.is_empty() and (serpent.is_empty() or int(serpent["hp"]) != int(lethal["hp"])):
-		# D4: the loser's vial holds its value until the killing blow lands, then shatters (FxStrike).
-		var lp: PlayerPlate = screen.plate_of(int(lethal["loser"]))
-		if is_instance_valid(lp) and not lp.hp_held():
-			# The HP before the batch (the damage can exceed what was left); else the real HP plus the blow.
-			var before := lp.hp_bar.hp + int(lethal["d"])
-			var pls: Array = prev_mv.get("players", [])
-			if int(lethal["loser"]) < pls.size():
-				before = int(pls[int(lethal["loser"])].get("hp", before))
-			lp.hold_hp(before)
-			add_cleanup_on(lp, func(p: PlayerPlate) -> void: p.release_hp(true))
-	var mats := {}   # player -> material events of the special summon that follows (F03-17 / D8)
-	var status_next := {}   # L8: card slot -> earliest time its next status look may start
-	var status_after := next_status_kinds(events)   # M5: event index -> kind of the next status event on its card
-	_status.hold_badges(events, prev_mv)   # M5: each card's status row changes as its events play
-	for i in events.size():
-		var e: Dictionary = events[i]
-		var k := String(e["k"])
-		# L8: statuses landing on one card play one after another (FxStatus.STAGGER), never piled up.
-		var st_status := t
-		if k in STATUS_FX:
-			var sat: Dictionary = e.get("at", {})
-			var sk := "%d:%s:%d" % [int(sat.get("p", -1)), String(sat.get("zone", "")), int(sat.get("slot", -1))]
-			st_status = maxf(t, float(status_next.get(sk, 0.0)))
-			status_next[sk] = st_status + FxStatus.gap_after(e, String(status_after.get(i, "")), fast)
-			# M5: the card's own status row follows (the badge lands, or leaves as its fade starts).
-			var step := _status.badge_step(e)
-			if step.is_valid():
-				sched.append([st_status + FxStatus.badge_delay(e, fast), step, "badges:" + k])
-		# F12: the attack was declared in an earlier batch (trap window): the killing blow plays here.
-		if lstrike and int(lethal["attack"]) < 0 and i == int(lethal["start"]):
-			var st_l := maxf(t, attack_end)
-			sched.append([st_l, _lethal_call(lethal, prev_mv), "lethal"])
-			attack_end = st_l + (0.3 if fast else 0.9)
-			t = st_l + (0.1 if fast else 0.3)
-		var summon_kind := ""
-		if k == "summon" and mats.has(int(e["p"])):
-			summon_kind = String(mats[int(e["p"])][0].get("kind", "fusion"))
-		# F02-13: each public event's sound starts with its animation (Sfx rate-limits bursts).
-		var snd := Sfx.for_fx(e, screen.me())
-		if summon_kind != "" or k == "material" or serpent_owned.has(i):
-			snd = ""   # the set pieces play their own layered sounds
-		elif k == "game_over":
-			snd = ""   # FxGameEnd plays the victory / defeat sound itself
-		elif k == "hp" and not lethal.is_empty() and i == int(lethal["hp"]):
-			snd = ""   # the killing blow plays its own boom
-		elif k == "destroy" and i == ldestroy:
-			snd = ""   # F12: shown (with its sound) at the impact of the killing blow
-		elif k in STATUS_FX:
-			snd = FxStatus.sound_for(e)   # L8: one cue per status ("status_poison" ...), ward, tick, expiry
-		elif k == "draw" and not UIStyle.reduce_motion:
-			snd = ""   # owner (10 Nov): each card plays its own card_draw (GameHandView / draw_opp)
-		elif k == "turn" or k == "phase":
-			snd = ""   # item 4 (7 Dec audit): the banner plays its cue as it shows; a phase without one is silent
-		elif k == "fizzle":
-			# Owner, 14 Dec 2026 (#23): one cue per stopped resolution; the fizzles of one effect on several cards
-			# (a sweep over protected Traps) share the first one's.
-			if t - fizzle_cue_t < FIZZLE_CUE_GAP:
-				snd = ""
-			else:
-				fizzle_cue_t = t
-		if snd != "":
-			var st0 := maxf(t, attack_end) if k == "attack" else (t + 0.2 if k == "game_over" else (st_status if k in STATUS_FX else t))
-			if k == "stat" and e.has("from"):
-				st0 = t + FxCardEffects.STAT_ARROW_LEAD   # item 3 (7 Dec audit): with the card's glow, after its arrow
-			if k == "summon" or k == "play":
-				# 7 Dec: the summon / card_play / card_set hit lands with the card (arrive and the B5 ghost
-				# land alike). The wait is a time inside the arrival, so it is added after the batch
-				# compression (4th field), in animation seconds: the scheduler scales it by the time scale.
-				var sc := FxCardEffects.arrive_cue(snd, time_scale())
-				var fire := Sfx.play.bind(snd, 0.0, 0.04) if sc.y <= 0.0 else Sfx.play_from.bind(snd, 0.0, sc.y)
-				sched.append([st0, fire, "sfx:" + snd, sc.x / time_scale()])
-				if k == "play" and String(e.get("zone", "")) == "power":
-					# Owner (7 Dec): a Power's flourish plays as soon as its card_play has finished (what is
-					# left of the file after the part the cue skips), on the same time scale.
-					var after := sc.x + maxf(Sfx.length_of(snd) - sc.y, 0.0)
-					sched.append([st0, Sfx.play.bind(POWER_CUE, 0.0, 0.0), "sfx:" + POWER_CUE, after / time_scale()])
-			else:
-				sched.append([st0, Sfx.play.bind(snd, 0.0, 0.04), "sfx:" + snd])
-			if k == "attack" and not e.get("to", {}).get("direct", false) and not (lmode == "unit" and i == int(lethal["attack"])):
-				var hit := Sfx.hit_for(_defender_view(e, prev_mv))   # L1: a shield clang into Defense stance
-				# Item 2 (7 Dec audit): on the visual impact. Its offset into the attack is a time inside the
-				# effect's own tween, so it is added after the batch compression (the 4th field), like the lunge.
-				sched.append([st0, Sfx.play.bind(hit, 0.0, 0.04), "sfx:" + hit, FxCardEffects.attack_impact_at()])
-		match k:
-			"attack":
-				var st := maxf(t, attack_end)
-				if bool(e["to"].get("direct", false)):
-					# F04-07: a bigger direct attack; the killing one plays the slow-motion explosion.
-					var hi := FxStrike.hp_after(events, i)
-					var dmg := -int(events[hi]["d"]) if hi >= 0 else 0
-					if hi >= 0:
-						claimed[hi] = true
-					if not lethal.is_empty() and int(lethal["attack"]) == i:
-						sched.append([st, _strike.lethal.bind(e, lethal), "lethal"])
-						attack_end = st + (0.3 if fast else 0.9)
-					else:
-						sched.append([st, _strike.direct.bind(e, dmg), "direct"])
-						# Owner (10 Dec): over once the attacker is back; its damage number fades on its own.
-						attack_end = st + FxStrike.direct_back_at()
-					t = st + (0.1 if fast else 0.3)
-				elif lmode == "unit" and int(lethal["attack"]) == i:
-					sched.append([st, _lethal_call(lethal, prev_mv), "lethal"])   # F12
-					attack_end = st + (0.3 if fast else 0.9)
-					t = st + (0.1 if fast else 0.3)
-				else:
-					sched.append([st, _cards.attack.bind(e), "attack"])
-					attack_end = st + (0.2 if fast else 0.46)
-					t = st + (0.1 if fast else 0.2)
-			"declare":
-				# K4: declared into a Trap window; the strike plays when its battle resolves.
-				sched.append([t, _cards.declare.bind(e), "declare"])
-				t += 0.1
-			"summon":
-				var sp := int(e["p"])
-				var sslot := int(e["slot"])
-				var it: Dictionary = screen.fx_slot_item(sp, "unit", sslot)
-				var gone: bool = it.is_empty() or not (it["widget"] as CardWidget).visible
-				if summon_kind != "":
-					# D8: the Fusion / Arcane / Spirit set piece (materials drawn in, climax, the card slams down).
-					_prehide(sp, "unit", sslot, t, sched, _summon.play.bind(summon_kind, sp, sslot, mats[sp], e, prev_mv))
-					sched[-1].append("set_piece:%s:%d:%d" % [summon_kind, sp, sslot])
-					mats.erase(sp)
-					holds.append([sched.size(), FxSummon.length_for(summon_kind)])
-				elif gone and e.has("id"):
-					# B5: the unit already left the field in this batch: it arrives as a ghost that stands in
-					# its slot until whatever removes it plays.
-					sched.append([t, _piles.summon_ghost.bind(sp, sslot, e, true), "summon_ghost:%d:%d" % [sp, sslot]])
-					holds.append([sched.size(), TRANSIENT_HOLD])
-				else:
-					_prehide(sp, "unit", sslot, t, sched, _cards.arrive.bind(sp, "unit", sslot))
-					sched[-1].append("summon:%d:%d" % [sp, sslot])
-				t += 0.16
-			"material":
-				# Gathered into the set piece of the summon that follows (shown on their own if none does).
-				var mp := int(e["p"])
-				if not mats.has(mp):
-					mats[mp] = []
-				mats[mp].append(e)
-			"sacrifice":
-				# D6: the unit is consumed and its embers drift into the AP gems; the AP gain lands with them.
-				sched.append([t, _piles.sacrifice.bind(e, prev_mv), "sacrifice:%d:%d" % [int(e["at"]["p"]), int(e["at"]["slot"])]])
-				t += 0.0 if fast else FxPileEffects.SACRIFICE_TO_AP
-			"exhaust":
-				sched.append([t, _piles.exhaust.bind(e, prev_mv), "exhaust"])
-				t += 0.3
-			"play":
-				_prehide(int(e["p"]), String(e["zone"]), int(e["slot"]), t, sched, _cards.arrive.bind(int(e["p"]), String(e["zone"]), int(e["slot"])))
-				sched[-1].append("play")
-				t += 0.16
-			"hp":
-				if serpent_owned.has(i):
-					# B5: the Serpents combine and strike this damage into the plate themselves.
-					var sl := lethal if (not lethal.is_empty() and i == int(lethal["hp"])) else {}
-					sched.append([t, _serpent.play.bind(serpent, events, prev_mv, sl), "serpent"])
-					holds.append([sched.size(), FxSerpent.length_for()])
-				elif not lethal.is_empty() and i == int(lethal["hp"]):
-					if String(lethal["mode"]) == "effect":
-						sched.append([t, _strike.flourish.bind(lethal), "flourish"])   # smaller final-blow flourish
-					# a killing direct attack shows this damage itself
-				else:
-					sched.append([t, _resources.hp.bind(int(e["p"]), int(e["d"]), claimed.has(i)), "hp:%d" % int(e["p"])])
-				t += 0.06
-			"ap":
-				sched.append([t, _resources.ap.bind(int(e["p"]), int(e["d"])), "ap:%d" % int(e["p"])])
-				t += 0.04
-			"draw":
-				if int(e["p"]) != screen.me():
-					sched.append([t, _resources.draw_opp.bind(int(e["p"]), int(e["n"])), "draw"])
-			"discard":
-				sched.append([t, _resources.discard.bind(int(e["p"]), int(e["n"])), "discard"])
-			"destroy":
-				# F12: the killing blow on a unit shows it at its impact; B5: the Serpent strike shows its own.
-				if i != ldestroy and not serpent_owned.has(i):
-					sched.append([t, _piles.destroy.bind(e, prev_mv), "destroy:%d:%d" % [int(e["at"]["p"]), int(e["at"]["slot"])]])
-					t += 0.12
-			"status":
-				# L8 (FxStatus): the status's own look, its badge stamped onto the card and its name.
-				sched.append([st_status, _status.apply.bind(e["at"], String(e["s"]), int(e.get("n", 1))), "status:" + String(e["s"])])
-				t += 0.06
-			"status_blocked":
-				sched.append([st_status, _status.blocked.bind(e["at"], String(e.get("s", "")), String(e.get("by", "cleanse")), int(e.get("left", -1))),
-					"status_blocked:" + String(e.get("by", "cleanse"))])
-				t += 0.06
-			"status_tick":
-				sched.append([st_status, _status.tick.bind(e["at"], String(e.get("s", "")), int(e.get("n", 1))), "status_tick"])
-				t += 0.04
-			"status_expire":
-				sched.append([st_status, _status.expire.bind(e["at"], String(e.get("s", ""))), "status_expire"])
-				t += 0.04
-			"control":
-				# L9 (FxControlMove): the unit lifts, glides to its new zone with a violet swirl and settles;
-				# sent to Spent on its return (its zone was filled), it swirls and flies to the pile.
-				var cto: Dictionary = e.get("to", {})
-				var cfrom: Dictionary = e.get("from", {})
-				if cto.is_empty():
-					sched.append([t, _control.swirl_at.bind(cfrom), "control_swirl"])
-					if not cfrom.is_empty():
-						var dfx := {"k": "destroy", "at": cfrom, "dest": String(e.get("dest", "spent"))}
-						if e.has("id"):
-							dfx["id"] = e["id"]
-						sched.append([t + 0.15, _piles.destroy.bind(dfx, prev_mv), "control_spent"])
-					t += 0.2
-				else:
-					_prehide(int(cto["p"]), String(cto.get("zone", "unit")), int(cto["slot"]), t, sched, _control.move.bind(e))
-					sched[-1].append("control")
-					# Owner (7 Dec): the effects after a Hypnotise / control move wait until it has settled.
-					holds.append([sched.size(), FxControlMove.length_for()])
-			"stat":
-				if e.has("from"):
-					sched.append([t, _cards.effect_arrow.bind(e["from"], e["at"]), "arrow"])
-					t += FxCardEffects.STAT_ARROW_LEAD
-				sched.append([t, _cards.stat.bind(e["at"]), "stat"])
-			"move":
-				var mat_: Dictionary = e["at"]
-				if not (e.get("from", {}) as Dictionary).is_empty() and not mat_.is_empty():
-					sched.append([t, _cards.move.bind(e["from"], mat_), "move"])
-					t += FxCardEffects.MOVE_S * 0.6
-			"stance":
-				var sat: Dictionary = e["at"]
-				sched.append([t, _cards.stance.bind(int(sat["p"]), int(sat["slot"]), String(e.get("to", "def"))), "stance"])
-				t += 0.12
-			"trigger":
-				sched.append([t, _cards.trigger.bind(e["at"]), "trigger"])
-				t += 0.1
-			"fizzle":
-				# Owner, 14 Dec 2026 (#23): the card the stopped resolution fizzles on drains grey under a wisp of smoke.
-				sched.append([t, FxFizzle.play.bind(self, e.get("at", {})), "fizzle"])
-				t += 0.1
-			"transform", "copy_form":
-				# L23 / L11 (FxTransform): the old look covers the slot from now until its effect plays,
-				# which holds the rest of the batch.
-				sched.append([t, _transform.play.bind(e, _transform.prepare(e, prev_mv)), k])
-				holds.append([sched.size(), FxTransform.length_for() if k == "transform" else FxTransform.copy_hold()])
-				t += 0.05
-			"spotlight":
-				# The card is shown first; everything after it in this batch (statuses, destroys,
-				# HP changes) waits until it has left the screen.
-				sched.append([t, _spotlight.enqueue.bind(e), "spotlight"])
-				t += 0.05
-				holds.append([sched.size(), SPOT_HOLD])
-			"turn":
-				var mine: bool = int(e["p"]) == screen.me()
-				sched.append([t, _banner.enqueue.bind("YOUR TURN" if mine else "OPPONENT'S TURN", "Turn %d" % int(e["turn"]), UIStyle.GOLD_HI if mine else Color("d8c9a8"), mine, Sfx.for_fx(e, screen.me())), "turn"])
-			"phase":
-				var ph := String(e["phase"])
-				if ph in ["battle", "main2"] or (ph == "main1" and not turn_in_batch):
-					sched.append([t, _banner.enqueue.bind(FxBanner.PHASE_NAMES[ph], "", Color("e8dcc0"), false, Sfx.for_fx(e, screen.me())), "phase"])
-			"game_over":
-				if lethal.is_empty():
-					sched.append([t + 0.2, _game_end.start.bind(int(e["winner"])), "game_end"])
-				# else: the killing blow (or the Serpent strike) starts the victory / defeat look when it has played
-	# Materials whose summon never came (it failed): each is still drawn in and sent to its pile.
-	for mp in mats:
-		for me_ in mats[mp]:
-			var gather: Vector2 = screen.side_center(int(mp))
-			sched.append([t, _piles.material.bind(me_, prev_mv, gather), "material"])
-			t += 0.14
-	var last := 0.0
-	for s in sched:
-		last = maxf(last, s[0])
-	var kc := 1.0 if last <= MAX_BATCH_TIME else MAX_BATCH_TIME / last
-	# Holds are added after the batch compression so they always last their full time.
-	var shift := 0.0
+	if not lethal.is_empty():
+		last_lethal_mode = String(lethal["mode"])
+	_run(FxBatchPlanner.new(self, events, prev_mv, lethal).plan())
+
+
+## Plays `plan` from now.
+func _run(plan: FxPlan) -> void:
+	var times := plan.times(UIStyle.dur(1.0))
+	var end := 0.0
 	last_plan = []
-	for i in sched.size():
-		while not holds.is_empty() and int(holds[0][0]) <= i:
-			shift += float(holds.pop_front()[1])
-		var inner := float(sched[i][3]) if sched[i].size() > 3 else 0.0   # seconds into an effect: never compressed
-		var at := (float(sched[i][0]) * kc + shift + inner) * UIStyle.dur(1.0)
-		last_plan.append({"t": at, "tag": String(sched[i][2]) if sched[i].size() > 2 else ""})
-		_later(at, sched[i][1])
-	var plan_end := 0.0
-	for s in last_plan:
-		plan_end = maxf(plan_end, float(s["t"]))
-	_stall_at = Time.get_ticks_msec() + int((plan_end / speed + SPOT_HOLD * 2.0 + STALL_GRACE) * 1000.0)
+	for i in times.size():
+		end = maxf(end, times[i])
+		if capture:
+			last_plan.append({"t": times[i], "tag": plan.steps[i].tag})
+		_later(times[i], plan.steps[i].play)
+	_stall_at = Time.get_ticks_msec() + int((end / speed + SPOT_HOLD * 2.0 + STALL_GRACE) * 1000.0)
 
 
-## The strike call for a killing blow `lethal` (mode "direct" or "unit").
-func _lethal_call(lethal: Dictionary, prev_mv: Dictionary) -> Callable:
-	var e: Dictionary = lethal["e"]
-	if String(lethal["mode"]) == "unit":
-		return _strike.lethal_unit.bind(e, lethal, lethal.get("destroy_e", {}), prev_mv)
-	return _strike.lethal.bind(e, lethal)
-
-
-## Starts the victory / defeat presentation for `winner` (the killing blow calls this when it is done).
-func start_game_end(winner: int) -> void:
-	_game_end.start(winner)
-
-
-## Camera-shake equivalent (F04-07): jolts the play area (table, board, hand, arrows and effects:
-## GameScreen.camera_nodes) with a decaying wobble, scaled up about the play-area centre just enough
+## Camera-shake equivalent: jolts the play area (table, board, hand, arrows and effects:
+## FxHost.camera_nodes) with a decaying wobble, scaled up about the play-area centre just enough
 ## that its edge never shows. The sidebar, top strip, input panel and modals stay still, so the
-## Game Log and the Menu never move (UI review F12). Skipped under reduced motion.
+## Game Log and the Menu never move. Skipped under reduced motion.
 func camera_shake(amp: float, secs: float) -> void:
 	if UIStyle.reduce_motion or screen == null:
 		return
@@ -689,31 +332,14 @@ func camera_shake(amp: float, secs: float) -> void:
 
 ## Full-window colour flash: rises to `peak` alpha, holds, then fades (capped and slowed under reduced motion).
 func screen_flash(col: Color, peak: float, hold: float, fade: float, origin: Vector2 = Vector2(-1.0e6, 0.0)) -> void:
-	var layer: Control = screen.banner_layer if screen.banner_layer != null else screen.fx_layer
+	var layer := screen.top_layer()
 	# A radial flash from `origin` (global; the window centre by default), never fully opaque.
 	var win: Rect2 = screen.get_global_rect()
 	var o: Vector2 = win.get_center() if origin.x < -1.0e5 else origin
-	var g := Gradient.new()
-	g.set_color(0, Color(col, 1.0))
-	g.set_color(1, Color(col, 0.0))
-	g.add_point(0.3, Color(col, 0.55))
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	gt.fill = GradientTexture2D.FILL_RADIAL
-	gt.fill_from = Vector2(0.5, 0.5)
-	gt.fill_to = Vector2(1.0, 0.5)
-	gt.width = 256
-	gt.height = 256
-	var r := TextureRect.new()
-	r.texture = gt
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.stretch_mode = TextureRect.STRETCH_SCALE
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var r := RadialTexture.rect(RadialTexture.of([Color(col, 1.0), Color(col, 0.55), Color(col, 0.0)], [0.0, 0.3, 1.0]))
 	var rad := win.size.length() * 0.9
 	r.size = Vector2(rad, rad) * 2.0
-	var ladd := CanvasItemMaterial.new()
-	ladd.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	r.material = ladd
+	r.material = FxGfx.additive()
 	r.z_index = UiLayers.SCREEN_FLASH
 	r.modulate.a = 0.0
 	add_node(r, layer)
@@ -770,22 +396,8 @@ func vignette(strength: float, fade_in: float, hold: float, fade_out: float, tin
 	if screen == null:
 		return
 	var win: Rect2 = screen.get_global_rect()
-	var g := Gradient.new()
-	g.set_color(0, Color(tint, strength * 0.25))
-	g.set_color(1, Color(tint, strength))
-	g.add_point(0.5, Color(tint, strength * 0.45))
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	gt.fill = GradientTexture2D.FILL_RADIAL
-	gt.fill_from = Vector2(0.5, 0.5)
-	gt.fill_to = Vector2(1.05, 0.5)
-	gt.width = 256
-	gt.height = 256
-	var v := TextureRect.new()
-	v.texture = gt
-	v.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	v.stretch_mode = TextureRect.STRETCH_SCALE
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v := RadialTexture.rect(RadialTexture.of([Color(tint, strength * 0.25), Color(tint, strength * 0.45), Color(tint, strength)],
+		[0.0, 0.5, 1.0], 256, 0.55))
 	v.z_as_relative = false
 	v.z_index = VIGNETTE_Z   # dims the board; the summoned card (FX_CARD) and the effects stay bright
 	add_node(v)
@@ -800,7 +412,7 @@ func vignette(strength: float, fade_in: float, hold: float, fade_out: float, tin
 	tw.tween_callback(free_node.bind(v))
 
 
-## B5: a ghost standing in for a card that was summoned and left the field in the same batch (the board
+## A ghost standing in for a card that was summoned and left the field in the same batch (the board
 ## already shows its slot empty). `key` is transient_key(p, zone, slot); the destruction takes it back.
 func hold_transient(key: String, ghost: CardWidget) -> void:
 	_transient[key] = ghost
@@ -835,7 +447,7 @@ func time_scale() -> float:
 	return UIStyle.dur(1.0) / maxf(speed, 0.001)
 
 
-## Item 6 (7 Dec audit): when to start a cue so the moment `sync_in_sound` seconds into its file (its peak
+## When to start a cue so the moment `sync_in_sound` seconds into its file (its peak
 ## or impact, unscaled: sounds are never sped up or pitched) lands on the animation moment `visual_at`
 ## seconds (before scaling) from now, at `scale` real seconds per animation second (time_scale). Returns
 ## (real seconds to wait, seconds into the file to start from): when the scaled moment comes sooner than
@@ -847,8 +459,8 @@ static func cue_start(visual_at: float, sync_in_sound: float, scale: float) -> V
 
 ## Plays `name` at `volume_db` (no pitch jitter) per `cue` (cue_start: real seconds to wait, seconds into
 ## the file to start from), on a tracked tween so a click (finish_all) cancels a cue still waiting.
-func cue_at(name: String, cue: Vector2, volume_db: float = 0.0) -> void:
-	var fire := func() -> void: Sfx.play_from(name, volume_db, cue.y)
+func cue_at(sfx_name: String, cue: Vector2, volume_db: float = 0.0) -> void:
+	var fire := func() -> void: Sfx.play_from(sfx_name, volume_db, cue.y)
 	if cue.x <= 0.001:
 		fire.call()
 		return
@@ -857,20 +469,20 @@ func cue_at(name: String, cue: Vector2, volume_db: float = 0.0) -> void:
 	t.tween_callback(fire)
 
 
-## Hides the widget about to arrive until its scheduled time, then queues `fn` at `t`.
-func _prehide(p: int, zone: String, slot: int, t: float, sched: Array, fn: Callable) -> void:
-	var it: Dictionary = screen.fx_slot_item(p, zone, slot)
-	if not it.is_empty() and t > 0.02:
-		var w: CardWidget = it["widget"]
-		w.modulate.a = 0.0
-		_hidden.append(w)
-	sched.append([t, fn])
+## Hides the card in player p's zone slot until its arrival plays (which calls unhide); finish_all() shows it again.
+func hide_until_played(p: int, zone: String, slot: int) -> void:
+	var it := screen.fx_slot_item(p, zone, slot)
+	if it.is_empty():
+		return
+	var w: CardWidget = it["widget"]
+	w.modulate.a = 0.0
+	_hidden.append(w)
 
 
 # ---------------------------------------------------------------- helpers for the components
 
 ## A tween on the host screen that finish_all() will kill. It runs at the batch's `speed` and holds the
-## queue of waiting views until it ends (L4).
+## queue of waiting views until it ends.
 func new_tween() -> Tween:
 	var t := screen.create_tween()
 	t.set_speed_scale(speed)
@@ -879,7 +491,7 @@ func new_tween() -> Tween:
 
 
 ## A tween for an effect's tail that may outlive its batch (floating numbers and labels, particles, a
-## fading effect arrow): finish_all() kills it, but it never holds the queue of waiting views (L4).
+## fading effect arrow): finish_all() kills it, but it never holds the queue of waiting views.
 func tail_tween() -> Tween:
 	var t := screen.create_tween()
 	t.set_speed_scale(speed)
@@ -919,7 +531,7 @@ func add_node(n: Control, layer: Control = null) -> void:
 	_nodes.append(n)
 
 
-## Adds a floating number or caption to the fx layer above every struck plate (H23); finish_all() frees it.
+## Adds a floating number or caption to the fx layer above every struck plate; finish_all() frees it.
 func add_text(n: Control) -> void:
 	n.z_as_relative = false
 	n.z_index = NUMBER_Z
@@ -931,6 +543,52 @@ func free_node(n: Node) -> void:
 	_nodes.erase(n)
 	if is_instance_valid(n):
 		n.queue_free()
+
+
+## Adds `node` (a drawing with a `t` from 0 to 1) to `layer` (default: the fx layer), plays it over `life` s after
+## `delay` s, then frees it. A `tail` never holds the next view back.
+func play_t(node: Control, life: float, layer: Control = null, tail: bool = false, delay: float = 0.0) -> void:
+	add_node(node, layer)
+	var tw := tail_tween() if tail else new_tween()
+	if delay > 0.0:
+		tw.tween_interval(UIStyle.dur(delay))
+	tw.tween_property(node, "t", 1.0, UIStyle.dur(life))
+	tw.tween_callback(free_node.bind(node))
+
+
+## The card drawn in the board slot `at` ({p, zone, slot}; a unit zone when it names none), or null when there is none.
+func slot_card(at: Dictionary) -> FxPart.SlotCard:
+	if at.is_empty() or screen == null:
+		return null
+	var it := screen.fx_slot_item(int(at.get("p", 0)), String(at.get("zone", "unit")), int(at.get("slot", 0)))
+	if it.is_empty() or not it.get("widget") is CardWidget:
+		return null
+	var c := FxPart.SlotCard.new()
+	c.w = it["widget"]
+	c.holder = it["holder"]
+	return c
+
+
+## Global rect of the board slot `at`, empty when there is none.
+func slot_rect(at: Dictionary) -> Rect2:
+	if at.is_empty() or screen == null:
+		return Rect2()
+	return screen.fx_slot_global_rect(int(at.get("p", 0)), String(at.get("zone", "unit")), int(at.get("slot", 0)))
+
+
+## Raises the struck `plate` above its own blast for `secs`.
+func raise_plate(plate: Control, secs: float) -> void:
+	var rest := plate.z_index
+	var lower := func(p: Control) -> void: p.z_index = rest
+	plate.z_index = STRUCK_PLATE_Z
+	add_cleanup_on(plate, lower)
+	var ref: WeakRef = weakref(plate)   # the plate can be freed before the tween ends
+	var tw := tail_tween()
+	tw.tween_interval(UIStyle.dur(secs))
+	tw.tween_callback(func() -> void:
+		var p: Control = ref.get_ref()
+		if p != null:
+			lower.call(p))
 
 
 ## Floating outlined label at a global position: pops, rises `rise` px over `life` s and fades.
@@ -975,17 +633,14 @@ func burst(kind: FxBurst.Kind, global_center: Vector2, col: Color, count: int, r
 	b.radius = radius
 	b.size = Vector2(4, 4)
 	b.position = fx_pos(global_center)
-	add_node(b)
-	var tw := tail_tween()
-	tw.tween_property(b, "t", 1.0, UIStyle.dur(life))
-	tw.tween_callback(free_node.bind(b))
+	play_t(b, life, null, true)
 
 
 ## Puts a slot widget and its holder back to their rest state (no offset, scale, glow or lift).
 func reset_widget(w: CardWidget, holder: Control) -> void:
 	if is_instance_valid(w):
 		w.fx_offset = Vector2.ZERO
-		w.position = Vector2.ZERO   # the slot anchor; a hovered card re-applies its lift about it (F02)
+		w.position = Vector2.ZERO   # the slot anchor; a hovered card re-applies its lift about it
 		w.scale = Vector2.ONE
 		w.rotation = 0.0
 		w.modulate = Color.WHITE

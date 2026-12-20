@@ -1,16 +1,11 @@
 class_name MenuPage
 extends Control
-## The chrome of a main-menu page (owner designs play.png, online.png, host-game.png, join-game.png,
-## 6 Dec 2026): the menu painting under an even veil and a centred vignette (GiltBackdrop "menu_page"),
-## the small LEGION wordmark at the top left with the back crumb under it ("< MAIN MENU", "< PLAY",
-## "< ONLINE"), the gilded page title with a Gilt Rule centred at the top, the identity foot at the
-## bottom left ("Logged in as Fergus") and the build version at the bottom right (#36, owner 10 Dec 2026 (b)). The page's own content goes into `content` (the 1600 px design frame, positioned in design pixels).
-## Owner, 18 Dec 2026 (#17): the title and `content` stay centred in a wider window (_seat_frame); the backdrop, the
-## logo, the account and the feet reach its edges.
-## Owner MM2 (7 Dec 2026): the gem count and the menu button (#38: the burger, was the cog) sit at the top right exactly where the main
-## menu's top bar has them (`cog`; the main menu sets its handler so a section opens over the page).
-## Owner, 9 Dec 2026, batch 4: the crumb's label is a bit bigger (GiltTopBar.BACK_PX) and the count is the
-## player's gems (GiltTopBar.gems()).
+## The chrome of a main-menu page (play.png, online.png, host-game.png, join-game.png): the menu painting under an even veil
+## and a centred vignette, the small LEGION wordmark at the top left with the back crumb under it, the gilded page title with
+## a Gilt Rule centred at the top, the gem count and the menu button (`cog`) at the top right where the main menu has them,
+## the identity foot at the bottom left and the build version at the bottom right. The page's own content goes into
+## `content` (the 1600 px design frame, positioned in design pixels); the title and `content` stay centred in a wider
+## window, everything else keeps to its edges.
 ##
 ##   var p := MenuPage.new("Online", "Play")
 ##   p.back_pressed.connect(menu.step_back)
@@ -31,7 +26,7 @@ const FRAME_W := 1600.0
 const TITLE_GRAD := [Color("fbebc0"), Color("d9b26a"), Color("a87b3e")]
 const RULE_W := 420.0
 const FOOT_POS := Vector2(56, 956)
-## Extra click area around the back crumb (owner B11): it looks the same, takes clicks from further out.
+## Extra click area around the back crumb: it looks the same, takes clicks from further out.
 const CRUMB_HIT := Vector2(20, 14)
 
 var page_title := ""
@@ -40,7 +35,7 @@ var title: GiltLogo
 var content: Control
 var _head: VBoxContainer
 var foot: VBoxContainer
-## The gem count and the cog at the top right (MM2).
+## The gem count and the cog at the top right.
 var account: HBoxContainer
 var cog: MenuCog
 
@@ -114,16 +109,16 @@ func _init(p_title: String, back_to: String = "Main menu") -> void:
 	account.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	account.minimum_size_changed.connect(_seat_account)
 	_seat_account()
-	foot = MainMenu.identity_block()
+	foot = MenuIdentity.foot()
 	add_child(foot)
-	add_child(MainMenu.version_label(FOOT_POS.y))   # #36: the version at the bottom right
+	add_child(MenuIdentity.version_label(FOOT_POS.y))
 	_seat_foot.call_deferred()
 	_seat_foot()
 	resized.connect(_seat_frame)
 	_seat_frame()
 
 
-## #17: the title and the content frame, centred in a window wider than the design.
+## The title and the content frame, centred in a window wider than the design.
 func _seat_frame() -> void:
 	var dx := roundf(maxf(0.0, size.x - FRAME_W) / 2.0)
 	content.offset_left = dx

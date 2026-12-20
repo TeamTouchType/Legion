@@ -11,7 +11,6 @@ const FADE_IN := 0.3
 const FADE_OUT := 0.25
 ## The hint pill's text, size (px) and its top margin under the top strip.
 const HINT_TITLE := "Sacrifice mode"
-const HINT := "Click a glowing unit to sacrifice it (+1 AP)"
 const HINT_PX := 15
 ## In the top strip, clear of the opponent's Trap row.
 const HINT_TOP := 7.0
@@ -136,11 +135,6 @@ func set_on(on: bool, instant: bool = false) -> void:
 		_tw = create_tween()
 		_tw.tween_property(self, "strength", 0.0, UIStyle.dur(FADE_OUT))
 		_tw.tween_callback(func(): visible = false)
-
-
-## True while it is shown (or fading in).
-func is_on() -> bool:
-	return visible and (strength > 0.0 or (_tw != null and _tw.is_valid()))
 
 
 func _place() -> void:

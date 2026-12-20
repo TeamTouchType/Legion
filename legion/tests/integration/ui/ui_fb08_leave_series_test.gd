@@ -51,8 +51,8 @@ func _body(d: ConfirmDialog) -> String:
 func test_rewards_offers_save_forfeit_keep_playing_without_forfeit_warning() -> void:
 	var r: Array = await _screen("rewards")
 	var gs: GameScreen = r[0]
-	gs.menu.confirm_forfeit(false)
-	var d := gs.menu.dialog()
+	gs.leave.ask(false)
+	var d := gs.leave.dialog()
 	assert_object(d).is_not_null()
 	assert_array(_texts(d)).is_equal(["Save and leave", "Forfeit and leave", "Keep playing"])
 	# Owner (8 Dec 2026): on the rewards screen too the dialog is its title and buttons, no explanation.
@@ -60,7 +60,7 @@ func test_rewards_offers_save_forfeit_keep_playing_without_forfeit_warning() -> 
 	assert_bool((d.find_child("Message", true, false) as Control).visible).is_false()
 	assert_str(_body(d)).contains("Leave the series?")
 	assert_str(_body(d)).not_contains("resume it later")
-	gs.menu.close_dialog()
+	gs.leave.close_dialog()
 
 
 ## Owner question (8 Dec 2026): leaving midway through picking rewards keeps the picks made so far.
@@ -72,8 +72,8 @@ func test_save_and_leave_midway_through_rewards_keeps_the_picks_made() -> void:
 	var left_before := int(host.series.rewards[0]["left"])
 	var cid: int = Series.deck_basic(host.series.decks[0])
 	host.handle(0, {"t": "reward_extra_basic"})     # 100 gold of 400: still mid-rewards
-	gs.menu.confirm_forfeit(false)
-	assert_bool(gs.menu.dialog().press("Save and leave")).is_true()
+	gs.leave.ask(false)
+	assert_bool(gs.leave.dialog().press("Save and leave")).is_true()
 	var back := SeriesStore.load_series(host.series.save_id)
 	assert_object(back).is_not_null()
 	assert_str(back.stage).is_equal(Series.STAGE_REWARDS)
@@ -86,9 +86,9 @@ func test_save_and_leave_midway_through_rewards_keeps_the_picks_made() -> void:
 func test_quit_wording_uses_quit() -> void:
 	var r: Array = await _screen("first_player")
 	var gs: GameScreen = r[0]
-	gs.menu.confirm_forfeit(true)
-	assert_array(_texts(gs.menu.dialog())).is_equal(["Save and quit", "Forfeit and quit", "Keep playing"])
-	gs.menu.close_dialog()            # never press: Quit would end the test run
+	gs.leave.ask(true)
+	assert_array(_texts(gs.leave.dialog())).is_equal(["Save and quit", "Forfeit and quit", "Keep playing"])
+	gs.leave.close_dialog()            # never press: Quit would end the test run
 
 
 func test_quitting_with_nothing_to_forfeit_still_asks() -> void:
@@ -99,10 +99,10 @@ func test_quitting_with_nothing_to_forfeit_still_asks() -> void:
 	host.handle(1, {"t": "forfeit_series"})
 	await await_idle_frame()
 	assert_str(String(gs.view.get("stage", ""))).is_equal(Series.STAGE_OVER)
-	gs.menu.confirm_forfeit(true)
-	assert_object(gs.menu.dialog()).is_not_null()
-	assert_array(_texts(gs.menu.dialog())).is_equal(["Quit", "Cancel"])
-	gs.menu.close_dialog()            # never press: Quit would end the test run
+	gs.leave.ask(true)
+	assert_object(gs.leave.dialog()).is_not_null()
+	assert_array(_texts(gs.leave.dialog())).is_equal(["Quit", "Cancel"])
+	gs.leave.close_dialog()            # never press: Quit would end the test run
 
 
 func test_save_and_leave_keeps_the_series_resumable_and_unforfeited() -> void:
@@ -111,8 +111,8 @@ func test_save_and_leave_keeps_the_series_resumable_and_unforfeited() -> void:
 	var host: LocalHost = r[1]
 	var left := [false]
 	gs.leave_to_menu.connect(func(): left[0] = true)
-	gs.menu.confirm_forfeit(false)
-	assert_bool(gs.menu.dialog().press("Save and leave")).is_true()
+	gs.leave.ask(false)
+	assert_bool(gs.leave.dialog().press("Save and leave")).is_true()
 	assert_bool(left[0]).is_true()
 	assert_str(host.series.stage).is_equal(Series.STAGE_REWARDS)
 	assert_int(host.series.forfeit_by).is_equal(-1)
@@ -127,8 +127,8 @@ func test_save_at_first_stage_keeps_the_loser_choice() -> void:
 	var gs: GameScreen = r[0]
 	var host: LocalHost = r[1]
 	host.handle(1, {"t": "first_player", "who": 0})
-	gs.menu.confirm_forfeit(false)
-	gs.menu.dialog().press("Save and leave")
+	gs.leave.ask(false)
+	gs.leave.dialog().press("Save and leave")
 	var back := SeriesStore.load_series(host.series.save_id)
 	assert_str(back.stage).is_equal(Series.STAGE_FIRST)
 	assert_bool(back.first_chosen).is_true()
@@ -139,8 +139,8 @@ func test_forfeit_and_leave_still_forfeits() -> void:
 	var r: Array = await _screen("rewards")
 	var gs: GameScreen = r[0]
 	var host: LocalHost = r[1]
-	gs.menu.confirm_forfeit(false)
-	gs.menu.dialog().press("Forfeit and leave")
+	gs.leave.ask(false)
+	gs.leave.dialog().press("Forfeit and leave")
 	assert_str(host.series.stage).is_equal(Series.STAGE_OVER)
 	assert_int(host.series.forfeit_by).is_equal(0)
 	assert_int(SeriesStore.list().size()).is_equal(0)
@@ -150,10 +150,10 @@ func test_keep_playing_changes_nothing() -> void:
 	var r: Array = await _screen("rewards")
 	var gs: GameScreen = r[0]
 	var host: LocalHost = r[1]
-	gs.menu.confirm_forfeit(false)
-	gs.menu.dialog().press("Keep playing")
+	gs.leave.ask(false)
+	gs.leave.dialog().press("Keep playing")
 	await await_idle_frame()
-	assert_object(gs.menu.dialog()).is_null()
+	assert_object(gs.leave.dialog()).is_null()
 	assert_str(host.series.stage).is_equal(Series.STAGE_REWARDS)
 	assert_int(host.series.forfeit_by).is_equal(-1)
 
@@ -161,23 +161,23 @@ func test_keep_playing_changes_nothing() -> void:
 func test_mid_duel_asks_only_whether_to_forfeit_the_series() -> void:
 	var r: Array = await _screen("game")
 	var gs: GameScreen = r[0]
-	gs.menu.confirm_forfeit(false)
-	var d := gs.menu.dialog()
+	gs.leave.ask(false)
+	var d := gs.leave.dialog()
 	assert_array(_texts(d)).is_equal(["Forfeit and leave", "Keep playing"])
 	# Owner (7 Dec 2026): just the question, no explanation; 9 Dec 2026: the title names what is forfeited.
 	assert_str(d.find_child("Message", true, false).text).is_empty()
 	assert_bool((d.find_child("Message", true, false) as Control).visible).is_false()
 	assert_str(_body(d)).contains("Forfeit the series?")
 	assert_str(_body(d)).not_contains("saved between duels")
-	gs.menu.close_dialog()
+	gs.leave.close_dialog()
 
 
 func test_deck_choice_offers_abandon() -> void:
 	var r: Array = await _screen("decks")
 	var gs: GameScreen = r[0]
-	gs.menu.confirm_forfeit(false)
-	assert_array(_texts(gs.menu.dialog())).is_equal(["Abandon and leave", "Keep playing"])
-	gs.menu.close_dialog()
+	gs.leave.ask(false)
+	assert_array(_texts(gs.leave.dialog())).is_equal(["Abandon and leave", "Keep playing"])
+	gs.leave.close_dialog()
 
 
 func test_suspend_mid_duel_is_refused_and_forfeits_nothing() -> void:

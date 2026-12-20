@@ -2,8 +2,7 @@ extends GdUnitTestSuite
 ## L batch follow-up (5 Nov): the match card details pane's "Base" showed the printed stat even when
 ## an effect set the unit's base (Shapeshifter Loak / Mimic copying a unit (L11), Roma, ...). The
 ## per-seat view now carries the effect-set base (`base_atk` / `base_def`, only when an effect set
-## it), and the stat tile reads "Base: printed → set base", with the up / down marker measured from
-## the set base. Hidden cards still give nothing away.
+## it); the stat box names it in its tooltip and measures its green / red and its Base line from it. Hidden cards still give nothing away.
 ## Story: design/owner-feedback-2026-11-05.md L11 (follow-up).
 
 const LOAK := 19        # Shapeshifter Loak: copies the opposing unit in its column
@@ -21,7 +20,7 @@ func _loak_copying_solomon() -> Dictionary:
 func _num_label(p: Node, text: String) -> Label:
 	for n in p.find_children("*", "Label", true, false):
 		var l := n as Label
-		if l.text == text and l.get_theme_font_size("font_size") >= 20:
+		if l.text == text and l.get_theme_font_size("font_size") == CardDetailsPanel.GILT_STAT_PX:
 			return l
 	return null
 
@@ -74,16 +73,14 @@ func test_details_tile_shows_the_copied_base_of_a_varies_unit() -> void:
 	add_child(p)
 	# Act
 	p.show_card(v)
-	# Assert: the base is the copied stat (not "?"), and the current value equals it, so it is
-	# drawn in the plain text colour (no buff / debuff colour).
-	assert_int(p.count_text("Base:\n20")).is_equal(2)          # ATK and DEF both 20 (2026-11-24)
-	assert_int(p.count_text("Base: ?")).is_equal(0)
+	# Assert: the current value equals the copied base, so the box shows no Base line and the plain number colour.
+	assert_array(p.find_children("Base", "Label", true, false)).is_empty()
 	var num := _num_label(p, "20")
 	assert_object(num).is_not_null()
-	assert_that(num.get_theme_color("font_color")).is_equal(UIStyle.TEXT)
+	assert_that(num.get_theme_color("font_color")).is_equal(Gilt.IVORY)
 
 
-func test_details_tile_shows_printed_arrow_set_base_for_a_printed_unit() -> void:
+func test_details_tile_names_the_printed_and_set_base_of_a_printed_unit() -> void:
 	# Arrange: a printed 8/6 unit (Basic DEF 6 since 2026-12-10) whose base an effect set to 30/24 (as Mirrorflesh, Roma, set_base).
 	var m := TB.make()
 	var u := TB.unit(m, 0, TB.WATER, 1)
@@ -95,11 +92,12 @@ func test_details_tile_shows_printed_arrow_set_base_for_a_printed_unit() -> void
 	# Act
 	p.show_card(MatchView.card_view(m, u, 1))
 	# Assert
-	assert_int(p.count_text("Base: 8 →\n30")).is_equal(1)
-	assert_int(p.count_text("Base: 6 →\n24")).is_equal(1)
+	assert_array(p.find_children("Base", "Label", true, false)).is_empty()
+	assert_str((p.find_child("Stats", true, false).get_child(0) as Control).tooltip_text).is_equal("ATK: printed 8, set to 30 by an effect.")
+	assert_str((p.find_child("Stats", true, false).get_child(1) as Control).tooltip_text).is_equal("DEF: printed 6, set to 24 by an effect.")
 	var num := _num_label(p, "30")
 	assert_object(num).is_not_null()
-	assert_that(num.get_theme_color("font_color")).is_equal(UIStyle.TEXT)
+	assert_that(num.get_theme_color("font_color")).is_equal(Gilt.IVORY)
 
 
 func test_details_tile_measures_a_buff_from_the_set_base() -> void:
@@ -116,10 +114,11 @@ func test_details_tile_measures_a_buff_from_the_set_base() -> void:
 	# Assert
 	var num := _num_label(p, "26")
 	assert_object(num).is_not_null()
-	assert_that(num.get_theme_color("font_color")).is_equal(UIStyle.GOOD)
+	assert_that(num.get_theme_color("font_color")).is_equal(Color("8fe0a0"))
+	assert_int(p.count_text("Base 20")).is_equal(1)          # measured from what Loak copied
 
 
-func test_details_tile_keeps_plain_base_when_nothing_set_it() -> void:
+func test_details_tile_shows_no_base_when_nothing_set_it() -> void:
 	# Arrange
 	var m := TB.make()
 	var u := TB.unit(m, 0, TB.WATER, 1)
@@ -129,6 +128,6 @@ func test_details_tile_keeps_plain_base_when_nothing_set_it() -> void:
 	# Act
 	p.show_card(MatchView.card_view(m, u, 0))
 	# Assert
-	assert_int(p.count_text("Base: 8")).is_equal(1)          # ATK 8
-	assert_int(p.count_text("Base: 6")).is_equal(1)          # DEF 6 (Basic DEF since 2026-12-10)
+	assert_array(p.find_children("Base", "Label", true, false)).is_empty()             # unchanged: no Base line
 	assert_int(p.count_text("→")).is_equal(0)
+	assert_str((p.find_child("Stats", true, false).get_child(0) as Control).tooltip_text).is_empty()

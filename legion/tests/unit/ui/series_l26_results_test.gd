@@ -1,7 +1,6 @@
 extends GdUnitTestSuite
 ## L26 (owner, 5 Nov): the series results, visually: the top strip's SeriesScoreboard during a series
-## (hidden in a single game), the full SeriesResults card (lobby list, the scoreboard's hover card)
-## and a point popping in, with the series_point cue, when a game is won.
+## (hidden in a single game), the sidebar\'s game rows and a point popping in, with the series_point cue, when a game is won.
 ## Story: design/owner-feedback-2026-11-05.md L26.
 
 
@@ -30,7 +29,6 @@ func test_l26_model_knows_the_series_winner() -> void:
 	assert_bool(bool(md["over"])).is_true()
 	assert_int(int(md["winner"])).is_equal(0)
 	assert_int(int(md["current"])).is_equal(-1)
-	assert_str(SeriesResults.summary(md)).contains("Ana wins the series")
 
 
 func test_l26_a_forfeit_names_the_other_seat_the_winner() -> void:
@@ -51,7 +49,6 @@ func test_l26_scoreboard_shows_the_score_with_my_side_left() -> void:
 	add_child(sb)
 	sb.show_model(SeriesResults.model(_view(3, [1]), 1), "s1")
 	assert_array(sb.shown).is_equal([0, 1])
-	assert_bool(sb.gem_pos(true, 0).x < sb.size.x / 2.0).is_true()
 	# Owner, 8 Dec 2026: no hover card (the full results tooltip was unnecessary).
 	assert_str(sb.tooltip_text).is_empty()
 	assert_bool(sb.has_method("_make_custom_tooltip")).is_false()
@@ -73,16 +70,6 @@ func test_l26_a_won_game_pops_its_point_in_with_the_cue() -> void:
 	await get_tree().create_timer(0.9).timeout
 	assert_bool(sb.popping()).is_false()
 	assert_array(sb.shown).is_equal([1, 0])
-
-
-func test_l26_results_card_draws_one_medallion_per_game() -> void:
-	var r: SeriesResults = auto_free(SeriesResults.new().setup(SeriesResults.model(_view(7, [0, 1]), 0)))
-	add_child(r)
-	await await_idle_frame()
-	# Q1 (6 Dec 2026): from best of 7 the games sit in two rows, the card one row taller.
-	assert_vector(r.size).is_equal(Vector2(SeriesResults.W, SeriesResults.H + SeriesResults.ROW_STEP))
-	assert_float(r.game_pos(6).x).is_less(SeriesResults.W)
-	assert_float(r.game_pos(0).x).is_greater(0.0)
 
 
 func test_l26_game_rows_name_the_winner() -> void:

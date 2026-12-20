@@ -10,7 +10,7 @@ func _named(id: int) -> String:
 
 func _first_id(category: String) -> int:
 	for d in CardDB.all():
-		if String(d.get("category", "")) == category and Series.is_offerable(int(d["id"])):
+		if String(d.get("category", "")) == category and CardOffers.is_offerable(int(d["id"])):
 			return int(d["id"])
 	return -1
 

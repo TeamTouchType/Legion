@@ -1,23 +1,23 @@
 class_name FriendsPanel
 extends GiltPanel
-## Join Game's FRIENDS ONLINE panel (owner design join-game.png, 6 Dec 2026; owner Q2): the player's
-## Steam friends who are online, from SteamBridge.friends() (hosting first, then in a series, building a
-## deck, online in Legion, elsewhere on Steam), each row a round avatar with a status dot, the name in
-## Cinzel and the live status in italics ("Hosting · Best of 3", "In a series · Game 2"). A friend who is
-## hosting a lobby has a lit green row and a JOIN button (SteamBridge.join_friend). The header shows how
-## many friends are online of all of them ("3 of 14"). With nobody online the list is an empty state.
-## The list follows Steam while shown (SteamBridge.on_friends_changed).
-## Owner, 9 Dec 2026, batch 4 (design review N4): the head is the page panels' centred Cinzel title, "Friends"
-## (as "New series" and "Lobby"; the count, when there are friends, at its right), and with nobody online the
-## panel shrinks to the empty state (the icon and "No friends online"), its top kept.
+## Join Game's list: the player's Steam friends who are online (SteamBridge.friends()) and the games hosted on the local
+## network (LanDiscovery), in one order: the games that can be joined first, then hosting, in a series, building a deck,
+## online in Legion, elsewhere on Steam. Each row has a round avatar with a status dot, the name in Cinzel, a Steam or LAN icon and the live status
+## ("Hosting · Best of 3"). A game that can be joined is lit green with a button: Join, or Watch when its seat is taken.
+## A LAN game of another version shows that version and has no button. A host found both ways is listed once (merge).
+## The head shows how many friends are online of all of them; with nobody to list the panel shrinks to the empty state,
+## its top kept. The list follows Steam and the network while shown; the network socket is open only meanwhile.
 ##
-##   var p := FriendsPanel.new(func(f): SteamBridge.join_friend(f))
+##   var p := FriendsPanel.new(func(f): menu.join_friend(f))
 
 const RECT := Rect2(530, 228, 540, 620)
 ## The empty state's height (the ring and its line, centred in it).
 const EMPTY_H := 190.0
 ## The head's side slots (the count at the right; the same width at the left keeps the title centred).
-const HEAD_SIDE := 80.0
+const HEAD_SIDE := 110.0
+## The Steam / LAN icon before a row's status.
+const VIA := 15.0
+const VIA_GAP := 7.0
 const ROW_H := 68.0
 const ROW_GAP := 14.0
 const AVATAR := 44.0
@@ -27,19 +27,22 @@ const DOT_FREE := Color("7bd08f")
 const DOT_BUSY := Color("e8c25a")
 const DOT_AWAY := Color("5aa8e6")
 
-## The listed friends (friends() entries), in order.
+## The listed friends and LAN games (friends() and LanDiscovery.games() entries), in order.
 var shown: Array = []
 ## Rows by friend, in order.
 var rows: Array[Row] = []
 var count_label: Label
 var list: VBoxContainer
 var empty: Control
+## The games on the local network; listens while the panel is in the tree.
+var discovery := LanDiscovery.new()
 var _on_join: Callable
 var _scroll: ScrollArea
+var _count_icon: TextureRect
 var _refresh_cb: Callable
 
 
-## `on_join(friend: Dictionary)` runs when a row's JOIN is pressed.
+## `on_join(entry: Dictionary)` runs when a row's button is pressed.
 func _init(on_join: Callable) -> void:
 	super(Vector4(26, 26, 26, 26), true)
 	name = "FriendsPanel"
@@ -56,39 +59,52 @@ func _init(on_join: Callable) -> void:
 	lead.custom_minimum_size.x = HEAD_SIDE
 	lead.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head.add_child(lead)
-	var t := Gilt.heading("Friends", 30, Gilt.IVORY, 3.0)
+	var t := Gilt.heading("Players", 30, Gilt.IVORY, 3.0)
 	t.name = "HeadTitle"
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
+	var side := HBoxContainer.new()
+	side.name = "Side"
+	side.custom_minimum_size.x = HEAD_SIDE
+	side.alignment = BoxContainer.ALIGNMENT_END
+	side.add_theme_constant_override("separation", 7)
+	_count_icon = Gilt.icon_rect("steam", VIA, Gilt.DIM)
+	_count_icon.name = "CountIcon"
+	_count_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	side.add_child(_count_icon)
 	count_label = Gilt.eyebrow("", 13, Gilt.DIM, 1.0)
 	count_label.name = "Count"
-	count_label.custom_minimum_size.x = HEAD_SIDE
-	count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	count_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(count_label)
+	side.add_child(count_label)
+	head.add_child(side)
 	v.add_child(head)
 	_scroll = ScrollArea.new()
 	_scroll.name = "Scroll"
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	list = VBoxContainer.new()
 	list.name = "Rows"
-	list.add_theme_constant_override("separation", ROW_GAP)
+	list.add_theme_constant_override("separation", int(ROW_GAP))
 	_scroll.set_content(list)
 	v.add_child(_scroll)
 	empty = _empty_state()
 	v.add_child(empty)
 	_refresh_cb = refresh
+	discovery.name = "LanDiscovery"
+	discovery.changed.connect(refresh)
+	add_child(discovery)
 	refresh()
 
 
 func _enter_tree() -> void:
 	SteamBridge.on_friends_changed(_refresh_cb)
+	discovery.start()
 	refresh.call_deferred()   # in the tree the head and empty state measure with the game's theme (N4 sizing)
 
 
 func _exit_tree() -> void:
 	SteamBridge.off_friends_changed(_refresh_cb)
+	discovery.stop()
 
 
 ## The online friends of `all` (a friends() list), in its order.
@@ -96,12 +112,41 @@ static func online_of(all: Array) -> Array:
 	return all.filter(func(f): return bool(f.get("online", false)))
 
 
-## Rebuilds the rows from SteamBridge.friends().
+## True when row `f`'s game can be joined (or watched) from here.
+static func joinable(f: Dictionary) -> bool:
+	return bool(f.get("joinable", false)) if bool(f.get("lan", false)) else int(f.get("lobby_id", 0)) != 0
+
+
+## Online friends `friends` and LAN games `games` as one sorted list. A host in both (the friend publishes the game's
+## LAN id) is listed once: the Steam row, unless only the LAN one can be joined.
+static func merge(friends: Array, games: Array) -> Array:
+	var by_session := {}
+	for g in games:
+		by_session[String(g["session"])] = g
+	var out: Array = []
+	for f in friends:
+		var id := String(f.get("lan_session", ""))
+		if by_session.has(id):
+			if not joinable(f) and joinable(by_session[id]):
+				continue
+			by_session.erase(id)
+		out.append(f)
+	out.append_array(by_session.values())
+	var open := out.filter(joinable)
+	var rest := out.filter(func(f: Dictionary) -> bool: return not joinable(f))
+	SteamBridge.sort_friends(open)
+	SteamBridge.sort_friends(rest)
+	return open + rest
+
+
+## Rebuilds the rows from SteamBridge.friends() and the games heard on the local network.
 func refresh() -> void:
 	var all := SteamBridge.friends()
-	shown = FriendsPanel.online_of(all)
+	var online := FriendsPanel.online_of(all)
+	shown = FriendsPanel.merge(online, discovery.games())
 	# The count's slot stays (empty text) so the title keeps the centre.
-	count_label.text = "%d of %d" % [shown.size(), all.size()] if not all.is_empty() else ""
+	count_label.text = "%d of %d" % [online.size(), all.size()] if not all.is_empty() else ""
+	_count_icon.visible = not all.is_empty()
 	for c in list.get_children():
 		list.remove_child(c)
 		c.queue_free()
@@ -119,7 +164,7 @@ func refresh() -> void:
 	size = custom_minimum_size
 
 
-## The empty list: a dim ring with the friends icon and one short line.
+## The empty list: a dim ring with the players icon and one short line.
 func _empty_state() -> Control:
 	var box := VBoxContainer.new()
 	box.name = "Empty"
@@ -139,7 +184,7 @@ func _empty_state() -> Control:
 		if ic != null:
 			ring.draw_texture_rect(ic, Rect2(c - Vector2(13, 13), Vector2(26, 26)), false, Gilt.DIM))
 	box.add_child(ring)
-	var l := Gilt.heading("No friends online", 16, Gilt.MUTED, 2.0, false)
+	var l := Gilt.heading("No games found", 16, Gilt.MUTED, 2.0, false)
 	l.name = "EmptyText"
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(l)
@@ -149,6 +194,8 @@ func _empty_state() -> Control:
 
 ## The dot colour of friend `f`'s state.
 static func dot_color(f: Dictionary) -> Color:
+	if bool(f.get("lan", false)) and not joinable(f):
+		return DOT_AWAY
 	match String(f.get("state", "")):
 		"in_series":
 			return DOT_BUSY
@@ -157,16 +204,25 @@ static func dot_color(f: Dictionary) -> Color:
 	return DOT_FREE
 
 
-## One friend: avatar with status dot, name, status line, and JOIN while they host a lobby.
+## The status of row `f`: a friend's (SteamBridge.friends_status_text), or the version of a LAN game this game cannot join.
+static func status_text(f: Dictionary) -> String:
+	if bool(f.get("lan", false)) and String(f.get("version", "")) != SteamBridge.build_version():
+		return "v%s" % String(f.get("version", ""))
+	return SteamBridge.friends_status_text(f)
+
+
+## One friend or LAN game: avatar with status dot, name, Steam or LAN icon, status, and the button of a game to join.
 class Row extends Control:
 	var friend: Dictionary
 	var hosting := false
+	var via := "steam"
 	var join_button: GiltButton
 
 	func _init(f: Dictionary, on_join: Callable) -> void:
 		friend = f
-		hosting = int(f.get("lobby_id", 0)) != 0
-		name = "Friend_%d" % int(f.get("id", 0))
+		hosting = FriendsPanel.joinable(f)
+		via = "lan" if bool(f.get("lan", false)) else "steam"
+		name = "Lan_%s" % String(f["session"]) if via == "lan" else "Friend_%d" % int(f.get("id", 0))
 		custom_minimum_size = Vector2(0, FriendsPanel.ROW_H)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mouse_filter = Control.MOUSE_FILTER_PASS
@@ -175,6 +231,11 @@ class Row extends Control:
 		av.position = Vector2(14, 12)
 		av.focus_y = 0.3
 		add_child(av)
+		if av.texture == null:
+			var face := Gilt.icon_rect("user", 20.0, Gilt.MUTED)
+			face.name = "Face"
+			face.position = av.position + (av.size - face.size) / 2.0
+			add_child(face)
 		var dot := Control.new()
 		dot.name = "Dot"
 		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -187,7 +248,8 @@ class Row extends Control:
 			dot.draw_circle(c, FriendsPanel.DOT / 2.0 - 1.5, col))
 		add_child(dot)
 		if hosting:
-			join_button = GiltButton.new("Join", "secondary", "play", 14)
+			var watch := via == "lan" and not bool(f.get("seat_open", true))
+			join_button = GiltButton.new("Watch" if watch else "Join", "secondary", "eye" if watch else "play", 14)
 			join_button.name = "Join"
 			join_button.height = 38.0
 			join_button.set_meta(Sfx.FAMILY_META, "primary")
@@ -206,10 +268,7 @@ class Row extends Control:
 		var r := Rect2(Vector2.ZERO, size)
 		if hosting:
 			GiltDraw.box(self, r, Color("1c150e"), Color.TRANSPARENT, 3.0)
-			var c0 := Color(FriendsPanel.DOT_FREE, 0.1)
-			var c1 := Color(FriendsPanel.DOT_FREE, 0.0)
-			draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, 0), r.end, Vector2(0, r.end.y)]),
-				PackedColorArray([c0, c1, c1, c0]))
+			GiltDraw.wash(self, r, Color(FriendsPanel.DOT_FREE, 0.1), Color(FriendsPanel.DOT_FREE, 0.0))
 			GiltDraw.box(self, r, Color.TRANSPARENT, Color(FriendsPanel.DOT_FREE, 0.4), 3.0)
 		else:
 			GiltDraw.box(self, r, Gilt.INK_SOFT, Gilt.LINE_SOFT, 3.0)
@@ -224,5 +283,10 @@ class Row extends Control:
 		while n.length() > 1 and hf.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > right - x:
 			n = n.substr(0, n.length() - 2) + "…"
 		GiltDraw.text(self, hf, Vector2(x, y + hf.get_ascent(16)), n, 16, Gilt.IVORY, 0.5)
-		draw_string(lf, Vector2(x, y + th + 2.0 + lf.get_ascent(13)), SteamBridge.friends_status_text(friend),
-			HORIZONTAL_ALIGNMENT_LEFT, right - x, 13, Gilt.GOOD if hosting else Gilt.MUTED)
+		var ink := Gilt.GOOD if hosting else Gilt.MUTED
+		var icon := Gilt.icon(via)
+		if icon != null:
+			draw_texture_rect(icon, Rect2(Vector2(x, y + th + 2.0 + (sh - FriendsPanel.VIA) / 2.0).round(), Vector2.ONE * FriendsPanel.VIA), false, ink)
+		var tx := x + FriendsPanel.VIA + FriendsPanel.VIA_GAP
+		draw_string(lf, Vector2(tx, y + th + 2.0 + lf.get_ascent(13)), FriendsPanel.status_text(friend),
+			HORIZONTAL_ALIGNMENT_LEFT, right - tx, 13, ink)

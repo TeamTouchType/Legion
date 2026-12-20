@@ -1,9 +1,8 @@
 class_name BotTargets
 extends RefCounted
-## Side-aware targeting for the bot (owner, 14 Dec 2026, design/owner-feedback-2026-12-14.md #8: "sometimes applies
-## debuffs to itself"). The bot normally tries every option of a prompt on a copy and keeps the best, but deep in a
-## look-ahead (and past its copy budget) it answers by quick rules, and those took the first option: often one of its
-## own units. This reads what the effect will do to the card it is choosing and rules out the wrong side outright:
+## Side-aware targeting for the bot. It normally tries every option of a prompt on a copy and keeps the best, but deep
+## in a look-ahead (and past its copy budget) it answers by quick rules. This reads what the effect will do to the card
+## it is choosing and rules out the wrong side outright:
 ##
 ##   harmful  (a Debuff, lost ATK/DEF, Destroy, a Buff or Rune taken away): never one of its own cards while an
 ##            opposing card (or Skip / Cancel) is on offer
@@ -32,8 +31,9 @@ static func waiting_frame(m: MatchEngine) -> Dictionary:
 
 
 ## What the ops in `ops` do to the cards in variable `var_name` ("u" for "$u"): HARM, HELP or NONE (mixed / unknown).
-static func polarity(ops: Array, var_name: String) -> int:
-	var acc := {"harm": 0, "help": 0, "mixed": false}
+## `reversed`: Sneaky Snunday reverses ATK/DEF gains and losses this turn (GameCore.reversal_active).
+static func polarity(ops: Array, var_name: String, reversed: bool = false) -> int:
+	var acc := {"harm": 0, "help": 0, "mixed": false, "reversed": reversed}
 	_scan(ops, "$" + var_name, acc)
 	return _verdict(acc)
 
@@ -79,6 +79,11 @@ static func _scan(ops: Array, ref: String, acc: Dictionary) -> void:
 					for k in ["atk", "def"]:
 						if op.get(k, null) is int or op.get(k, null) is float:
 							d += int(op[k])
+					if d != 0 and acc.get("reversed", false):
+						if String(op.get("until", "field")) == "turn":
+							d = -d
+						else:
+							acc["mixed"] = true   # a loss this turn and a gain from the next one, or the other way round
 					if d < 0:
 						acc["harm"] += 1
 					elif d > 0:
@@ -96,7 +101,7 @@ static func _scan(ops: Array, ref: String, acc: Dictionary) -> void:
 			for o in op["options"]:
 				if not (o is Dictionary) or not (o.get("ops", null) is Array):
 					continue
-				var a := {"harm": 0, "help": 0, "mixed": false}
+				var a := {"harm": 0, "help": 0, "mixed": false, "reversed": acc.get("reversed", false)}
 				_scan(o["ops"], ref, a)
 				var v := _verdict(a)
 				if v == NONE and int(a["harm"]) + int(a["help"]) == 0:
@@ -117,8 +122,8 @@ static func _scan(ops: Array, ref: String, acc: Dictionary) -> void:
 
 ## Which options of `m`'s pending prompt (answered by seat `me`) are allowed. Returns {"allowed": [option indices],
 ## "forced": option index the bot must take (-1: none), "cancel": true when it should cancel, "pol": HARM / HELP / NONE}.
-## With no rule to apply every option is allowed.
-static func check(m: MatchEngine, me: int) -> Dictionary:
+## With no rule to apply every option is allowed. `forecast` gives the units' worth.
+static func check(m: MatchEngine, me: int, forecast: BotForecast) -> Dictionary:
 	var pd: Dictionary = m.pending
 	var opts: Array = pd.get("options", [])
 	var all := range(opts.size())
@@ -131,15 +136,15 @@ static func check(m: MatchEngine, me: int) -> Dictionary:
 	var op: Dictionary = f["ops"][int(f["pc"])]
 	match String(op.get("op", "")):
 		"choose":
-			return _check_choose(m, me, pd, f, op, out)
+			return _check_choose(m, me, forecast, pd, f, op, out)
 		"mode":
 			return _check_mode(m, me, pd, f, op, out)
 	return out
 
 
-static func _check_choose(m: MatchEngine, me: int, pd: Dictionary, f: Dictionary, op: Dictionary, out: Dictionary) -> Dictionary:
+static func _check_choose(m: MatchEngine, me: int, forecast: BotForecast, pd: Dictionary, f: Dictionary, op: Dictionary, out: Dictionary) -> Dictionary:
 	var rest: Array = f["ops"].slice(int(f["pc"]) + 1)
-	var pol := polarity(rest, String(op.get("as", "")))
+	var pol := polarity(rest, String(op.get("as", "")), m.reversal_active())
 	out["pol"] = pol
 	if pol == NONE:
 		return out
@@ -169,7 +174,7 @@ static func _check_choose(m: MatchEngine, me: int, pd: Dictionary, f: Dictionary
 		out["cancel"] = true
 		return out
 	if int(pd.get("max", 1)) <= 1:
-		out["forced"] = least_valuable(m, opts, wrong)
+		out["forced"] = least_valuable(m, forecast, opts, wrong)
 	return out
 
 
@@ -188,7 +193,7 @@ static func _check_mode(m: MatchEngine, me: int, pd: Dictionary, f: Dictionary, 
 			var chosen = f["vars"][var_name]
 			if not (chosen is Array) or chosen.is_empty():
 				continue
-			var pol := polarity(o_ops, String(var_name))
+			var pol := polarity(o_ops, String(var_name), m.reversal_active())
 			if pol == NONE:
 				continue
 			for u in chosen:
@@ -209,11 +214,11 @@ static func _check_mode(m: MatchEngine, me: int, pd: Dictionary, f: Dictionary, 
 
 
 ## The option (index into `opts`, among `among`) holding the least valuable card.
-static func least_valuable(m: MatchEngine, opts: Array, among: Array) -> int:
+static func least_valuable(m: MatchEngine, forecast: BotForecast, opts: Array, among: Array) -> int:
 	var best := int(among[0])
 	var best_v := INF
 	for i in among:
-		var v := value(m, int(opts[i].get("v", -1)))
+		var v := value(m, forecast, int(opts[i].get("v", -1)))
 		if v < best_v:
 			best_v = v
 			best = int(i)
@@ -221,11 +226,11 @@ static func least_valuable(m: MatchEngine, opts: Array, among: Array) -> int:
 
 
 ## The option (index into `opts`, among `among`) holding the most valuable card.
-static func most_valuable(m: MatchEngine, opts: Array, among: Array) -> int:
+static func most_valuable(m: MatchEngine, forecast: BotForecast, opts: Array, among: Array) -> int:
 	var best := int(among[0])
 	var best_v := -INF
 	for i in among:
-		var v := value(m, int(opts[i].get("v", -1)))
+		var v := value(m, forecast, int(opts[i].get("v", -1)))
 		if v > best_v:
 			best_v = v
 			best = int(i)
@@ -233,9 +238,9 @@ static func most_valuable(m: MatchEngine, opts: Array, among: Array) -> int:
 
 
 ## Worth of card `u` for these comparisons: a unit's BotForecast.worth, another card's current cost, -1 for none.
-static func value(m: MatchEngine, u: int) -> float:
+static func value(m: MatchEngine, forecast: BotForecast, u: int) -> float:
 	if not m.cards.has(u):
 		return -1.0
 	if m.unit_on_field(u):
-		return BotForecast.worth(m, u)
+		return forecast.worth(m, u)
 	return float(maxi(0, m.current_cost(u)))

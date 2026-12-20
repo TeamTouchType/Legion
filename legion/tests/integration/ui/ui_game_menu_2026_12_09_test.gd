@@ -7,7 +7,7 @@ extends GdUnitTestSuite
 ## - in a campaign "Abandon campaign" replaces "Concede game", always the last row; the run's seed is the menu's
 ##   first line, not on the field;
 ## - leaving a campaign duel abandons the run; leaving its rewards or a rest saves the room as done;
-## - each situation's dialog (GameMenu.leave_plan): forfeits are named, nothing claims a save that does not happen.
+## - each situation's dialog (GameLeave.plan): forfeits are named, nothing claims a save that does not happen.
 
 const DIR := "user://test_saves_menu_1209"
 const SEED := "TESTRUN2"
@@ -137,13 +137,13 @@ func test_deck_choice_of_a_series_is_red() -> void:
 
 
 func test_leaving_is_safe_where_nothing_is_lost() -> void:
-	assert_bool(GameMenu.leave_is_safe({"stage": "game", "best_of": 3}, true)).is_true()                 # spectator
-	assert_bool(GameMenu.leave_is_safe({"stage": "game", "mode": "tutorial", "tutorial": {}})).is_true()
-	assert_bool(GameMenu.leave_is_safe({"stage": "over", "best_of": 3})).is_true()
-	assert_bool(GameMenu.leave_is_safe({"stage": "rewards", "best_of": 3, "at_checkpoint": true})).is_true()
-	assert_bool(GameMenu.leave_is_safe({"stage": "game", "best_of": 3, "net": {"host_gone": true}})).is_true()
-	assert_bool(GameMenu.leave_is_safe({"stage": "game", "best_of": 3})).is_false()
-	assert_bool(GameMenu.leave_is_safe({"stage": "decks", "best_of": 3})).is_false()
+	assert_bool(GameLeave.is_safe({"stage": "game", "best_of": 3}, true)).is_true()                 # spectator
+	assert_bool(GameLeave.is_safe({"stage": "game", "mode": "tutorial", "tutorial": {}})).is_true()
+	assert_bool(GameLeave.is_safe({"stage": "over", "best_of": 3})).is_true()
+	assert_bool(GameLeave.is_safe({"stage": "rewards", "best_of": 3, "at_checkpoint": true})).is_true()
+	assert_bool(GameLeave.is_safe({"stage": "game", "best_of": 3, "net": {"host_gone": true}})).is_true()
+	assert_bool(GameLeave.is_safe({"stage": "game", "best_of": 3})).is_false()
+	assert_bool(GameLeave.is_safe({"stage": "decks", "best_of": 3})).is_false()
 
 
 func test_tutorial_menu_is_plain_and_offers_no_concede() -> void:
@@ -299,7 +299,7 @@ func test_abandon_campaign_asks_in_red_then_deletes_the_run_and_leaves() -> void
 	assert_bool(CampaignRun.has_saved()).is_true()
 	# Act
 	gs.menu.item("abandon").pressed.emit()
-	var d := gs.menu.dialog()
+	var d := gs.leave.dialog()
 	# Assert: a red Abandon, Keep playing; pressing it removes the run's save and leaves.
 	assert_str(d.modal.title_label.text).is_equal("Abandon campaign?")
 	assert_array(_texts(d)).is_equal(["Abandon", "Keep playing"])
@@ -316,7 +316,7 @@ func test_leaving_a_campaign_duel_abandons_the_run() -> void:
 	gs.leave_to_menu.connect(func(): left[0] = true)
 	# Act
 	gs.menu.item("return").pressed.emit()
-	var d := gs.menu.dialog()
+	var d := gs.leave.dialog()
 	# Assert: no retry from the map: the confirm abandons, and the save is gone.
 	assert_str(d.modal.title_label.text).is_equal("Abandon campaign?")
 	assert_array(_texts(d)).is_equal(["Abandon and leave", "Keep playing"])
@@ -336,7 +336,7 @@ func test_leaving_campaign_rewards_ends_the_room_with_the_gold_kept() -> void:
 	assert_bool(bool(host.series.rewards[0]["spoils_taken"])).is_false()
 	# Act
 	gs.menu.item("return").pressed.emit()
-	var d := gs.menu.dialog()
+	var d := gs.leave.dialog()
 	assert_array(_texts(d)).is_equal(["Save and leave", "Keep playing"])
 	assert_array(_styles(d)).is_equal(["primary", ""])
 	d.press("Save and leave")
@@ -357,13 +357,13 @@ func test_concede_dialog_is_its_title_alone() -> void:
 	# Arrange: game 1 of a best of 3 (conceding it leaves the series undecided).
 	var gs := await _series_screen("game")
 	# Act
-	gs.menu._confirm_concede()
-	var d := gs.menu.dialog()
+	gs.leave.ask_concede()
+	var d := gs.leave.dialog()
 	# Assert: owner, 10 Dec 2026 (b #50): no "The series goes on." line under the question.
 	assert_str(d.modal.title_label.text).is_equal("Concede this game?")
 	assert_bool((d.find_child("Message", true, false) as Label).visible).is_false()
 	assert_array(_texts(d)).is_equal(["Concede", "Keep playing"])
-	gs.menu.close_dialog()
+	gs.leave.close_dialog()
 
 
 func test_menu_order_is_main_menu_quit_then_concede_or_abandon_everywhere() -> void:
@@ -377,32 +377,32 @@ func test_menu_order_is_main_menu_quit_then_concede_or_abandon_everywhere() -> v
 # ---------------------------------------------------------------- leave_plan per situation
 
 func test_plan_mid_duel_names_the_forfeit() -> void:
-	var p3 := GameMenu.leave_plan({"stage": "game", "best_of": 3}, false)
+	var p3 := GameLeave.plan({"stage": "game", "best_of": 3}, false)
 	assert_str(p3["title"]).is_equal("Forfeit the series?")
 	assert_array(_labels(p3)).is_equal(["Forfeit and leave", "Keep playing"])
-	var p1 := GameMenu.leave_plan({"stage": "game", "best_of": 1}, true)
+	var p1 := GameLeave.plan({"stage": "game", "best_of": 1}, true)
 	assert_str(p1["title"]).is_equal("Forfeit the game?")
 	assert_array(_labels(p1)).is_equal(["Forfeit and quit", "Keep playing"])
 	assert_str(p1["choices"][0][2]).is_equal("danger")
 
 
 func test_plan_deck_choice_abandons_without_explanation() -> void:
-	var p := GameMenu.leave_plan({"stage": "decks", "best_of": 3}, false)
+	var p := GameLeave.plan({"stage": "decks", "best_of": 3}, false)
 	assert_str(p["title"]).is_equal("Abandon the series?")
 	assert_str(p["text"]).is_equal("")
 	assert_array(_labels(p)).is_equal(["Abandon and leave", "Keep playing"])
 
 
 func test_plan_between_duels_saves_in_primary_or_forfeits_in_red() -> void:
-	var p := GameMenu.leave_plan({"stage": "rewards", "best_of": 3, "at_checkpoint": true}, false)
+	var p := GameLeave.plan({"stage": "rewards", "best_of": 3, "at_checkpoint": true}, false)
 	assert_str(p["title"]).is_equal("Leave the series?")
 	assert_array(_labels(p)).is_equal(["Save and leave", "Forfeit and leave", "Keep playing"])
 	assert_array((p["choices"] as Array).map(func(c): return c[2])).is_equal(["primary", "danger", ""])
 
 
 func test_plan_campaign_duel_abandons_the_run() -> void:
-	var p := GameMenu.leave_plan({"stage": "game", "mode": "campaign", "campaign": {"kind": "combat"}}, true)
-	assert_str(p["title"]).is_equal(GameMenu.ABANDON_RUN_TITLE)
+	var p := GameLeave.plan({"stage": "game", "mode": "campaign", "campaign": {"kind": "combat"}}, true)
+	assert_str(p["title"]).is_equal(GameLeave.ABANDON_RUN_TITLE)
 	assert_array(_labels(p)).is_equal(["Abandon and quit", "Keep playing"])
 	assert_array((p["choices"] as Array).map(func(c): return c[1])).is_equal(["abandon_run", ""])
 	assert_str(p["choices"][0][2]).is_equal("danger")
@@ -410,31 +410,31 @@ func test_plan_campaign_duel_abandons_the_run() -> void:
 
 func test_plan_campaign_rewards_and_rest_save_the_room() -> void:
 	for kind in ["combat", "rest"]:
-		var p := GameMenu.leave_plan({"stage": "rewards", "mode": "campaign", "at_checkpoint": true,
+		var p := GameLeave.plan({"stage": "rewards", "mode": "campaign", "at_checkpoint": true,
 			"campaign": {"kind": kind}}, false)
-		assert_str(p["title"]).override_failure_message(kind).is_equal(GameMenu.MAIN_MENU_TITLE)
+		assert_str(p["title"]).override_failure_message(kind).is_equal(GameLeave.MAIN_MENU_TITLE)
 		assert_str(p["text"]).is_equal("")
 		assert_array(_labels(p)).is_equal(["Save and leave", "Keep playing"])
 		assert_array((p["choices"] as Array).map(func(c): return c[1])).is_equal(["save_room", ""])
 		assert_str(p["choices"][0][2]).is_equal("primary")
-	var q := GameMenu.leave_plan({"stage": "rewards", "mode": "campaign", "campaign": {"kind": "rest"}}, true)
-	assert_str(q["title"]).is_equal(GameMenu.QUIT_TITLE)
+	var q := GameLeave.plan({"stage": "rewards", "mode": "campaign", "campaign": {"kind": "rest"}}, true)
+	assert_str(q["title"]).is_equal(GameLeave.QUIT_TITLE)
 	assert_array(_labels(q)).is_equal(["Save and quit", "Keep playing"])
 
 
 func test_plan_campaign_opening_draft_resumes_the_saved_run_there() -> void:
 	# The run is saved before its opening draft (owner, 9 Dec 2026): leaving keeps it, back at the draft.
-	var p := GameMenu.leave_plan({"stage": "decks", "mode": "campaign", "campaign": {"kind": "draft"}}, false)
-	assert_str(p["title"]).is_equal(GameMenu.MAIN_MENU_TITLE)
-	assert_str(p["text"]).is_equal(GameMenu.DRAFT_RESTARTS)
+	var p := GameLeave.plan({"stage": "decks", "mode": "campaign", "campaign": {"kind": "draft"}}, false)
+	assert_str(p["title"]).is_equal(GameLeave.MAIN_MENU_TITLE)
+	assert_str(p["text"]).is_equal(GameLeave.DRAFT_RESTARTS)
 	assert_array(_labels(p)).is_equal(["Save and leave", "Keep playing"])
 	assert_str(p["choices"][0][1]).is_equal("leave")
 	assert_str(p["choices"][0][2]).is_equal("primary")
 
 
 func test_plan_leaves_at_once_when_nothing_is_lost() -> void:
-	assert_dict(GameMenu.leave_plan({"stage": "game", "best_of": 3}, false, true)).is_empty()            # spectator
-	assert_dict(GameMenu.leave_plan({"stage": "game", "mode": "tutorial", "tutorial": {}}, false)).is_empty()
-	assert_dict(GameMenu.leave_plan({"stage": "over", "best_of": 3}, true)).is_empty()
-	assert_dict(GameMenu.leave_plan({"stage": "over", "mode": "campaign", "campaign": {"kind": "combat"}}, true)).is_empty()
-	assert_dict(GameMenu.leave_plan({"stage": "game", "best_of": 3, "net": {"host_gone": true}}, false)).is_empty()
+	assert_dict(GameLeave.plan({"stage": "game", "best_of": 3}, false, true)).is_empty()            # spectator
+	assert_dict(GameLeave.plan({"stage": "game", "mode": "tutorial", "tutorial": {}}, false)).is_empty()
+	assert_dict(GameLeave.plan({"stage": "over", "best_of": 3}, true)).is_empty()
+	assert_dict(GameLeave.plan({"stage": "over", "mode": "campaign", "campaign": {"kind": "combat"}}, true)).is_empty()
+	assert_dict(GameLeave.plan({"stage": "game", "best_of": 3, "net": {"host_gone": true}}, false)).is_empty()

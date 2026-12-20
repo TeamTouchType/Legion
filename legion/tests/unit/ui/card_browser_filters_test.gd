@@ -59,9 +59,9 @@ func test_matches_two_values_in_one_filter_accepts_either() -> void:
 	var da: Dictionary = CardDB.collectible().filter(func(d): return _str(d["type"]) == types[0])[0]
 	var db: Dictionary = CardDB.collectible().filter(func(d): return _str(d["type"]) == types[1])[0]
 	# Act / Assert
-	assert_bool(CardBrowser.matches(da, "", [], types, [], [])).is_true()
-	assert_bool(CardBrowser.matches(db, "", [], types, [], [])).is_true()
-	assert_bool(CardBrowser.matches(db, "", [], [types[0]], [], [])).is_false()
+	assert_bool(CardQuery.matches(da, "", [], types, [], [])).is_true()
+	assert_bool(CardQuery.matches(db, "", [], types, [], [])).is_true()
+	assert_bool(CardQuery.matches(db, "", [], [types[0]], [], [])).is_false()
 
 
 func test_matches_across_filters_requires_every_filter() -> void:
@@ -73,16 +73,16 @@ func test_matches_across_filters_requires_every_filter() -> void:
 			other_race = String(r)
 			break
 	# Act / Assert
-	assert_bool(CardBrowser.matches(d, "", [], [d["type"]], [d["race"]], [])).is_true()
-	assert_bool(CardBrowser.matches(d, "", [], [d["type"]], [other_race], [])).is_false()
-	assert_bool(CardBrowser.matches(d, "", [], [d["type"]], [other_race, d["race"]], [])).is_true()
+	assert_bool(CardQuery.matches(d, "", [], [d["type"]], [d["race"]], [])).is_true()
+	assert_bool(CardQuery.matches(d, "", [], [d["type"]], [other_race], [])).is_false()
+	assert_bool(CardQuery.matches(d, "", [], [d["type"]], [other_race, d["race"]], [])).is_true()
 
 
 func test_matches_empty_filters_accept_every_card() -> void:
 	for d in CardDB.all():
-		assert_bool(CardBrowser.matches(d, "", [], [], [], [])).is_true()
-		# A plain "" (the pre-2026-12-03 form, still used by DeckBuilder.matches) is "any" too.
-		assert_bool(CardBrowser.matches(d, "", "", "", "", "")).is_true()
+		assert_bool(CardQuery.matches(d, "", [], [], [], [])).is_true()
+		# A plain "" is "any" too.
+		assert_bool(CardQuery.matches(d, "", "", "", "", "")).is_true()
 
 
 func test_matches_cost_values_are_ored() -> void:
@@ -90,9 +90,9 @@ func test_matches_cost_values_are_ored() -> void:
 	var d: Dictionary = CardDB.collectible().filter(func(x): return x["cost_kind"] == "ap" and x["cost"] != null and int(x["cost"]) < 5)[0]
 	var own := "ap:%d" % int(d["cost"])
 	# Act / Assert
-	assert_bool(CardBrowser.matches(d, "", [], [], [], ["kind:fusion"])).is_false()
-	assert_bool(CardBrowser.matches(d, "", [], [], [], ["kind:fusion", own])).is_true()
-	assert_bool(CardBrowser.matches(d, "", [], [], [], ["ap:%d" % (int(d["cost"]) + 1)])).is_false()
+	assert_bool(CardQuery.matches(d, "", [], [], [], ["kind:fusion"])).is_false()
+	assert_bool(CardQuery.matches(d, "", [], [], [], ["kind:fusion", own])).is_true()
+	assert_bool(CardQuery.matches(d, "", [], [], [], ["ap:%d" % (int(d["cost"]) + 1)])).is_false()
 
 
 # ---------------------------------------------------------------- the browser's filters
@@ -106,24 +106,13 @@ func _default_count(defs: Array, has_special: bool) -> int:
 	return defs.filter(func(d): return not has_special or not CardDB.is_disabled(int(d["id"]))).size()
 
 
-func test_filters_start_with_every_value_ticked_and_no_any_row() -> void:
+func test_filters_start_with_every_value_ticked() -> void:
 	# Arrange / Act
 	var b := _browser()
 	# Assert
-	for f in [b.cat_filter, b.type_filter, b.race_filter, b.cost_filter]:
-		var mf := f as CardBrowser.MultiFilter
-		var p := mf.get_popup()
-		assert_bool(mf.all_ticked()).is_true()
-		assert_int(mf.values().size()).is_equal(mf.options.size())
-		# Rows: one tick box per value, a separator, the button row; no "Any ..." row.
-		assert_int(p.item_count).is_equal(mf.options.size() + 2)
-		for i in mf.options.size():
-			assert_bool(p.is_item_checkable(i)).is_true()
-			assert_bool(p.is_item_checked(i)).is_true()
-			assert_bool(p.get_item_text(i).begins_with("Any")).is_false()
-		assert_bool(p.is_item_separator(mf.options.size())).is_true()
-		assert_int(mf.button_index()).is_equal(p.item_count - 1)
-		assert_bool(p.is_item_checkable(mf.button_index())).is_false()
+	for f: CardFilter in [b.cat_filter, b.type_filter, b.race_filter, b.cost_filter]:
+		assert_bool(f.all_ticked()).is_true()
+		assert_int(f.values().size()).is_equal(f.options.size())
 	assert_int(b.visible_count()).is_equal(CardDB.collectible().size())
 
 
@@ -173,103 +162,14 @@ func test_all_ticked_filters_nothing_and_none_ticked_shows_no_card() -> void:
 	assert_bool(b.type_filter.all_ticked()).is_true()
 
 
-func test_closed_label_any_one_multiple_none() -> void:
+func test_unticking_one_value_of_all() -> void:
+	# Arrange: every cost ticked.
 	var b := _browser()
-	# All ticked.
-	assert_str(b.cat_filter.text).is_equal("All Categories")
-	assert_str(b.type_filter.text).is_equal("Any Type")
-	assert_str(b.race_filter.text).is_equal("All Races")
-	assert_str(b.cost_filter.text).is_equal("Any cost")
-	# Exactly one: its name.
-	b.set_filter("type", ["Fire"])
-	assert_str(b.type_filter.text).is_equal("Fire")
-	b.set_filter("category", ["fusion"])
-	assert_str(b.cat_filter.text).is_equal(String(UIStyle.CATEGORY_NAMES["fusion"]))
-	# Several, not all.
-	b.set_filter("type", ["Fire", "Water"])
-	assert_str(b.type_filter.text).is_equal("Multiple Types")
-	b.set_filter("cost", ["ap:0", "ap:1", "kind:fusion"])
-	assert_str(b.cost_filter.text).is_equal("Multiple costs")
-	b.set_filter("race", ["Mage", "Dragon"])
-	assert_str(b.race_filter.text).is_equal("Multiple Races")
-	b.set_filter("category", ["unit", "spell"])
-	assert_str(b.cat_filter.text).is_equal("Multiple categories")
-	# None.
-	b.set_filter("cost", [])
-	assert_str(b.cost_filter.text).is_equal("No costs")
-	b.set_filter("type", [])
-	assert_str(b.type_filter.text).is_equal("No Types")
-
-
-func test_popup_ticks_stay_open_and_untick_narrows() -> void:
-	# Arrange
-	var b := _browser()
-	var f := b.race_filter
-	var p := f.get_popup()
-	var mage := CardBrowser.MultiFilter.FIRST + CardDB.RACES.find("Mage")
-	var dragon := CardBrowser.MultiFilter.FIRST + CardDB.RACES.find("Dragon")
-	assert_bool(p.hide_on_checkable_item_selection).is_false()
-	# Act: clear, then tick two rows the way a click does.
-	p.index_pressed.emit(f.button_index())
-	p.index_pressed.emit(mage)
-	p.index_pressed.emit(dragon)
+	# Act: every cost but Fusion
+	b.set_filter("cost", b.filter_values("cost").filter(func(v): return v != "kind:fusion"))
 	# Assert
-	assert_array(b.filter_values("race")).is_equal(["Mage", "Dragon"])
-	assert_bool(p.is_item_checked(mage) and p.is_item_checked(dragon)).is_true()
-	assert_int(b.visible_count()).is_equal(_count(func(d): return ["Mage", "Dragon"].has(_str(d["race"]))))
-	# Act: untick one.
-	p.index_pressed.emit(mage)
-	# Assert
-	assert_array(b.filter_values("race")).is_equal(["Dragon"])
-	assert_bool(p.is_item_checked(mage)).is_false()
-	assert_int(b.visible_count()).is_equal(_count(func(d): return _str(d["race"]) == "Dragon"))
-
-
-func test_button_row_clear_all_then_select_all() -> void:
-	# Arrange
-	var b := _browser()
-	var f := b.cost_filter
-	var p := f.get_popup()
-	var bi := f.button_index()
-	var changes := [0]
-	f.changed.connect(func(): changes[0] += 1)
-	assert_bool(p.hide_on_item_selection).is_false()   # the button keeps the list open
-	assert_str(p.get_item_text(bi)).is_equal("Clear all")
-	# Act: Clear all.
-	p.index_pressed.emit(bi)
-	# Assert
-	assert_bool(f.none_ticked()).is_true()
-	assert_str(p.get_item_text(bi)).is_equal("Select all")
-	assert_str(f.text).is_equal("No costs")
-	assert_int(b.visible_count()).is_equal(0)
-	# Act: tick one, then Select all (the button still reads Select all with one ticked).
-	p.index_pressed.emit(0)
-	assert_str(p.get_item_text(bi)).is_equal("Select all")
-	p.index_pressed.emit(bi)
-	# Assert
-	assert_bool(f.all_ticked()).is_true()
-	for i in f.options.size():
-		assert_bool(p.is_item_checked(i)).is_true()
-	assert_str(p.get_item_text(bi)).is_equal("Clear all")
-	assert_str(f.text).is_equal("Any cost")
-	assert_int(b.visible_count()).is_equal(CardDB.collectible().size())
-	assert_int(changes[0]).is_equal(3)
-
-
-func test_unticking_one_value_of_all_from_the_popup() -> void:
-	# Arrange: every cost ticked; untick Fusion with a click.
-	var b := _browser()
-	var p := b.cost_filter.get_popup()
-	var fusion := -1
-	for i in CardBrowser.COST_OPTIONS.size():
-		if String(CardBrowser.COST_OPTIONS[i][1]) == "kind:fusion":
-			fusion = i
-	# Act
-	p.index_pressed.emit(fusion)
-	# Assert
-	assert_str(b.cost_filter.text).is_equal("Multiple costs")
 	assert_int(b.visible_count()).is_equal(_count(func(d): return d["cost_kind"] != "fusion" and CardBrowser.COST_OPTIONS.any(
-		func(o): return String(o[1]) != "kind:fusion" and CardBrowser.cost_matches(d, String(o[1])))))
+		func(o): return String(o[1]) != "kind:fusion" and CardQuery.cost_matches(d, String(o[1])))))
 	for id in b.visible_ids():
 		assert_str(String(CardDB.get_def(int(id))["cost_kind"])).is_not_equal("fusion")
 
@@ -279,7 +179,6 @@ func test_pool_browser_add_a_card_gets_the_tick_box_filters() -> void:
 	var pool: Array = CardDB.collectible().slice(0, 12).map(func(d): return int(d["id"]))
 	var b := _browser(false, pool)
 	assert_bool(b.cost_filter.all_ticked()).is_true()
-	assert_str(b.cost_filter.text).is_equal("Any cost")
 	assert_object(b.special_filter).is_null()
 	assert_int(b.visible_count()).is_equal(pool.size())
 	b.set_filter("cost", [])
@@ -302,34 +201,21 @@ func test_special_dropdown_defaults_transformed_on_disabled_off() -> void:
 	assert_array(b.filter_values("special")).is_equal([CardBrowser.SPECIAL_TRANSFORMED])
 	assert_bool(b.shows_transformed()).is_true()
 	assert_bool(b.shows_disabled()).is_false()
-	assert_str(sp.text).is_equal("Transformed")
-	assert_int(sp.get_popup().item_count).is_equal(4)   # two tick boxes, separator, button
-	assert_str(sp.get_popup().get_item_text(sp.button_index())).is_equal("Select all")
 	# Forms listed, disabled cards hidden.
 	assert_int(b.visible_count()).is_equal(_default_count(CardDB.all(), true))
 	assert_int(_disabled_ids().size()).is_greater(0)
 	for id in _disabled_ids():
 		assert_bool(b.is_shown(int(id))).is_false()
 	for d in CardDB.all():
-		if CardBrowser.is_transform_only(int(d["id"])) and not CardDB.is_disabled(int(d["id"])):
+		if CardQuery.is_transform_only(int(d["id"])) and not CardDB.is_disabled(int(d["id"])):
 			assert_bool(b.is_shown(int(d["id"]))).is_true()
-
-
-func test_special_dropdown_labels() -> void:
-	var b := _browser(true)
-	b.set_filter("special", [CardBrowser.SPECIAL_TRANSFORMED, CardBrowser.SPECIAL_DISABLED])
-	assert_str(b.special_filter.text).is_equal("Transformed, Disabled")
-	b.set_filter("special", [CardBrowser.SPECIAL_DISABLED])
-	assert_str(b.special_filter.text).is_equal("Disabled")
-	b.set_filter("special", [])
-	assert_str(b.special_filter.text).is_equal("Standard cards")
 
 
 func test_ticking_disabled_lists_disabled_cards_greyed() -> void:
 	# Arrange
 	var b := _browser(true)
 	# Act: tick Disabled the way a click does.
-	b.special_filter.get_popup().index_pressed.emit(1)
+	b.filter_menu.toggle_for("special", CardBrowser.SPECIAL_DISABLED).button_pressed = true
 	# Assert
 	assert_bool(b.shows_disabled()).is_true()
 	assert_int(b.visible_count()).is_equal(CardDB.all().size())
@@ -342,14 +228,14 @@ func test_unticking_transformed_hides_every_form_even_on_search() -> void:
 	# Arrange
 	var b := _browser(true)
 	# Act
-	b.special_filter.get_popup().index_pressed.emit(0)
+	b.filter_menu.toggle_for("special", CardBrowser.SPECIAL_TRANSFORMED).button_pressed = false
 	# Assert: standard cards only (no form, no disabled card), a search does not bring forms back.
 	assert_bool(b.shows_transformed()).is_false()
-	assert_str(b.special_filter.text).is_equal("Standard cards")
+	assert_array(b.filter_values("special")).is_empty()
 	assert_int(b.visible_count()).is_equal(_default_count(CardDB.collectible(), true))
-	b.set_query(CardBrowser.TRANSFORM_ONLY_WORD)
+	b.set_query(CardQuery.TRANSFORM_ONLY_WORD)
 	for id in b.visible_ids():
-		assert_bool(CardBrowser.is_transform_only(int(id))).is_false()
+		assert_bool(CardQuery.is_transform_only(int(id))).is_false()
 
 
 func test_special_combines_with_the_filters() -> void:
@@ -382,13 +268,8 @@ func test_clear_filters_resets_every_filter_to_its_defaults() -> void:
 	b.clear_filters()
 	# Assert
 	for k in ["category", "type", "race", "cost"]:
-		assert_bool((b._filters()[k] as CardBrowser.MultiFilter).all_ticked()).is_true()
-	assert_str(b.cat_filter.text).is_equal("All Categories")
-	assert_str(b.type_filter.text).is_equal("Any Type")
-	assert_str(b.race_filter.text).is_equal("All Races")
-	assert_str(b.cost_filter.text).is_equal("Any cost")
+		assert_bool((b._filters()[k] as CardFilter).all_ticked()).is_true()
 	assert_array(b.filter_values("special")).is_equal([CardBrowser.SPECIAL_TRANSFORMED])
-	assert_str(b.special_filter.text).is_equal("Transformed")
 	assert_int(b.visible_count()).is_equal(_default_count(CardDB.all(), true))
 
 
@@ -409,7 +290,7 @@ func _deck_builder() -> DeckBuilder:
 
 
 func _forms() -> Array:
-	return CardDB.all().filter(func(d): return CardBrowser.is_transform_only(int(d["id"]))).map(func(d): return int(d["id"]))
+	return CardDB.all().filter(func(d): return CardQuery.is_transform_only(int(d["id"]))).map(func(d): return int(d["id"]))
 
 
 func test_deck_builder_lists_every_transform_form_by_default() -> void:
@@ -427,7 +308,7 @@ func test_deck_builder_lists_every_transform_form_by_default() -> void:
 	var no_basics := func(defs: Array) -> Array: return defs.filter(func(d): return String(d["category"]) != "basic_unit")
 	assert_int(db.browser.visible_count()).is_equal(_default_count(no_basics.call(CardDB.all()), true))
 	# Transformed unticked: the enabled collectible cards alone.
-	db.browser.special_filter.get_popup().index_pressed.emit(0)
+	db.browser.filter_menu.toggle_for("special", CardBrowser.SPECIAL_TRANSFORMED).button_pressed = false
 	assert_int(db.browser.visible_count()).is_equal(_default_count(no_basics.call(CardDB.collectible()), true))
 
 
@@ -453,7 +334,7 @@ func test_deck_builder_transform_forms_cannot_be_added() -> void:
 	assert_bool(by_key).is_false()
 	assert_int(by_api).is_equal(0)
 	assert_bool(db.counts.is_empty()).is_true()
-	assert_bool(db.can_add_shown()).is_false()
+	assert_str(db.add_block_reason(db.preview_id())).is_not_empty()
 	assert_str(db.add_block_reason(LARVA)).is_not_empty()
 	# No count tag under a form: its footer reads "Transformed" (owner D3: no dark tint or mark on it).
 	assert_str(db.cell_count_text(ANGERED_KOMODO)).is_empty()
@@ -610,7 +491,7 @@ func test_popup_marks_show_transformed_and_disabled() -> void:
 	m.special_toggles[CardBrowser.SPECIAL_TRANSFORMED].button_pressed = false
 	assert_bool(b.shows_transformed()).is_false()
 	for id in b.visible_ids():
-		assert_bool(CardBrowser.is_transform_only(int(id))).is_false()
+		assert_bool(CardQuery.is_transform_only(int(id))).is_false()
 
 
 func test_clear_button_resets_every_filter_and_the_search_but_not_the_sort() -> void:
@@ -630,7 +511,7 @@ func test_clear_button_resets_every_filter_and_the_search_but_not_the_sort() -> 
 	b.clear_button.pressed.emit()
 	# Assert
 	for k in ["category", "type", "race", "cost"]:
-		assert_bool((b._filters()[k] as CardBrowser.MultiFilter).all_ticked()).is_true()
+		assert_bool((b._filters()[k] as CardFilter).all_ticked()).is_true()
 	assert_array(b.filter_values("special")).is_equal([CardBrowser.SPECIAL_TRANSFORMED])
 	assert_int(m.active_count()).is_equal(0)
 	assert_bool(m.type_chips["Fire"].button_pressed).is_false()
@@ -732,7 +613,7 @@ func test_filters_set_in_code_light_the_popup_and_the_badge() -> void:
 	assert_bool(m.race_toggles["Mage"].button_pressed).is_false()
 	assert_bool(m.category_toggles["fusion"].button_pressed and m.category_toggles["arcane"].button_pressed).is_true()
 	assert_int(m.active_count()).is_equal(2)
-	b.reset_filters()
+	b.clear_filters()
 	assert_int(m.active_count()).is_equal(0)
 	assert_bool(m.race_toggles["God"].button_pressed).is_false()
 

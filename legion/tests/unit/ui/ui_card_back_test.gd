@@ -133,8 +133,8 @@ func test_automated_runs_save_the_back_in_the_test_file() -> void:
 	# Act
 	var p := Customisation.settings_path()
 	# Assert: never the player's settings.
-	assert_str(p).is_equal(Customisation.TEST_PATH)
-	assert_str(p).is_not_equal(Customisation.SETTINGS_PATH)
+	assert_str(p).is_equal(UserSettings.TEST_PATH)
+	assert_str(p).is_not_equal(UserSettings.PLAYER_PATH)
 
 
 # ---------------------------------------------------------------- drawing

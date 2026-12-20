@@ -41,6 +41,9 @@ var _sent: Dictionary = {}
 var _sent_view: Dictionary = {}
 ## "turn:phase" when the mode started: any phase or turn change ends it.
 var _phase_key: String = ""
+## The shown view's actions, and the units they let me sacrifice (`sacrificable` reads each view once).
+var _read_actions: Array = []
+var _sacrificable: Dictionary = {}
 
 
 func _init(screen: GameScreen) -> void:
@@ -70,13 +73,14 @@ func start_block() -> String:
 
 ## uid -> true for my units that may be sacrificed now (the authority's per-unit actions).
 func sacrificable() -> Dictionary:
-	var out := {}
-	if gs.mv.is_empty():
-		return out
-	for a in gs.mv.get("actions", []):
-		if String(a["t"]) == "sacrifice" and bool(a["ok"]) and a.has("uid"):
-			out[int(a["uid"])] = true
-	return out
+	var actions: Array = gs.mv.get("actions", [])
+	if not is_same(actions, _read_actions):
+		_read_actions = actions
+		_sacrificable = {}
+		for a in actions:
+			if String(a["t"]) == "sacrifice" and bool(a["ok"]) and a.has("uid"):
+				_sacrificable[int(a["uid"])] = true
+	return _sacrificable
 
 
 ## True while the mode is on and my unit `uid` may be sacrificed now.
@@ -101,8 +105,8 @@ func start() -> void:
 		return
 	gs.selection.deselect()
 	gs.acting_uid = -1
-	if gs.details.pile_zone != "" and not gs.details.is_drafting():
-		gs.details.close_pile()
+	if not gs.piles.is_drafting():
+		gs.piles.close_if_open()
 	active = true
 	kb_uid = -1
 	_sent = {}
@@ -205,7 +209,7 @@ func try_sacrifice(uid: int) -> bool:
 		return false
 	if not sacrificable().has(uid):
 		Sfx.play("deny")
-		gs.prompt.show_toast(reason_for(uid), UIStyle.BAD, 2.0, {"uid": uid})
+		gs.notices.show_toast(reason_for(uid), UIStyle.BAD, 2.0, {"uid": uid})
 		return false
 	_sent[uid] = true
 	_sent_view = gs.view

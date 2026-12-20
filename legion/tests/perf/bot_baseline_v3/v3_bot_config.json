@@ -1,0 +1,55 @@
+{
+ "_comment": "Every weight and budget of the bot's judgement (none is a game rule). Read by BotWeights (src/ai/bot_weights.gd), which says what each one means; the keys are its property names, the sections are for the reader.",
+ "moves": {
+  "margin": 0.5, "jitter": 0.3, "deep": true, "two_step": 5, "two_step_blend": 0.85,
+  "max_sims": 260, "hard_sims": 600, "max_options": 12, "max_combos": 20
+ },
+ "position": {
+  "w_hp": 1.0, "danger": 18.0, "danger_scale": 14.0, "lethal_forecast": 120.0,
+  "w_power": 6.0, "w_set": 3.0, "w_hand": 0.4, "w_hand_opp": 0.5, "w_retain": 1.5, "w_ap": 0.8, "w_back_exposed": 0.6,
+  "follow_w": 0.35, "follow_cap": 60.0, "destroyed_unit_share": 0.25,
+  "w_star": 12.0, "w_star_hand": 3.0, "star_max_sacrifices": 2
+ },
+ "forecast": {
+  "w_unit": 6.0, "w_atk": 0.6, "w_def": 0.35, "w_status": 1.5, "status_cap": 4.0, "w_rune": 0.5, "w_effect": 2.0,
+  "hpw": 1.2, "expose_w": 0.4, "lethal": 1000.0, "open_field_w": 0.8, "blind_share": 0.5, "economy": 0.03, "min_gain": 0.25,
+  "_virtual": "An ordinary unit: 10/10 measured best in the arena against none, 8/8 and 12/12.",
+  "virtual_atk": 10, "virtual_def": 10, "virtual_worth": 10.0, "virtual_count": 1
+ },
+ "offense": {
+  "offense_unit": 6.0, "offense_atk": 0.45, "offense_def": 0.35, "offense_hp": 1.2, "offense_direct": 0.8,
+  "offense_protected": 0.5, "offense_lethal": 60.0, "offense_cap": 30.0
+ },
+ "guard_and_trades": {
+  "guard_margin": 1.0, "guard_threats": 12, "trade_slack": 1.0, "trade_margin": 3.0, "trade_card_ap": 5.0
+ },
+ "planner": {
+  "greedy": true, "beam": 3, "max_steps": 12, "plans": 4, "worlds": 8, "replan_plans": 3, "replan_worlds": 3,
+  "blend": 0.5, "move_cost": 0.4, "risk": 0.1, "plan_sims": 1500, "score_cap": 1000.0, "time_cap_ms": 10000
+ },
+ "worlds": {
+  "known_set_share": 0.75,
+  "_deck_share": "About the shape of the Structure decks and of a draft.",
+  "deck_share": {"basic_unit": 0.25, "unit": 0.38, "spell": 0.12, "trap": 0.13, "power": 0.12}, "share_floor": 0.15,
+  "guess_seen": 6.0, "guess_shared": 1.5, "guess_other": 0.25, "guess_basic_seen": 12.0,
+  "guess_trap_seen": 10.0, "guess_trap": 1.0, "guess_spell": 0.6
+ },
+ "cards": {
+  "card_def_w": 0.7, "card_var_main": 16.0, "card_var_extra": 24.0, "card_repeat": 1.5, "card_leave": 0.6, "card_trap": 0.8,
+  "card_partial": 0.7, "card_effect_min": -25.0, "card_effect_max": 32.0, "card_nonunit": 2.0, "card_domain_lock": 6.0
+ },
+ "decks": {
+  "turns": 6.0, "sac_penalty": 9.0, "hand_samples": 64, "extra_uses": 1.6, "extra_decay": 0.6, "fusion_miss": 0.55,
+  "mat_need": 2.5, "rune_k": 1.2, "spirit_slack": 2.0, "race_syn": 7.0, "type_syn": 7.0, "want_syn": 6.0, "syn_sat": 3.0,
+  "want_center": 0.35, "mono_syn": 10.0, "anti_basic": 4.0, "no_zero_keep": 0.5, "min_unit_share": 0.45, "unit_short": 80.0,
+  "memory_w": 14.0, "upg_innate": 0.35, "upg_economy": 8.0, "upg_vitality": 4.0, "upg_empower": 10.0,
+  "_upg_per_play": "Tag Team and Supplies are card advantage, Replay doubles an effect, Magic Shield and Dead Mans Switch trade a Unit's life; Gold Stash is worth nothing in a duel.",
+  "upg_per_play": {"tag_team": 7.0, "supplies": 5.0, "replay": 7.0, "magic_shield": 6.0, "dead_mans_switch": 5.0,
+   "cursed_idol": 3.0, "elemental": 2.0, "dimension_traveller": 1.5, "gold_stash": 0.5},
+  "filler_unit": {"value": 24.0, "cost": 1, "ap_gain": 0, "unit": true},
+  "filler_other": {"value": 6.0, "cost": 1, "ap_gain": 0, "unit": false}
+ },
+ "drafting": {
+  "min_main": 10, "plan_top": 3, "draft_repeat": 0.85, "match_tolerance": 0.06
+ }
+}

@@ -113,7 +113,7 @@ func _show_prompt() -> void:
 func _assert_in_left_column() -> void:
 	var pb := gs.prompt
 	assert_bool(pb.ctx_banner.visible).is_true()
-	assert_bool(pb._in_top_strip).override_failure_message("the Trap prompt moved to the top strip over the board").is_false()
+	assert_bool(pb.layout == GamePromptBanner.Layout.TOP_STRIP).override_failure_message("the Trap prompt moved to the top strip over the board").is_false()
 	assert_float(pb.ctx_banner.position.x).is_equal_approx(FieldGeo.PLATE_X, 1.0)
 	var opp_plate := gs.board.plates[0] as Control
 	var my_plate := gs.board.plates[1] as Control
@@ -160,8 +160,8 @@ func test_traps_fit_inside_their_tiles_and_the_tiles_inside_the_prompt() -> void
 		assert_float(tr.position.y).is_greater_equal(prev_end)
 		prev_end = tr.end.y
 		assert_bool(panel.encloses(tr)).override_failure_message("tile %s outside the prompt %s" % [tr, panel]).is_true()
-		var tile := t as GamePromptBanner.AnswerTile
-		assert_float(tile.card.size.y).is_greater_equal(GamePromptBanner.TILE_CARD_MIN_H - 0.5)
+		var tile := t as AnswerTile
+		assert_float(tile.card.size.y).is_greater_equal(AnswerTile.CARD_MIN_H - 0.5)
 		for c in [tile.card, tile.name_label, tile.effect_label]:
 			if (c as Control).visible:
 				var r := (c as Control).get_global_rect()
@@ -182,34 +182,34 @@ func test_each_responding_trap_is_one_tile_and_no_activate_button_or_caption_is_
 	assert_int(acts.size()).is_equal(2)
 	assert_int(tiles.size()).is_equal(acts.size())
 	for i in tiles.size():
-		var tile := tiles[i] as GamePromptBanner.AnswerTile
+		var tile := tiles[i] as AnswerTile
 		assert_int(int(tile.get_meta("option"))).is_equal(int(acts[i]["i"]))
 		assert_int(int(tile.card.view["uid"])).is_equal(int(acts[i]["card"]["uid"]))
 		assert_bool(bool(tile.card.view.get("face_up", false))).is_true()
 		assert_str(tile.name_label.text).is_equal(String(tile.card.view["name"]))
-		assert_str(tile.effect_label.text).is_equal(GamePromptBanner.response_effect_text(tile.card.view))
+		assert_str(tile.effect_label.text).is_equal(PromptRules.response_effect_text(tile.card.view))
 		assert_str(tile.text).is_empty()
 		assert_int(tile.mouse_default_cursor_shape).is_equal(Control.CURSOR_POINTING_HAND)
 	# No "Activate ..." text buttons and no "YOUR RESPONSE" captions; the triggering card is one row above, a chevron
 	# pointing down between it and the tiles
 	for b in pb.ctx_banner.find_children("*", "Button", true, false):
-		assert_str((b as Button).text).not_contains(GamePromptBanner.ACTIVATE_LABEL)
+		assert_str((b as Button).text).not_contains(PromptRules.ACTIVATE_LABEL)
 	for l in pb.ctx_banner.find_children("*", "Label", true, false):
 		if (l as Label).is_visible_in_tree():
-			assert_str((l as Label).text.to_upper()).is_not_equal(GamePromptBanner.RESPONSE_ROLE.to_upper())
-	var trig := pb.mention_row.get_children()
+			assert_str((l as Label).text.to_upper()).is_not_equal("YOUR RESPONSE")
+	var trig := pb.strip.mention_row.get_children()
 	assert_int(trig.size()).is_equal(1)
 	assert_str(String(trig[0].get_meta("role", ""))).is_equal("attacker")
-	assert_bool(pb.trap_chevron.is_visible_in_tree() and pb.trap_chevron.down).is_true()
-	assert_float(pb.trap_chevron.get_global_rect().position.y).is_greater_equal(pb.mention_box.get_global_rect().end.y)
-	assert_float((tiles[0] as Control).get_global_rect().position.y).is_greater_equal(pb.trap_chevron.get_global_rect().end.y)
+	assert_bool(pb.strip.trap_chevron.is_visible_in_tree()).is_true()
+	assert_float(pb.strip.trap_chevron.get_global_rect().position.y).is_greater_equal(pb.strip.mention_box.get_global_rect().end.y)
+	assert_float((tiles[0] as Control).get_global_rect().position.y).is_greater_equal(pb.strip.trap_chevron.get_global_rect().end.y)
 
 
 func test_pressing_a_tile_activates_that_trap() -> void:
 	# Arrange: two Traps may answer
 	await _trap_window([FORCEFIELD, RALLY])
 	var tiles := _tiles()
-	var rally: GamePromptBanner.AnswerTile = tiles.filter(func(t): return int(t.card.view["uid"]) == traps[RALLY])[0]
+	var rally: AnswerTile = tiles.filter(func(t): return int(t.card.view["uid"]) == traps[RALLY])[0]
 	var pid := int(m.pending["id"])
 	# Act: the Defensive Rally tile
 	rally.pressed.emit()
@@ -222,8 +222,8 @@ func test_pressing_a_tile_activates_that_trap() -> void:
 
 func test_tile_clicks_like_the_activate_button_it_replaces() -> void:
 	await _trap_window([FORCEFIELD])
-	var tile := _tiles()[0] as GamePromptBanner.AnswerTile
-	var old_activate: Button = auto_free(FieldButton.primary(GamePromptBanner.ACTIVATE_LABEL, GamePromptBanner.CONFIRM_PX))
+	var tile := _tiles()[0] as AnswerTile
+	var old_activate: Button = auto_free(FieldButton.primary(PromptRules.ACTIVATE_LABEL, PromptButtons.CONFIRM_PX))
 	assert_str(Sfx.button_sound(tile)).is_equal(Sfx.button_sound(old_activate))
 	assert_str(Sfx.button_sound(tile)).is_not_empty()
 
@@ -280,7 +280,7 @@ func test_skip_for_the_rest_of_the_turn_declines_from_the_tile_layout() -> void:
 
 func test_hovering_a_tile_shows_its_trap_and_lights_its_set_card() -> void:
 	await _trap_window([FORCEFIELD, RALLY])
-	var tile := _tiles()[1] as GamePromptBanner.AnswerTile
+	var tile := _tiles()[1] as AnswerTile
 	var uid := int(tile.card.view["uid"])
 	var field: CardWidget = gs.fx_slot_item(gs.me(), "backrow", int(m.cards[uid]["slot"]))["widget"]
 	# Act
@@ -288,20 +288,20 @@ func test_hovering_a_tile_shows_its_trap_and_lights_its_set_card() -> void:
 	await get_tree().create_timer(0.4).timeout
 	# Assert: Card details shows the Trap; its set card on the Field glows gold
 	assert_int(int(gs.details.log_card.get("uid", -1))).is_equal(uid)
-	assert_object(gs.prompt.peeked()).is_same(tile.card)
+	assert_object(gs.prompt.peek.card()).is_same(tile.card)
 	assert_float(field.fx_glow.a).is_greater(0.5)
 	assert_int(gs.targeting.hover_opt).is_equal(int(tile.get_meta("option")))
 	# Leaving ends both
 	tile.mouse_exited.emit()
 	await get_tree().create_timer(0.5).timeout
-	assert_object(gs.prompt.peeked()).is_null()
+	assert_object(gs.prompt.peek.card()).is_null()
 	assert_float(field.fx_glow.a).is_less(0.05)
 	assert_int(gs.targeting.hover_opt).is_equal(-1)
 
 
 func test_right_clicking_a_tile_inspects_its_trap_and_does_not_activate_it() -> void:
 	await _trap_window([FORCEFIELD])
-	var tile := _tiles()[0] as GamePromptBanner.AnswerTile
+	var tile := _tiles()[0] as AnswerTile
 	var seen := []
 	tile.inspect.connect(func(): seen.append(true))
 	var ev := InputEventMouseButton.new()
@@ -321,18 +321,18 @@ func test_the_tiles_come_in_one_after_another_and_stay_still_under_reduce_motion
 		assert_float((t as Control).modulate.a).is_equal_approx(1.0, 0.01)
 	# Under Reduce motion a new prompt shows at rest at once
 	UIStyle.reduce_motion = true
-	gs.prompt._trap_intro_pid = -2
+	gs.prompt.strip.forget_intro()
 	gs.prompt.prompt_sig = 0
 	gs.prompt.render()
 	await await_idle_frame()
 	for t in _tiles():
 		assert_float((t as Control).modulate.a).is_equal(1.0)
-		assert_bool((t as GamePromptBanner.AnswerTile).card.scale.is_equal_approx(Vector2.ONE)).is_true()
+		assert_bool((t as AnswerTile).card.scale.is_equal_approx(Vector2.ONE)).is_true()
 
 
 func test_the_intro_starts_each_part_hidden_with_motion_on() -> void:
 	await _trap_window([FORCEFIELD, RALLY])
-	gs.prompt._trap_intro_pid = -2
+	gs.prompt.strip.forget_intro()
 	gs.prompt.prompt_sig = 0
 	gs.prompt.render()
 	var tiles := _tiles()
@@ -343,7 +343,7 @@ func test_the_intro_starts_each_part_hidden_with_motion_on() -> void:
 # ---------------------------------------------------------------- helpers
 
 func _tiles() -> Array:
-	return gs.prompt.trap_tiles.get_children().filter(func(t): return not (t as Node).is_queued_for_deletion())
+	return gs.prompt.strip.trap_tiles.get_children().filter(func(t): return not (t as Node).is_queued_for_deletion())
 
 
 func _enter() -> InputEventKey:

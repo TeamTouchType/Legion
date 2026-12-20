@@ -147,9 +147,9 @@ static func styles(kind: String) -> Dictionary:
 				sb.content_margin_right = 6
 				e[k] = sb
 			return e
-	var danger := kind == "danger"
-	var line := Color(0.91, 0.34, 0.29, 0.55) if danger else Gilt.LINE
-	var hot := Color(1.0, 0.54, 0.48, 0.9) if danger else Color(Gilt.GOLD_HI, 0.85)
+	var is_danger := kind == "danger"
+	var line := Color(0.91, 0.34, 0.29, 0.55) if is_danger else Gilt.LINE
+	var hot := Color(1.0, 0.54, 0.48, 0.9) if is_danger else Color(Gilt.GOLD_HI, 0.85)
 	return {
 		"normal": _box(Color(0.051, 0.043, 0.039, 0.85), line),
 		"hover": _box(Color(0.12, 0.095, 0.06, 0.92), hot),
@@ -361,13 +361,14 @@ class LinePulse extends Control:
 		return _mat.get_shader_parameter(p)
 
 	## The glow in red (a warning) or the gold it was made with.
-	func set_warn(on: bool) -> void:
-		# 14 Dec 2026: a pulse made for a button already in warning has no tint set yet (the shader's default gold):
-		# nothing to remember then, and turning the warning off restores the default (null clears the parameter).
+	func set_warn(warn_on: bool) -> void:
+		# A pulse made for a button already in warning has no tint set yet (the shader's default gold): nothing to
+		# remember then, and turning the warning off restores the default (null clears the parameter).
 		var now: Variant = _mat.get_shader_parameter("tint")
 		if not has_meta(&"gold_tint") and now != null and now != WARN_GLOW:
 			set_meta(&"gold_tint", now)
-		_mat.set_shader_parameter("tint", WARN_GLOW if on else get_meta(&"gold_tint", null))
+		var gold: Variant = get_meta(&"gold_tint") if has_meta(&"gold_tint") else null
+		_mat.set_shader_parameter("tint", WARN_GLOW if warn_on else gold)
 
 	func _sync() -> void:
 		_mat.set_shader_parameter("glow", glow())

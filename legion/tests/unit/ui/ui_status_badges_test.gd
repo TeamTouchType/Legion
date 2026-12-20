@@ -17,7 +17,6 @@ func test_reveal_has_no_status_art() -> void:
 	assert_object(CardStatusIcons.badge("reveal")).is_null()
 	assert_object(CardStatusIcons.texture("reveal")).is_null()
 	assert_bool(CardStatusIcons.ACCENT.has("reveal")).is_false()
-	assert_bool(UIStyle.STATUS_SHORT.has("reveal")).is_false()
 
 
 func test_every_status_has_an_enamelled_badge() -> void:
@@ -48,12 +47,18 @@ func test_kind_of_matches_the_buff_and_debuff_lists() -> void:
 
 
 func test_a_field_card_row_still_holds_four_bigger_badges() -> void:
-	var a: Array = CardLayouts.FIELD["icons"]
-	var size := float(a[3])
-	var gap := size * CardStatusIcons.GAP_K
-	var per_row := int(floor((float(a[1]) - float(a[0]) + gap) / (size + gap)))
-	assert_float(size).is_greater_equal(17.0)
-	assert_int(per_row).is_equal(4)
+	var w: CardWidget = auto_free(CardWidget.new())
+	w.setup({"uid": 1, "id": 1, "name": "Basic Mage", "category": "unit", "cost": 1, "printed_cost": 1, "zone": "unit", "face_up": true,
+		"statuses": {"burn": 1, "poison": 1, "curse": 1, "blind": 1}, "race": "Mage", "type": "Fire", "atk": 8, "def": 8}, "board")
+	add_child(w)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var hits := w.status_hits()
+	assert_int(hits.size()).is_equal(4)
+	for h in hits:
+		var r: Rect2 = h["rect"]
+		assert_float(r.size.y).is_greater_equal(17.0)
+		assert_float(r.position.y).is_equal_approx((hits[0]["rect"] as Rect2).position.y, 0.01)
 
 
 func test_the_icon_hit_records_its_status_key() -> void:

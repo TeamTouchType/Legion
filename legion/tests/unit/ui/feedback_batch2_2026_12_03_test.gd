@@ -13,8 +13,6 @@ const INTO_THE_VOID := 101   # Spell: On Activation + On Leave
 const BAHATIA := 141         # Tribute Materials, Once Per Turn, Ongoing, On Leave
 
 
-func after_test() -> void:
-	NetSession.lan_enabled = false   # the LAN switch is left off, as shipped
 
 
 func _face(id: int) -> String:
@@ -136,16 +134,14 @@ func test_series_panels_have_no_draft_summary() -> void:
 	var opts := SessionOptions.new()
 	opts.series["deck_mode"] = "draft"
 	var mm: MainMenu = auto_free(MainMenu.new(opts))
-	NetSession.lan_enabled = true   # the Host LAN panel exists only while the LAN switch is on
-	for t in ["host_online", "bot", "host_lan"]:
+	for t in ["host_online", "bot"]:
 		# Act
-		var p: Control = auto_free(mm._leaf_panel(t))
+		var p: Control = auto_free(UiProbe.leaf_panel(mm, t))
 		# Assert
 		assert_object(p.find_child("DraftSummary", true, false)).override_failure_message(t).is_null()
 		for l in p.find_children("*", "Label", true, false):
 			assert_bool((l as Label).text.to_upper().contains("EACH PLAYER DRAFTS")).override_failure_message(t).is_false()
 	# The draft count keeps its default: no stale quota is ever sent.
 	assert_bool(opts.series.has("draft_quota")).is_false()
-	# Owner, 10 Dec 2026, batch b (#18): the lobby and Versus Bot open with nothing preselected; the dev-only panels
-	# built after them (Host LAN) shows Custom decks.
-	assert_str(String(opts.series["deck_mode"])).is_equal("starter")
+	# Owner, 10 Dec 2026, batch b (#18): the lobby and Versus Bot open with nothing preselected.
+	assert_str(String(opts.series["deck_mode"])).is_empty()

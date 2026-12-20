@@ -14,13 +14,13 @@ var up: TelemetryUploader
 
 
 func before_test() -> void:
-	_wipe(ROOT)
+	TestFiles.wipe_dir(ROOT)
 	clock = [1_700_000_000_000]
 	_build()
 
 
 func after_test() -> void:
-	_wipe(ROOT)
+	TestFiles.wipe_dir(ROOT)
 
 
 func _build() -> void:
@@ -32,17 +32,6 @@ func _build() -> void:
 	up = TelemetryUploader.new(ob, auth, fake, BASE)
 	up.now_ms = func() -> int: return clock[0]
 	up.rng.seed = 5
-
-
-func _wipe(path: String) -> void:
-	var da := DirAccess.open(path)
-	if da == null:
-		return
-	for d in da.get_directories():
-		_wipe(path.path_join(d))
-	for f in da.get_files():
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
 
 
 func _queue(id: String = "game_g1") -> void:

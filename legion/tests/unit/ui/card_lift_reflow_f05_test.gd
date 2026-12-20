@@ -66,8 +66,8 @@ func test_rules_back_is_laid_out_at_the_resting_size_when_lifted() -> void:
 	var rest_ps: Vector2 = w._paint.ps
 	await _trace_at(w, 1.25)
 	assert_vector(w._paint.ps).is_equal(rest_ps)
-	var a: Dictionary = GiltCardFace.back_plan(_SPELL, rest_ps)
-	var b: Dictionary = GiltCardFace.back_plan(_SPELL, w._paint.ps)
+	var a: Dictionary = CardRulesBack.plan(_SPELL, rest_ps)
+	var b: Dictionary = CardRulesBack.plan(_SPELL, w._paint.ps)
 	assert_float(float(a["lay"]["h"])).is_equal(float(b["lay"]["h"]))
 
 

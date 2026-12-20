@@ -53,7 +53,7 @@ const SWEEP_ONCE := "once"
 ## hover_stops + hover_colors (the MENU hover gradient; the same as the fill otherwise), outline
 ## (px) + outline_color, shadows (Array of {offset, blur, color}, front layer first), glow (px) +
 ## glow_color, hover_glow (glow px shown only while hovered), sweep (SWEEP_*), underline (bool).
-static func params(tier: int) -> Dictionary:
+static func params(tier_id: int) -> Dictionary:
 	var gold_stops := PackedFloat32Array([0.0, 0.45, 0.55, 1.0])
 	var screen_stops := PackedFloat32Array([0.0, 0.5, 1.0])
 	var screen_cols := PackedColorArray([Color("f6dc96"), Color("d4a64a"), Color("a97c34")])
@@ -61,9 +61,9 @@ static func params(tier: int) -> Dictionary:
 		{"offset": Vector2(0, 2), "blur": 0.0, "color": Color(0, 0, 0, 0.8)},
 		{"offset": Vector2(0, 4), "blur": 8.0, "color": Color(0, 0, 0, 0.5)},
 	]
-	match tier:
+	match tier_id:
 		Tier.HERO, Tier.HERO_DEFEAT:
-			var defeat := tier == Tier.HERO_DEFEAT
+			var defeat := tier_id == Tier.HERO_DEFEAT
 			var cols := PackedColorArray([Color("ffd0c4"), Color("e8605a"), Color("8e2a22"), Color("c4473d")]) if defeat \
 				else PackedColorArray([Color("fff1c4"), Color("f0cf7a"), Color("b8862e"), Color("e2b75a")])
 			return {
@@ -134,10 +134,10 @@ static func blur_layers(px: float) -> int:
 
 
 ## A new title showing `text` in `tier` (font size `size`, 0 = the tier's default size).
-static func make(p_text: String, p_tier: int = Tier.SCREEN, size: int = 0) -> TitleText:
+static func make(p_text: String, p_tier: int = Tier.SCREEN, px: int = 0) -> TitleText:
 	var t := TitleText.new()
 	t.tier = p_tier
-	t.font_size = size
+	t.font_size = px
 	t.text = p_text
 	return t
 
@@ -147,7 +147,7 @@ static func make(p_text: String, p_tier: int = Tier.SCREEN, size: int = 0) -> Ti
 ## colour API: setting `label.text` or its "font_color" override later updates the title. Flat tiers
 ## (SECTION, MENU at rest) follow the label's font colour; gradient tiers ignore it. Calling it again
 ## re-tiers the existing overlay. Returns the overlay.
-static func apply(label: Label, p_tier: int, size: int = 0) -> TitleText:
+static func apply(label: Label, p_tier: int, px: int = 0) -> TitleText:
 	var t: TitleText = label.get_meta(&"title_text") if label.has_meta(&"title_text") else null
 	if t == null or not is_instance_valid(t):
 		t = TitleText.new()
@@ -160,7 +160,7 @@ static func apply(label: Label, p_tier: int, size: int = 0) -> TitleText:
 	t._mirror = label
 	t.tier = p_tier
 	var p := params(p_tier)
-	var fs := size
+	var fs := px
 	if fs <= 0:
 		fs = label.get_theme_font_size("font_size") if label.has_theme_font_size_override("font_size") else int(p["size"])
 	t.font_size = fs
@@ -190,23 +190,6 @@ func _reserve_underline() -> void:
 		_mirror.custom_minimum_size.y = base
 
 
-## Label-only fallback: the tier's font, its mid fill colour, outline and front (hard) shadow on
-## the Label itself. No gradient, glow, sweep or underline. `size` 0 = the tier's default.
-static func style_label(label: Label, p_tier: int, size: int = 0) -> void:
-	var p := params(p_tier)
-	var cols: PackedColorArray = p["colors"]
-	label.add_theme_font_override("font", tier_font(p_tier))
-	label.add_theme_font_size_override("font_size", size if size > 0 else int(p["size"]))
-	label.add_theme_color_override("font_color", cols[cols.size() / 2] if cols.size() > 2 else cols[0])
-	label.add_theme_color_override("font_outline_color", p["outline_color"])
-	label.add_theme_constant_override("outline_size", roundi(float(p["outline"]) * 2.0))
-	var sh: Dictionary = (p["shadows"] as Array)[0]
-	label.add_theme_color_override("font_shadow_color", sh["color"])
-	label.add_theme_constant_override("shadow_offset_x", roundi((sh["offset"] as Vector2).x))
-	label.add_theme_constant_override("shadow_offset_y", roundi((sh["offset"] as Vector2).y))
-	label.add_theme_constant_override("shadow_outline_size", roundi(float(p["outline"]) * 2.0))
-
-
 ## Cinzel at the tier's weight and glyph spacing (cached).
 static func tier_font(p_tier: int) -> Font:
 	var p := params(p_tier)
@@ -221,7 +204,7 @@ static func tier_font(p_tier: int) -> Font:
 
 
 ## Cap height (px) of `font` at `size`, measured from the "H" glyph outline (cached per font).
-static func cap_height(font: Font, size: int) -> float:
+static func cap_height(font: Font, px: int) -> float:
 	var id := font.get_instance_id()
 	if not _cap_ratio.has(id):
 		var ratio := CAP_RATIO_FALLBACK
@@ -239,7 +222,7 @@ static func cap_height(font: Font, size: int) -> float:
 				ratio = -top / 100.0
 				break
 		_cap_ratio[id] = ratio
-	return float(_cap_ratio[id]) * float(size)
+	return float(_cap_ratio[id]) * float(px)
 
 
 static func _is_flat(p_tier: int) -> bool:
@@ -672,9 +655,9 @@ func _sync_from_label() -> void:
 		horizontal_alignment = l.horizontal_alignment
 	if vertical_alignment != l.vertical_alignment:
 		vertical_alignment = l.vertical_alignment
-	var wrap := l.autowrap_mode != TextServer.AUTOWRAP_OFF
-	if autowrap != wrap:
-		autowrap = wrap
+	var wraps := l.autowrap_mode != TextServer.AUTOWRAP_OFF
+	if autowrap != wraps:
+		autowrap = wraps
 	var trim := l.clip_text or l.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING
 	if ellipsis != trim:
 		ellipsis = trim

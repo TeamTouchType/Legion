@@ -30,8 +30,6 @@ const LOOK := {
 	"removed": ["minus", Color("e8605a")],
 	"changed": ["refresh-cw", Color("e6dccb")],
 }
-## The reward kinds (GameRewardPanels.reward_kind) that add a card.
-const ADDS := ["draft", "add", "duplicate", "extra_basic"]
 
 ## The parsed entry (see entry_of).
 var entry: Dictionary = {}
@@ -54,7 +52,7 @@ func _init(text: String = "", card_size: Vector2 = CARD) -> void:
 	card = CardWidget.new()
 	card.name = "Card"
 	var id := int(entry.get("id", -1))
-	card.setup(GameRewardPanels.card_view(Series.card_summary(id), entry.get("upgrades", [])) if id >= 0 else {}, "hand")
+	card.setup(DeckView.card_view(Series.card_summary(id), entry.get("upgrades", [])) if id >= 0 else {}, "hand")
 	GameUi.resize_card(card, card_px)
 	card.position = Vector2(0, over)
 	card.flip_on_hover = false
@@ -100,10 +98,10 @@ func _place_card() -> void:
 		card.pivot_offset = card_px / 2.0
 
 
-## What a `taken` sentence was about: {kind (GameRewardPanels.reward_kind), change ("added", "upgraded",
+## What a `taken` sentence was about: {kind (RewardRules.reward_kind), change ("added", "upgraded",
 ## "removed", "changed"), id (the card, -1 when it is not found), upgrades (the new upgrade's key, upgrades)}.
 static func entry_of(text: String) -> Dictionary:
-	var k := GameRewardPanels.reward_kind(text)
+	var k := RewardRules.reward_kind(text)
 	var kind := String(k["kind"])
 	var detail := String(k["detail"])
 	var out := {"kind": kind, "change": "added", "id": -1, "upgrades": []}

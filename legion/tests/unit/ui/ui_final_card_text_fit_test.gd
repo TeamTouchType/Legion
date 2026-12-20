@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## Rules text fit on the Gilt card (UI redesign, owner 5 Dec 2026; replaces the final review #13 checks of the
 ## old tall face, which printed rules on the front). The rules now live on the flipped back
-## (GiltCardFace.draw_rules_back): for every card, at every size that flips, the whole text fits the back's
+## (CardRulesBack.draw): for every card, at every size that flips, the whole text fits the back's
 ## content box (the layout steps the type down until it does), and at the reading sizes it stays readable.
 ## Owner, 6 Dec 2026 (C3): the back has no ATK / DEF badges and its text is set at the largest size that fits,
 ## so a short text grows (to GiltCardFace.BACK_K_MAX) and a long one fills most of the box.
@@ -28,7 +28,7 @@ func test_every_rules_back_fits_its_box_at_every_size() -> void:
 	for d in CardDB.all():
 		var v := MatchView.def_view(int(d["id"]))
 		for w in WIDTHS:
-			var plan := GiltCardFace.back_plan(v, Vector2(w, w / GiltCardFace.ASPECT))
+			var plan := CardRulesBack.plan(v, Vector2(w, w / GiltCardFace.ASPECT))
 			var box: Rect2 = plan["rect"]
 			if float(plan["lay"]["h"]) > box.size.y + 0.5:
 				bad.append("%s @%d: %.1f > %.1f" % [d["name"], int(w), float(plan["lay"]["h"]), box.size.y])
@@ -48,7 +48,7 @@ func test_every_rules_back_fills_its_box() -> void:
 	for d in CardDB.all():
 		var v := MatchView.def_view(int(d["id"]))
 		for w in WIDTHS:
-			var plan := GiltCardFace.back_plan(v, Vector2(w, w / GiltCardFace.ASPECT))
+			var plan := CardRulesBack.plan(v, Vector2(w, w / GiltCardFace.ASPECT))
 			var box: Rect2 = plan["rect"]
 			assert_float(box.size.y).is_greater_equal(_content(w).y - 0.01)
 			if float(plan["lay"]["k"]) >= GiltCardFace.BACK_K_MAX:
@@ -66,7 +66,7 @@ func test_rules_back_body_stays_readable_at_reading_sizes() -> void:
 		for w in WIDTHS:
 			if w < READ_WIDTH:
 				continue
-			var lay: Dictionary = GiltCardFace.back_plan(v, Vector2(w, w / GiltCardFace.ASPECT))["lay"]
+			var lay: Dictionary = CardRulesBack.plan(v, Vector2(w, w / GiltCardFace.ASPECT))["lay"]
 			for it in lay["items"]:
 				if String(it["kind"]) == "text":
 					var tp: TextParagraph = it["tp"]
@@ -90,7 +90,7 @@ func test_rules_back_keeps_the_card_wording_verbatim() -> void:
 	# Every section of the card's text_parts appears on the back word for word.
 	for id in [36, 146, 13]:
 		var v := MatchView.def_view(id)
-		var lay := GiltCardFace._layout_at(v, GiltRulesBlock.sections_of(v), 500.0, 1.0, 1.0)
+		var lay := CardRulesBack.layout_at(v, GiltRulesBlock.sections_of(v), 500.0, 1.0, 1.0)
 		var shown := []
 		for it in lay["items"]:
 			if String(it["kind"]) == "text":

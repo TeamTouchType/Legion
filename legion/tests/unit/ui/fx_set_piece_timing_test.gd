@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## 2026-11-10: the Divine Serpent 30-damage combo is gone from the cards, so the tests that played it
 ## for real were removed; FxSerpent stays reachable only through hand-built events.
 ## D8 / B5 / D6 (owner feedback 2026-10-20): the set pieces keep the FX queue in step with the log.
@@ -75,13 +75,6 @@ func _special(kind: String) -> Array:
 	return [m, since]
 
 
-func _screen() -> GameScreen:
-	var gs: GameScreen = auto_free(GameScreen.new())
-	gs.size = Vector2(1600, 1000)
-	add_child(gs)
-	return gs
-
-
 func _tags(plan: Array, prefix: String) -> Array:
 	return plan.filter(func(s): return String(s["tag"]).begins_with(prefix))
 
@@ -100,11 +93,9 @@ func test_other_damage_and_destruction_is_not_the_serpent_strike() -> void:
 	assert_dict(FxSerpent.detect(anon, func(_id: int) -> String: return "Divine Serpent - Head")).is_empty()
 
 
-
-
 ## Real milliseconds into the strike (past the Soul arrival, before the impact).
 func _wait_ms() -> float:
-	return (FxPlayer.TRANSIENT_HOLD + 0.3) * 1000.0 * UIStyle.dur(1.0)
+	return (FxBatchPlanner.TRANSIENT_HOLD + 0.3) * 1000.0 * UIStyle.dur(1.0)
 
 
 # ---------------------------------------------------------------- D8: special-summon set pieces
@@ -115,7 +106,7 @@ func test_each_special_summon_plays_one_set_piece_that_holds_its_batch() -> void
 		var m: MatchEngine = r[0]
 		var ev := _batch(m, m.active, int(r[1]))
 		assert_int(ev.filter(func(e): return e["k"] == "material").size()).is_greater(0)
-		var gs := _screen()
+		var gs := game_screen()
 		await await_idle_frame()
 		gs.fx.play(ev, {})
 		var plan: Array = gs.fx.last_plan
@@ -162,7 +153,7 @@ func test_arcane_and_spirit_play_one_long_cue_with_the_climax_on_its_impact() ->
 func test_set_piece_skips_cleanly_on_click() -> void:
 	var r := _special("fusion")
 	var m: MatchEngine = r[0]
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	gs.fx.play(_batch(m, m.active, int(r[1])), {})
 	await await_millis(300)
@@ -199,7 +190,7 @@ func test_sacrifice_is_a_presentation_event_before_its_ap() -> void:
 
 func test_sacrifice_plays_then_the_ap_gain_lands_with_its_embers_for_both_seats() -> void:
 	for viewer in [1, 0]:   # turn 2: seat 1 sacrifices; seat 0 is the opponent watching
-		var gs := _screen()
+		var gs := game_screen()
 		await await_idle_frame()
 		gs.fx.play(_sacrifice_batch(viewer), {})
 		var plan: Array = gs.fx.last_plan
@@ -216,7 +207,7 @@ func test_sacrifice_plays_then_the_ap_gain_lands_with_its_embers_for_both_seats(
 
 func test_every_hp_and_ap_change_has_exactly_one_sound() -> void:
 	var ev := [{"k": "hp", "p": 0, "d": -4}, {"k": "hp", "p": 1, "d": 6}, {"k": "ap", "p": 0, "d": 2}, {"k": "ap", "p": 1, "d": -1}]
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	gs.fx.play(ev, {})
 	var plan: Array = gs.fx.last_plan

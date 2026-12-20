@@ -37,7 +37,7 @@ func _screen(sz: Vector2) -> Array:
 
 
 func _set_trap(m: MatchEngine, p: int, slot: int) -> void:
-	var trap := m._create_instance(192, p)
+	var trap := TB.instance(m, 192, p)
 	m.cards[trap]["zone"] = "backrow"
 	m.cards[trap]["slot"] = slot
 	m.cards[trap]["ctl"] = p
@@ -73,7 +73,7 @@ func test_field_cards_and_set_cards_are_drawn_at_the_board_scale() -> void:
 	var host: LocalHost = pair[1]
 	var m: MatchEngine = host.series.game
 	var me := gs.me()
-	var uid := m._create_instance(1, me)
+	var uid := TB.instance(m, 1, me)
 	m.cards[uid]["zone"] = "limbo"
 	m.place_unit(uid, me, 1, "atk")
 	_set_trap(m, me, 2)

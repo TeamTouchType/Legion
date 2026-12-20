@@ -1,6 +1,6 @@
 class_name FxStatusArt
 extends Control
-## L8 (owner feedback 2026-11-05): the animated look of one status event on a card, drawn over the
+## The animated look of one status event on a card, drawn over the
 ## card's box (this node's rect) as `t` runs 0 -> 1. FxStatus creates two of these per event: a normal
 ## pass (goo, smoke, mist, cracks, shadows) and an additive pass (`glow`: fire, arcs, light, sparkles),
 ## and tweens their `t` together. Pure drawing, click-through, deterministic for a given `seed`.
@@ -26,8 +26,7 @@ var seed_value := 0
 ## Animation progress 0 -> 1; redraws on every change.
 var t: float = 0.0: set = _set_t
 
-static var _soft_tex: GradientTexture2D
-## Shield (owner, 9 Dec 2026): the right half of the heater shield's outline in unit space (1 wide; the top centre
+## Shield: the right half of the heater shield's outline in unit space (1 wide; the top centre
 ## at y -0.65, the point at y 0.65), top centre first: the badge glyph's outline (tools/gen_status_badges.py).
 static var _shield_half := PackedVector2Array()
 ## The Shield look's timeline (fractions of its length): the outline traced by FORM_END, the field lit from
@@ -52,44 +51,22 @@ func _set_t(v: float) -> void:
 	queue_redraw()
 
 
-## A soft round white dot (radial falloff), shared by every instance: tinted for glows, smoke and goo.
-static func soft_texture() -> GradientTexture2D:
-	if _soft_tex == null:
-		var g := Gradient.new()
-		g.set_color(0, Color(1, 1, 1, 1))
-		g.set_color(1, Color(1, 1, 1, 0))
-		g.add_point(0.45, Color(1, 1, 1, 0.55))
-		_soft_tex = GradientTexture2D.new()
-		_soft_tex.gradient = g
-		_soft_tex.fill = GradientTexture2D.FILL_RADIAL
-		_soft_tex.fill_from = Vector2(0.5, 0.5)
-		_soft_tex.fill_to = Vector2(1.0, 0.5)
-		_soft_tex.width = 64
-		_soft_tex.height = 64
-	return _soft_tex
-
-
 # ---------------------------------------------------------------- helpers
 
 ## Deterministic pseudo-random number in [0, 1) for particle `i` and channel `salt`.
 func _rnd(i: int, salt: int = 0) -> float:
-	var v := sin(float(i) * 12.9898 + float(salt) * 78.233 + float(seed_value) * 0.1731) * 43758.5453
-	return v - floor(v)
-
-
-static func _ss(a: float, b: float, x: float) -> float:
-	return smoothstep(a, b, x)
+	return FxMath.rnd(i, salt, float(seed_value) * 0.1731)
 
 
 ## Fade-in over [0, a], fade-out over [b, 1].
 func _env(a: float, b: float) -> float:
-	return _ss(0.0, a, t) * (1.0 - _ss(b, 1.0, t))
+	return smoothstep(0.0, a, t) * (1.0 - smoothstep(b, 1.0, t))
 
 
 func _soft(c: Vector2, r: float, col: Color) -> void:
 	if r <= 0.1 or col.a <= 0.003:
 		return
-	draw_texture_rect(soft_texture(), Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false, col)
+	draw_texture_rect(FxGfx.soft_dot(), Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false, col)
 
 
 func _u() -> float:
@@ -142,13 +119,13 @@ func _poison(k: float) -> void:
 			var bt := fposmod(t * 1.6 - _rnd(i, 3) * 0.6, 1.0)
 			var p := Vector2(s.x * (0.12 + 0.76 * _rnd(i, 1)), s.y * (0.95 - 0.7 * bt))
 			var r := u * (2.0 + 3.5 * _rnd(i, 2)) * k
-			var a := env * (1.0 - _ss(0.75, 1.0, bt))
+			var a := env * (1.0 - smoothstep(0.75, 1.0, bt))
 			draw_arc(p, r, 0.0, TAU, 20, Color(0.7, 1.0, 0.4, 0.8 * a), maxf(1.0, u * 0.9), true)
 			_soft(p + Vector2(-r, -r) * 0.35, r * 0.55, Color(1, 1, 1, 0.45 * a))
 		return
 	draw_rect(Rect2(Vector2.ZERO, s), Color(0.06, 0.2, 0.03, 0.3 * env))
-	var drip_t := 1.0 - pow(1.0 - _ss(0.0, 0.6, t), 2.0)
-	var fade := 1.0 - _ss(0.7, 1.0, t)
+	var drip_t := 1.0 - pow(1.0 - smoothstep(0.0, 0.6, t), 2.0)
+	var fade := 1.0 - smoothstep(0.7, 1.0, t)
 	var body := Color(0.11, 0.36, 0.06, 0.96 * fade)
 	var mid := Color(0.24, 0.6, 0.1, 0.96 * fade)
 	var lit := Color(0.68, 0.98, 0.36, 0.9 * fade)
@@ -167,7 +144,7 @@ func _poison(k: float) -> void:
 		draw_circle(tip + Vector2(-w * 0.28, -w * 0.3), w * 0.2, lit, true, -1.0, true)
 		# A droplet that falls from the longest strands.
 		if _rnd(i, 7) > 0.55:
-			var dt := _ss(0.45, 0.95, t)
+			var dt := smoothstep(0.45, 0.95, t)
 			if dt > 0.0:
 				var dp := tip + Vector2(0, s.y * 0.5 * dt * dt + w)
 				draw_circle(dp, w * 0.42, Color(mid, mid.a * (1.0 - dt)), true, -1.0, true)
@@ -190,7 +167,7 @@ func _poison(k: float) -> void:
 func _burn(k: float) -> void:
 	var u := _u()
 	var s := size
-	var flare := _ss(0.0, 0.3, t) * (1.0 - _ss(0.55, 1.0, t))
+	var flare := smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(0.55, 1.0, t))
 	if not glow:
 		draw_rect(Rect2(Vector2.ZERO, s), Color(0.25, 0.03, 0.0, 0.3 * flare))
 		return
@@ -253,27 +230,27 @@ func _paralyse(k: float) -> void:
 		_soft(c, u * 9.0 * k * flick, Color(1.0, 0.95, 0.5, 0.7 * env))
 
 
-## Shield (owner, 9 Dec 2026; key "eternal"): a gold shield forms over the unit. Its rim is traced from the top
+## Shield (key "eternal"): a gold shield forms over the unit. Its rim is traced from the top
 ## down both sides to the point, its field fills with light and a gleam crosses it, then it settles onto the card
 ## (a little smaller, a bright pulse) and fades as its badge lands in the status row (FxStatus._stamp).
 func _eternal(k: float) -> void:
 	var u := _u()
 	var s := size
-	var form := _ss(0.0, SHIELD_FORM_END, t)
-	var settle := _ss(SHIELD_FORM_END, SHIELD_SETTLE_END, t)
-	var fade := 1.0 - _ss(0.68, 1.0, t)
+	var form := smoothstep(0.0, SHIELD_FORM_END, t)
+	var settle := smoothstep(SHIELD_FORM_END, SHIELD_SETTLE_END, t)
+	var fade := 1.0 - smoothstep(0.68, 1.0, t)
 	var w := s.x * SHIELD_W * k * lerpf(1.12, 1.0, settle)
 	var c := Vector2(s.x / 2.0, s.y * SHIELD_Y - (1.0 - form) * s.y * 0.05)
 	var poly := shield_outline(c, w)
-	var lit := _ss(SHIELD_FILL_AT, SHIELD_FORM_END + 0.08, t) * fade
+	var lit := smoothstep(SHIELD_FILL_AT, SHIELD_FORM_END + 0.08, t) * fade
 	if not glow:
 		# A dark bronze body, so the gold reads over bright art.
 		draw_colored_polygon(poly, Color(0.2, 0.12, 0.02, 0.4 * lit))
 		return
-	var pulse := settle * (1.0 - _ss(SHIELD_SETTLE_END, 0.8, t))   # the settle's bright beat
+	var pulse := settle * (1.0 - smoothstep(SHIELD_SETTLE_END, 0.8, t))   # the settle's bright beat
 	_soft(c, w * 1.05, Color(1.0, 0.8, 0.35, (0.3 * form + 0.25 * pulse) * fade))
 	draw_colored_polygon(poly, Color(1.0, 0.8, 0.38, (0.2 + 0.15 * pulse) * lit))
-	_shield_gleam(poly, c, w, _ss(0.34, 0.72, t), Color(1.0, 0.98, 0.85, 0.4 * lit))
+	_shield_gleam(poly, c, w, smoothstep(0.34, 0.72, t), Color(1.0, 0.98, 0.85, 0.4 * lit))
 	var inner := shield_outline(c, w * 0.8)
 	inner.append(inner[0])
 	draw_polyline(inner, Color(1.0, 0.9, 0.6, 0.55 * lit), maxf(1.0, u * 1.1), true)
@@ -295,7 +272,7 @@ func _cleanse(k: float) -> void:
 	var u := _u()
 	var s := size
 	var env := _env(0.08, 0.7)
-	var y := lerpf(-s.y * 0.25, s.y * 1.25, _ss(0.0, 0.7, t))
+	var y := lerpf(-s.y * 0.25, s.y * 1.25, smoothstep(0.0, 0.7, t))
 	if not glow:
 		draw_rect(Rect2(Vector2.ZERO, s), Color(0.75, 0.9, 1.0, 0.18 * env))
 		return
@@ -329,7 +306,7 @@ func _curse(k: float) -> void:
 			_soft(p, u * (14.0 + 12.0 * st) * k, Color(0.2, 0.04, 0.3, 0.75 * env * (1.0 - st * 0.6)))
 		return
 	_soft(c, s.x * 0.8 * k, Color(0.55, 0.2, 0.85, 0.4 * env))
-	var draw_k := _ss(0.05, 0.5, t)
+	var draw_k := smoothstep(0.05, 0.5, t)
 	var rad := s.x * 0.42 * k
 	var rot := t * 1.6
 	draw_arc(c, rad, rot, rot + TAU * draw_k, 48, Color(0.85, 0.6, 1.0, 0.9 * env), maxf(1.0, u * 1.6), true)
@@ -352,7 +329,7 @@ func _blind(k: float) -> void:
 	var u := _u()
 	var s := size
 	var env := _env(0.1, 0.78)
-	var close := 1.0 - pow(1.0 - _ss(0.0, 0.45, t), 3.0)
+	var close := 1.0 - pow(1.0 - smoothstep(0.0, 0.45, t), 3.0)
 	var band_y := s.y * 0.34
 	if glow:
 		for i in 7:
@@ -385,7 +362,7 @@ func _nimble(k: float) -> void:
 		return
 	for i in 7:
 		var y := s.y * (0.12 + 0.76 * (float(i) + _rnd(i, 71) * 0.5) / 7.0)
-		var head := lerpf(-s.x * 0.4, s.x * 1.5, _ss(0.0, 0.85, t - _rnd(i, 72) * 0.12))
+		var head := lerpf(-s.x * 0.4, s.x * 1.5, smoothstep(0.0, 0.85, t - _rnd(i, 72) * 0.12))
 		var tail := head - s.x * (0.55 + 0.35 * _rnd(i, 73)) * k
 		var pts := PackedVector2Array()
 		for j in 13:
@@ -403,7 +380,7 @@ func _debilitate(k: float) -> void:
 	var u := _u()
 	var s := size
 	var env := _env(0.06, 0.78)
-	var grow := _ss(0.0, 0.4, t)
+	var grow := smoothstep(0.0, 0.4, t)
 	var c := Vector2(s.x * 0.5, s.y * 0.4)
 	if glow:
 		_soft(c, u * 18.0 * k, Color(1.0, 0.85, 0.6, 0.45 * env * (1.0 - grow)))
@@ -425,7 +402,7 @@ func _debilitate(k: float) -> void:
 			draw_polyline(shown, Color(0.05, 0.03, 0.02, 0.95 * env), maxf(1.0, u * 1.3), true)
 	# Shackle bars closing at the top and bottom.
 	var bar := u * 4.0 * k
-	var close := _ss(0.2, 0.5, t)
+	var close := smoothstep(0.2, 0.5, t)
 	var col := Color(0.35, 0.32, 0.28, 0.9 * env)
 	draw_rect(Rect2(-u * 4.0, s.y * 0.62 - bar / 2.0, (s.x + u * 8.0) * close, bar), col)
 	draw_rect(Rect2(-u * 4.0, s.y * 0.62 - bar * 0.35, (s.x + u * 8.0) * close, bar * 0.25), Color(0.8, 0.76, 0.68, 0.7 * env))
@@ -438,21 +415,21 @@ func _pierce(k: float) -> void:
 	var env := _env(0.04, 0.7)
 	if not glow:
 		return
-	var go := _ss(0.0, 0.35, t)
+	var go := smoothstep(0.0, 0.35, t)
 	var a := Vector2(-s.x * 0.35, s.y * 1.1)
 	var b := Vector2(s.x * 1.25, -s.y * 0.15)
 	var tip := a.lerp(b, go)
 	var tail := a.lerp(b, maxf(0.0, go - 0.55))
 	draw_line(tail, tip, Color(0.75, 0.85, 1.0, 0.45 * env), u * 5.0 * k, true)
 	draw_line(tail, tip, Color(1, 1, 1, env), maxf(1.0, u * 1.8 * k), true)
-	var flash := _ss(0.2, 0.38, t) * (1.0 - _ss(0.4, 0.85, t))
+	var flash := smoothstep(0.2, 0.38, t) * (1.0 - smoothstep(0.4, 0.85, t))
 	var gc := Vector2(s.x * 0.62, s.y * 0.38)
 	_soft(gc, s.x * 0.5 * k, Color(0.85, 0.92, 1.0, 0.7 * flash))
 	var r := s.x * 0.55 * flash * k
 	draw_line(gc - Vector2(r, 0), gc + Vector2(r, 0), Color(1, 1, 1, flash), maxf(1.0, u * 1.5), true)
 	draw_line(gc - Vector2(0, r * 0.7), gc + Vector2(0, r * 0.7), Color(1, 1, 1, flash), maxf(1.0, u * 1.5), true)
 	# A shine sweep across the card face.
-	var sx := lerpf(-s.x * 0.3, s.x * 1.3, _ss(0.3, 0.8, t))
+	var sx := lerpf(-s.x * 0.3, s.x * 1.3, smoothstep(0.3, 0.8, t))
 	draw_colored_polygon(PackedVector2Array([Vector2(sx, 0), Vector2(sx + u * 10.0, 0), Vector2(sx - s.y * 0.3 + u * 10.0, s.y), Vector2(sx - s.y * 0.3, s.y)]), Color(1, 1, 1, 0.22 * env))
 
 
@@ -465,7 +442,7 @@ func _medic(k: float) -> void:
 		return
 	var c := s / 2.0
 	_soft(c, s.x * 0.9 * k, Color(0.3, 1.0, 0.55, 0.4 * env))
-	var pulse := 1.0 - pow(1.0 - _ss(0.0, 0.4, t), 3.0)
+	var pulse := 1.0 - pow(1.0 - smoothstep(0.0, 0.4, t), 3.0)
 	var arm := s.x * 0.36 * (0.6 + 0.4 * pulse) * k
 	var th := arm * 0.36
 	var col := Color(0.75, 1.0, 0.82, 0.95 * env)
@@ -494,7 +471,7 @@ func _rune(k: float) -> void:
 		return
 	var c := s / 2.0
 	_soft(c, s.x * 0.85 * k, Color(0.3, 0.55, 1.0, 0.38 * env))
-	var shrink := lerpf(1.25, 0.95, _ss(0.0, 0.6, t))
+	var shrink := lerpf(1.25, 0.95, smoothstep(0.0, 0.6, t))
 	var rx := s.x * 0.62 * shrink * k
 	var ry := rx * 0.42
 	var spin := t * 3.2
@@ -525,16 +502,16 @@ func _retain(k: float) -> void:
 	var s := size
 	var env := _env(0.1, 0.75)
 	var c := Vector2(s.x / 2.0, s.y * 0.44)
-	var shut := 1.0 - pow(1.0 - _ss(0.15, 0.42, t), 4.0)
+	var shut := 1.0 - pow(1.0 - smoothstep(0.15, 0.42, t), 4.0)
 	var w := s.x * 0.34 * k
 	var h := w * 0.78
 	if glow:
-		var click := _ss(0.38, 0.44, t) * (1.0 - _ss(0.44, 0.75, t))
+		var click := smoothstep(0.38, 0.44, t) * (1.0 - smoothstep(0.44, 0.75, t))
 		_soft(c, s.x * 0.9 * k, Color(1.0, 0.6, 0.3, 0.3 * env))
 		_soft(c + Vector2(0, -h * 0.2), s.x * 0.45, Color(1.0, 0.9, 0.7, 0.9 * click))
 		# The chain: oval links, alternately face-on and edge-on, closing around the lock.
 		var links := 16
-		var shown := int(ceil(_ss(0.0, 0.35, t) * float(links)))
+		var shown := int(ceil(smoothstep(0.0, 0.35, t) * float(links)))
 		var rad := s.x * 0.5 * k
 		for i in shown:
 			var a := -PI / 2.0 + float(i) * TAU / float(links) + t * 0.5
@@ -568,7 +545,7 @@ func _infiltrate(k: float) -> void:
 	var u := _u()
 	var s := size
 	var env := _env(0.1, 0.75)
-	var grow := _ss(0.0, 0.5, t)
+	var grow := smoothstep(0.0, 0.5, t)
 	if glow:
 		for i in 6:
 			_soft(Vector2(s.x * _rnd(i, 101), s.y * _rnd(i, 102)), u * 3.0, Color(0.55, 0.6, 1.0, 0.5 * env))
@@ -576,7 +553,7 @@ func _infiltrate(k: float) -> void:
 	draw_rect(Rect2(Vector2.ZERO, s), Color(0.02, 0.02, 0.08, 0.35 * env))
 	for i in 8:
 		var side := i % 4
-		var f := (float(i / 4) + 0.5 + (_rnd(i, 103) - 0.5) * 0.5) / 2.0
+		var f := (float(int(i / 4.0)) + 0.5 + (_rnd(i, 103) - 0.5) * 0.5) / 2.0
 		var p0 := Vector2(s.x * f, -u * 6.0)
 		var dir := Vector2(0, 1)
 		if side == 0:
@@ -610,7 +587,7 @@ func _infiltrate(k: float) -> void:
 			right.append(pts[j] - nrm * wj)
 		if ln > u:
 			draw_ribbon(self, left, right, Color(0.01, 0.01, 0.05, 0.92 * env))
-			draw_polyline(pts.slice(0, segs / 2), Color(0.45, 0.5, 1.0, 0.35 * env), maxf(1.0, u * 0.8), true)
+			draw_polyline(pts.slice(0, int(segs / 2.0)), Color(0.45, 0.5, 1.0, 0.35 * env), maxf(1.0, u * 0.8), true)
 
 
 ## Draws a ribbon between the paired edge points `left[j]` / `right[j]` filled in `col` on `ci`. A
@@ -653,9 +630,9 @@ func _blocked() -> void:
 	var s := size
 	var c := Vector2(s.x / 2.0, s.y * 0.45)
 	var col := Color(1.0, 0.92, 0.65) if ward == "cleanse" else Color(0.72, 0.45, 1.0)
-	var hit := _ss(0.22, 0.3, t)
+	var hit := smoothstep(0.22, 0.3, t)
 	var env := _env(0.1, 0.65)
-	var flash := hit * (1.0 - _ss(0.3, 0.75, t))
+	var flash := hit * (1.0 - smoothstep(0.3, 0.75, t))
 	var r := s.x * 0.62
 	if not glow:
 		draw_circle(c, r, Color(col.darkened(0.6), 0.25 * env), true, -1.0, true)
@@ -676,24 +653,24 @@ func _blocked() -> void:
 			draw_line(ip + d * u * 3.0, ip + d * u * (6.0 + 16.0 * (1.0 - flash)), Color(1, 1, 1, flash), maxf(1.0, u * 1.2), true)
 
 
-## Shield (owner, 9 Dec 2026): a Shield stack stops a destruction. The shield appears over the unit and takes the
+## A Shield stack stops a destruction. The shield appears over the unit and takes the
 ## hit at SHIELD_HIT_AT: it jolts, flashes white and cracks from the point of impact. With stacks left
 ## (`shatter` false) it then dims and fades, cracked; its last stack shatters into shards that fall away.
 func _shield_block(shatter: bool) -> void:
 	var u := _u()
 	var s := size
-	var appear_k := _ss(0.0, 0.12, t)
-	var hit := _ss(SHIELD_HIT_AT, SHIELD_HIT_AT + 0.03, t)
-	var flash := hit * (1.0 - _ss(SHIELD_HIT_AT + 0.03, 0.5, t))
+	var appear_k := smoothstep(0.0, 0.12, t)
+	var hit := smoothstep(SHIELD_HIT_AT, SHIELD_HIT_AT + 0.03, t)
+	var flash := hit * (1.0 - smoothstep(SHIELD_HIT_AT + 0.03, 0.5, t))
 	var jolt := sin(clampf((t - SHIELD_HIT_AT) / 0.16, 0.0, 1.0) * PI) * hit
 	var w := s.x * (SHIELD_W + 0.02) * lerpf(1.1, 1.0, appear_k) * (1.0 - 0.05 * jolt)
 	var c := Vector2(s.x / 2.0, s.y * SHIELD_Y + jolt * u * 4.0)
-	var crack := _ss(SHIELD_HIT_AT + 0.01, SHIELD_CRACK_END, t)
+	var crack := smoothstep(SHIELD_HIT_AT + 0.01, SHIELD_CRACK_END, t)
 	var col := Color(1.0, 0.85, 0.42)
 	if shatter and t >= SHIELD_BREAK_AT:
 		_shield_shards(c, w, (t - SHIELD_BREAK_AT) / (1.0 - SHIELD_BREAK_AT))
 		return
-	var fade := appear_k * (1.0 - _ss(0.5, 1.0, t))
+	var fade := appear_k * (1.0 - smoothstep(0.5, 1.0, t))
 	var poly := shield_outline(c, w)
 	var rim := PackedVector2Array(poly)
 	rim.append(poly[0])
@@ -831,7 +808,7 @@ func _shield_shards(c: Vector2, w: float, p: float) -> void:
 	var outline := shield_outline(c, w)
 	var n := 7
 	var per := int(floor(float(outline.size()) / float(n)))
-	var fade := 1.0 - _ss(0.35, 1.0, p)
+	var fade := 1.0 - smoothstep(0.35, 1.0, p)
 	if fade <= 0.003:
 		return
 	var hub := c + Vector2(0.0, -0.05) * w

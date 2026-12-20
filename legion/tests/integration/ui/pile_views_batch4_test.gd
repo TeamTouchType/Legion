@@ -67,11 +67,11 @@ func test_side_panel_pile_list_is_in_index_order_and_reveals_its_rows() -> void:
 	# Act: a left click on my Spent pile opens its list in the side panel.
 	gs.selection.open_pile("spent")
 	# Assert: index order; the rows are hidden for the reveal.
-	var rows := gs.details.pile_rows()
+	var rows := gs.piles.rows()
 	assert_int(rows.size()).is_equal(6)
 	var shown: Array = rows.map(func(r): return int(m.cards[int(r.get_meta("uid"))]["id"]))
 	assert_array(shown).is_equal(ids)
-	assert_bool(CardReveal.is_playing(gs.details.pile_list)).is_true()
+	assert_bool(CardReveal.is_playing(gs.piles.list)).is_true()
 	for r in rows:
 		assert_float((r as Control).modulate.a).is_equal(0.0)
 
@@ -80,13 +80,13 @@ func test_side_panel_row_click_does_not_replay_the_reveal() -> void:
 	# Arrange: the Spent list open and settled.
 	await _fill("spent", 4)
 	gs.selection.open_pile("spent")
-	CardReveal.cancel(gs.details.pile_list)
-	var uid := int(gs.details.pile_rows()[1].get_meta("uid"))
+	CardReveal.cancel(gs.piles.list)
+	var uid := int(gs.piles.rows()[1].get_meta("uid"))
 	# Act: a row is selected (the list rebuilds with that row open).
-	gs.details.show_pile("spent", uid)
+	gs.piles.open("spent", uid)
 	# Assert
-	assert_bool(CardReveal.is_playing(gs.details.pile_list)).is_false()
-	for r in gs.details.pile_rows():
+	assert_bool(CardReveal.is_playing(gs.piles.list)).is_false()
+	for r in gs.piles.rows():
 		assert_float((r as Control).modulate.a).is_equal(1.0)
 
 
@@ -122,7 +122,7 @@ func test_series_view_deck_lists_by_index_and_reveals() -> void:
 		c["deck_index"] = deck.size()
 		deck.append(c)
 	# Act
-	var modal := gs.overlays.show_deck_list(deck, "Your deck", "Deck · 5")
+	var modal := gs.overlays.deck_modal.show_list(deck, "Your deck", "Deck · 5")
 	# Assert
 	var cards := modal.find_children("*", "CardWidget", true, false)
 	assert_array(cards.map(func(w): return int(w.view["id"]))).is_equal(ids)

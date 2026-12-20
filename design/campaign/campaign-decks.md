@@ -7,7 +7,7 @@
 - The xlsx has a *Decks* sheet (one row per deck: size and count by category) and a *Cards* sheet (the CSV rows). Tier
   bands are coloured, main-card rows are bold gold, the header is frozen and filters are on.
 
-Checker and exporter: `python3 -I legion/tools/campaign_decks.py [--export]`. Bot simulation:
+Checker and exporter: `python3 -I tools/campaign_decks.py [--export]`. Bot simulation:
 `legion/src/dev/campaign_deck_arena.gd`. The starter decks are unchanged.
 
 Every deck has a **main card**: a non-basic Unit in the deck, used as its star (map card, name and image). The campaign
@@ -142,7 +142,7 @@ Each deck has a basic unit's Type and Race (until basics run out), a faction fro
 
 ## Validation
 
-`legion/tools/campaign_decks.py` checks:
+`tools/campaign_decks.py` checks:
 - the shape: 4 combat + 2 elite decks per floor and 3 bosses;
 - every id known, collectible and not disabled;
 - Main and Extra Deck lists correct, and DeckStore's caps (99 cards, 15 Extra Deck);

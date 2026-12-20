@@ -4,6 +4,8 @@ extends GdUnitTestSuite
 ## sacrifices a better unit to bring back a worse one and stuff like that". One crafted board per rule; the bot plays
 ## seat 1 (TB.to_turn2: its Setup Phase of turn 2) unless a test says otherwise.
 
+const BotBudget := preload("res://tests/helpers/bot_budget.gd")
+
 const BASIC := TB.WATER                # Basic Mage (Water) 8/6
 const TAG_TEAM_J := 11                 # 16/12, 2 AP
 const FLEDGLING_DRAKE := 33            # 6/6: "Once Per Turn: You can apply 4 Burn to a Unit in this Column."
@@ -11,6 +13,14 @@ const VOID_BASILISK := 67              # 8/8: "On Summon: You can apply 1 Debili
 const AKAKAIJU := 79                   # 26/10: "On Summon: You can apply 1 Infiltrate to a Unit."
 const FORCEFIELD := 46                 # Sorcerer's Forcefield, a 2 AP Trap
 const LONE_WARRIOR := 38               # 24/16, 2 AP
+
+
+func before_test() -> void:
+	BotBudget.brisk()
+
+
+func after_test() -> void:
+	BotBudget.restore()
 
 
 ## Seat 1's Setup Phase of turn 2 with no AP and no Hand on either side.
@@ -243,7 +253,7 @@ func test_destroying_its_own_unit_as_a_price_is_left_to_the_trade_rule() -> void
 	pick["cancellable"] = true
 	_effect(m, src, [pick, {"op": "destroy", "target": "$u"}])
 	# Act
-	var tg := BotTargets.check(m, 1)
+	var tg := BotTargets.check(m, 1, BotForecast.new(BotWeights.new()))
 	# Assert
 	assert_bool(tg["cancel"]).is_false()
 	assert_int(int(tg["forced"])).is_equal(-1)
@@ -444,5 +454,5 @@ func test_trade_cost_counts_units_given_up_against_units_gained() -> void:
 	# Act
 	var t := b.trade(before, after)
 	# Assert: the cost is the Tag Team's worth, the gain the Basic Mage's, so the trade loses value.
-	assert_float(float(t["cost"])).is_equal_approx(BotForecast.worth(before, tt), 0.01)
+	assert_float(float(t["cost"])).is_equal_approx(b.forecast.worth(before, tt), 0.01)
 	assert_float(float(t["cost"])).is_greater(float(t["gain"]))

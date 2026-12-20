@@ -54,16 +54,12 @@ const BOARD_W := 4.0 * SIDE_W + 3.0 * UNIT + 4.0 * GAP + 2.0 * GROUP_GAP
 const BOARD_H := 2.0 * TRAP_H + 4.0 * UNIT + 4.0 * ROW_GAP + MID_GAP
 ## x of the board's centre line (board-local, scale 1): the hands fan about it.
 const MID := BOARD_W / 2.0
-## The face-down card lying in a Trap / Spell zone fills the zone: the card on its side (F12).
-const SET_CARD := Vector2(CARD.y, CARD.x)
 const SET_TOP := 0.0
 ## Corner radius of a zone.
 const ZONE_R := 5.0
 ## Empty zone fill, its line and its icon (field.html: #0B09087a, #D4AF6A47, the icon at 18 px).
 const ZONE_FILL := Color(0.043, 0.035, 0.031, 0.478)
 const ZONE_LINE := Color(0.831, 0.686, 0.416, 0.278)
-const ZONE_ICON := Color(0.831, 0.686, 0.416, 0.32)
-const ZONE_ICON_PX := 18.0
 ## The board scale is never below this (a window is never smaller than the 1600 x 1000 base).
 const SCALE_MIN := 0.8
 
@@ -76,16 +72,10 @@ const SIDE_PANEL_W := 1600.0 - SIDE_X - SIDE_RIGHT
 const SIDEBAR_W := 1600.0 - SIDE_X
 ## The three sidebar panels (game log, card details, turn panel): y and height on the design frame.
 const LOG_Y := 20.0
-const LOG_H := 232.0
-const DETAILS_Y := 264.0
-const DETAILS_H := 494.0
-const TURN_Y := 770.0
-const TURN_H := 210.0
 ## Gap between sidebar panels.
 const SIDE_GAP := 12.0
 ## The darkening band under the sidebar (Rail Shade): its left edge and width.
 const RAIL_X := SIDE_X - 12.0
-const RAIL_W := 1600.0 - RAIL_X
 
 ## The player plates: left edge, width, the opponent's top and my plate block's top.
 const PLATE_X := 24.0
@@ -126,8 +116,6 @@ const HAND_HOVER_GROW := 1.3
 const HAND_HOVER := HAND_CARD * HAND_HOVER_GROW
 ## Top of a resting hand card on the 1000 px frame (the middle card; the others sit lower on the arc).
 const HAND_TOP := 1000.0 - HAND_BOTTOM - HAND_REST.y
-## Kept for callers: the old fixed hover rise (the rise is now computed per card, GameHoverController).
-const HAND_LIFT := 26.0
 ## Narrowest a hand may be spaced (px between card left edges) before it is squeezed no further.
 const HAND_SPREAD_MIN := 34.0
 
@@ -210,8 +198,3 @@ static func pile_rect(mine: bool, zone: String) -> Rect2:
 ## The whole board block (every zone, piles and Powers included), board-local, scale 1.
 static func board_rect() -> Rect2:
 	return Rect2(0.0, 0.0, BOARD_W, BOARD_H)
-
-
-## The unit block (the three columns, both sides' unit rows), board-local, scale 1.
-static func unit_block() -> Rect2:
-	return Rect2(CX[0], ROW["ob"], CX[2] + UNIT - CX[0], ROW["mb"] + UNIT - ROW["ob"])

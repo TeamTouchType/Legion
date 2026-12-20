@@ -29,6 +29,10 @@ func start(overrides: Dictionary) -> void:
 	broadcast()
 
 
+func _exit_tree() -> void:
+	StatsObserver.release(series)
+
+
 func handle(p: int, cmd: Dictionary) -> void:
 	if String(cmd.get("t", "")) == "suspend":
 		# G01 Save and quit: the series is already saved at its checkpoint; refresh the save and

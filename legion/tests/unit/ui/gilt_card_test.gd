@@ -108,9 +108,9 @@ func test_cost_labels_follow_the_cost_kind() -> void:
 
 func test_sub_line_names_race_type_and_category() -> void:
 	var witch := _view(_find("Chaos Witch"))
-	assert_str(GiltCardFace.sub_line(witch)).is_equal("Mage · Dark · Unit")
+	assert_str(CardRulesBack.sub_line(witch)).is_equal("Mage · Dark · Unit")
 	var dome := _view(_find("Mithral Dome"))
-	assert_str(GiltCardFace.sub_line(dome)).is_equal("Trap")
+	assert_str(CardRulesBack.sub_line(dome)).is_equal("Trap")
 
 
 func test_hover_flips_only_where_asked() -> void:
@@ -218,7 +218,7 @@ func test_rules_back_has_no_stat_badges() -> void:
 	assert_bool(trace.is_empty()).is_false()   # the back was drawn (its paragraphs are traced)
 	var stats := trace.filter(func(r): return r[0] == "centred" and r.size() > 4 and String(r[4]) in ["atk", "def"])
 	assert_array(stats).is_empty()
-	var plan := GiltCardFace.back_plan(_view(_find("Chaos Witch")), Vector2(240, 240 / GiltCardFace.ASPECT))
+	var plan := CardRulesBack.plan(_view(_find("Chaos Witch")), Vector2(240, 240 / GiltCardFace.ASPECT))
 	assert_bool(plan.has("stats")).is_false()
 	# The front still shows them.
 	w.flip_t = 0.0
@@ -242,14 +242,14 @@ func test_short_rules_text_grows_and_long_text_shrinks() -> void:
 	var w := 240.0
 	var ps := Vector2(w, w / GiltCardFace.ASPECT)
 	var old_fs := roundi(39.0 * w / GiltCardFace.W)
-	var short := GiltCardFace.back_plan(_view(_find("Kamikaze Krew")), ps)
+	var short := CardRulesBack.plan(_view(_find("Kamikaze Krew")), ps)
 	assert_int(_body_fs(short["lay"])).is_greater(old_fs)
 	assert_float(float(short["lay"]["k"])).is_equal(GiltCardFace.BACK_K_MAX)
-	var mid := GiltCardFace.back_plan(_view(_find("Chaos Witch")), ps)
+	var mid := CardRulesBack.plan(_view(_find("Chaos Witch")), ps)
 	assert_int(_body_fs(mid["lay"])).is_greater(old_fs)
 	assert_float(float(mid["lay"]["h"])).is_less_equal((mid["rect"] as Rect2).size.y + 0.5)
 	var small := Vector2(110.0, 110.0 / GiltCardFace.ASPECT)
-	var long := GiltCardFace.back_plan(_view(_find("Akiramari")), small)
+	var long := CardRulesBack.plan(_view(_find("Akiramari")), small)
 	assert_float(float(long["lay"]["k"])).is_less(1.0)
 	assert_float(float(long["lay"]["k"])).is_greater_equal(GiltCardFace.BACK_K_MIN)
 	assert_float(float(long["lay"]["h"])).is_less_equal((long["rect"] as Rect2).size.y + 0.5)
@@ -260,20 +260,20 @@ func test_rules_back_scale_is_the_largest_that_fits() -> void:
 	var ps := Vector2(152.8, 216)
 	for n in ["Chaos Witch", "Wukong, Monk of Agility", "Akiramari", "Fog of War"]:
 		var v := _view(_find(n))
-		var plan := GiltCardFace.back_plan(v, ps)
+		var plan := CardRulesBack.plan(v, ps)
 		var box: Rect2 = plan["rect"]
 		var k := float(plan["lay"]["k"])
 		if k >= GiltCardFace.BACK_K_MAX:
 			continue
 		var sections := GiltRulesBlock.sections_of(v)
-		var up := GiltCardFace._layout_k(v, sections, box.size.x, ps.x / GiltCardFace.W, k * 1.04)
+		var up := CardRulesBack.layout_k(v, sections, box.size.x, ps.x / GiltCardFace.W, k * 1.04)
 		assert_float(float(up["h"])).override_failure_message("%s could be larger" % n).is_greater(box.size.y)
 
 
 func test_rules_back_lists_upgrades_as_sections() -> void:
 	var v := _view(_find("Chaos Witch"))
 	v["upgrades"] = [{"key": "empower", "used": false}]
-	var plan := GiltCardFace.back_plan(v, Vector2(240, 240 / GiltCardFace.ASPECT))
+	var plan := CardRulesBack.plan(v, Vector2(240, 240 / GiltCardFace.ASPECT))
 	var heads := []
 	for it in plan["lay"]["items"]:
 		if String(it["kind"]) == "head":

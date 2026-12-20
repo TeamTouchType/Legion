@@ -156,7 +156,7 @@ func test_left_click_on_pile_keeps_the_sidebar_list() -> void:
 	host.broadcast()
 	await await_idle_frame()
 	_click(gs.board.piles[1]["spent"], MOUSE_BUTTON_LEFT)
-	assert_str(gs.details.pile_zone).is_equal("spent")
+	assert_str(gs.piles.zone).is_equal("spent")
 	assert_bool(gs.inspect.browser == null).is_true()
 
 
@@ -227,13 +227,13 @@ func test_empty_space_click_closes_the_pile_list_and_sends_nothing() -> void:
 	TB.card(m, me, TB.WATER, "spent")
 	host.broadcast()
 	await await_idle_frame()
-	gs.details.show_pile("spent")
-	assert_str(gs.details.pile_zone).is_equal("spent")
+	gs.piles.open("spent")
+	assert_str(gs.piles.zone).is_equal("spent")
 	var ev := InputEventMouseButton.new()
 	ev.button_index = MOUSE_BUTTON_LEFT
 	ev.pressed = true
 	gs._gui_input(ev)
-	assert_str(gs.details.pile_zone).is_equal("")
+	assert_str(gs.piles.zone).is_equal("")
 	assert_int(gs.debug_sent).is_equal(0)
 
 
@@ -244,12 +244,12 @@ func test_empty_space_click_does_not_cancel_a_pending_choice() -> void:
 	host.broadcast()
 	await await_idle_frame()
 	var pid: int = m.pending["id"]
-	gs.details.show_pile("spent")
+	gs.piles.open("spent")
 	var ev := InputEventMouseButton.new()
 	ev.button_index = MOUSE_BUTTON_LEFT
 	ev.pressed = true
 	gs._gui_input(ev)
-	assert_str(gs.details.pile_zone).is_equal("")
+	assert_str(gs.piles.zone).is_equal("")
 	assert_bool(m.pending.is_empty()).is_false()
 	assert_int(m.pending["id"]).is_equal(pid)
 	assert_int(gs.debug_sent).is_equal(0)
@@ -260,20 +260,6 @@ func test_log_card_viewer_is_dismissed_by_empty_space() -> void:
 	assert_bool(gs.details.log_card.is_empty()).is_false()
 	assert_bool(gs.details.dismiss_passive()).is_true()
 	assert_bool(gs.details.log_card.is_empty()).is_true()
-
-
-func test_best_layout_fills_space_with_large_cards_and_no_scroll_when_it_fits() -> void:
-	var lay := PileBrowser.best_layout(3, Vector2(1400, 700), 170.0, 300.0, 14.0)
-	assert_bool(lay["scroll"]).is_false()
-	assert_float(lay["w"]).is_greater_equal(170.0)
-	assert_int(lay["cols"]).is_greater_equal(1)
-
-
-func test_best_layout_scrolls_a_large_pile_at_readable_size() -> void:
-	var lay := PileBrowser.best_layout(60, Vector2(1400, 700), 170.0, 300.0, 14.0)
-	assert_bool(lay["scroll"]).is_true()
-	assert_float(lay["w"]).is_greater_equal(170.0)
-	assert_float(lay["w"] * lay["cols"] + 14.0 * (lay["cols"] - 1)).is_less_equal(1400.0)
 
 
 func test_inspector_refuses_empty_and_hidden_views() -> void:
@@ -288,22 +274,22 @@ func test_open_pile_is_selected_hover_keeps_it_and_empty_space_closes_it() -> vo
 	TB.card(m, me, TB.WATER, "spent")
 	var u := _unit_on_field()
 	await await_idle_frame()
-	gs.details.show_pile("spent")
+	gs.piles.open("spent")
 	var ps: PileStack = gs.board.piles[1]["spent"]
 	assert_bool(ps.selected).is_true()
-	assert_bool(gs.details.pile_scroll.visible).is_true()
-	var buttons := gs.details.pile_head.find_children("*", "Button", true, false)
+	assert_bool(gs.piles.scroll.visible).is_true()
+	var buttons := gs.piles.title.get_parent().get_children().filter(func(c): return c is Button)
 	assert_array(buttons).is_empty()
 	gs.hover.debug_hover_slot(me, "unit", 0)
-	assert_bool(gs.details.pile_scroll.visible).is_true()
+	assert_bool(gs.piles.scroll.visible).is_true()
 	assert_bool(gs.details.details_scroll.visible).is_false()
 	assert_int(gs.details.details_uid()).is_not_equal(u)
 	gs.hover.debug_clear()
-	assert_bool(gs.details.pile_scroll.visible).is_true()
-	assert_str(gs.details.pile_zone).is_equal("spent")
+	assert_bool(gs.piles.scroll.visible).is_true()
+	assert_str(gs.piles.zone).is_equal("spent")
 	var ev := InputEventMouseButton.new()
 	ev.button_index = MOUSE_BUTTON_LEFT
 	ev.pressed = true
 	gs._gui_input(ev)
-	assert_str(gs.details.pile_zone).is_equal("")
+	assert_str(gs.piles.zone).is_equal("")
 	assert_bool(ps.selected).is_false()

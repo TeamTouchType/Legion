@@ -1,0 +1,67 @@
+[
+ {
+  "cards": [
+   29,
+   29,
+   29,
+   47,
+   82,
+   82,
+   83,
+   107,
+   107,
+   107,
+   89,
+   169,
+   20,
+   24,
+   73,
+   8,
+   152,
+   50,
+   164,
+   170,
+   61,
+   144
+  ],
+  "created": 1765000000123,
+  "description": "Two lines:\nkeep the Serpent back.",
+  "name": "Tide & Thunder",
+  "variants": {
+   "170": [
+    "alt_ultra"
+   ],
+   "29": [
+    "holo",
+    "foil",
+    "common"
+   ]
+  }
+ },
+ {
+  "cards": [
+   1,
+   1,
+   1,
+   110,
+   110,
+   47,
+   82,
+   46
+  ],
+  "created": 1765000100456,
+  "description": "",
+  "name": "Épreuve n°2",
+  "variants": {}
+ },
+ {
+  "cards": [
+   1,
+   2,
+   3
+  ],
+  "created": 1765000200789,
+  "description": "",
+  "name": "Plain"
+ }
+]

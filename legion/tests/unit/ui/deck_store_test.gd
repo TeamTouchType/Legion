@@ -51,8 +51,9 @@ func test_split_counts_routes_extra_deck_cards() -> void:
 
 func test_counts_round_trip() -> void:
 	var cards := [3, 1, 3, 3, 2]
-	var counts := DeckBuilder.cards_to_counts(cards)
-	assert_int(counts[3]).is_equal(3)
+	var counts := {}
+	for id in cards:
+		counts[id] = int(counts.get(id, 0)) + 1
 	assert_array(DeckBuilder.counts_to_cards(counts)).is_equal([1, 2, 3, 3, 3])
 
 
@@ -62,14 +63,14 @@ func test_filters() -> void:
 	var fusion := 0
 	var dragon_text := 0
 	for d in CardDB.all():
-		if DeckBuilder.matches(d, "", "", "", "", ""):
+		if CardQuery.matches(d, "", "", "", "", ""):
 			any += 1
-		if DeckBuilder.matches(d, "", "", "", "", "kind:fusion"):
+		if CardQuery.matches(d, "", "", "", "", "kind:fusion"):
 			fusion += 1
 			assert_str(d["category"]).is_equal("fusion")
-		if DeckBuilder.matches(d, "DRAGON", "", "", "", ""):
+		if CardQuery.matches(d, "DRAGON", "", "", "", ""):
 			dragon_text += 1
-		if DeckBuilder.matches(d, "", "", "", "Dragon", ""):
+		if CardQuery.matches(d, "", "", "", "Dragon", ""):
 			assert_str(d["race"]).is_equal("Dragon")
 	assert_int(any).is_equal(total)
 	assert_int(fusion).is_greater(0)

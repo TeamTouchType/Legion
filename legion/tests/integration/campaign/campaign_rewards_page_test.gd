@@ -146,7 +146,7 @@ func test_the_rewards_bar_keeps_the_floor_track_and_every_icon_has_a_tooltip() -
 	await await_idle_frame()
 	var page: SeriesPage = gs.overlays.overlay
 	# Assert: the floor track in the bar's left box, on the room's floor.
-	var track := page.top_bar.left_box.get_node_or_null("FloorTrack") as CampaignMapScreen.FloorTrack
+	var track := page.top_bar.left_box.get_node_or_null("FloorTrack") as RunBar.FloorTrack
 	assert_object(track).is_not_null()
 	var c: Dictionary = gs.view["campaign"]
 	assert_int(track.floors).is_equal(int(c["floors"]))

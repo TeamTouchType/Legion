@@ -1,7 +1,7 @@
 class_name CostPips
 extends Control
 ## F08: the exact cost of a Spirit material choice as a row of hex gem sockets (wrapping when
-## needed; design review #35 uses the rewards' PickPips gems).
+## needed; design review #35).
 ## Each circle is one point of the required total: hollow dark sockets while unpaid, filled gold
 ## coins for the points the selected materials pay (a material fills as many circles as its current
 ## cost, each material its own shade of gold so the split reads), and a bright rim on every circle
@@ -11,6 +11,8 @@ extends Control
 ##     var pips := CostPips.new()
 ##     pips.set_payment(5, [2, 3])     # 5 required, two materials of cost 2 and 3: exact
 
+## The radius the gem painter's details (halo, rim, glint) are drawn for; other sizes scale them.
+const GEM_R := 15.0
 ## Circle diameter and the gap between circles.
 const D := 22.0
 const GAP := 6.0
@@ -104,7 +106,7 @@ func _draw() -> void:
 	var cols := columns()
 	var exact := paid() == need
 	for i in need:
-		var row := i / cols
+		var row := int(i / float(cols))
 		var in_row := mini(cols, need - row * cols)
 		var row_w := in_row * D + (in_row - 1) * GAP
 		var x0 := (size.x - row_w) / 2.0
@@ -113,18 +115,57 @@ func _draw() -> void:
 		var fill := clampf(shown - float(i), 0.0, 1.0)
 		# Design review #35: the rewards' hex gems. An empty hex socket still to fill; a paid point
 		# pops in as a faceted gem (each material its own shade of gold, so the split reads).
-		PickPips.draw_socket(self, c, r)
+		draw_socket(self, c, r)
 		if fill > 0.0:
 			var k := owner_of(i)
 			var col: Color = UIStyle.COST_COLORS["ap"] if k % 2 == 0 else UIStyle.GOLD.lerp(Color("c9822e"), 0.45)
-			PickPips.draw_gem(self, c, (r - 1.0) * pop(fill), col, minf(1.0, fill * 2.0))
+			draw_gem(self, c, (r - 1.0) * pop(fill), col, minf(1.0, fill * 2.0))
 			# The fill flash: a bright hex ring that blooms and fades while the gem grows in.
 			var fl := sin(PI * fill)
 			if fl > 0.01:
-				var ring := PickPips._hex(c, r + 2.0)
+				var ring := _hex(c, r + 2.0)
 				ring.append(ring[0])
 				draw_polyline(ring, Color(UIStyle.GOLD_HI, 0.8 * fl), 2.0, true)
 		if exact:
-			var ring2 := PickPips._hex(c, r + 0.5)
+			var ring2 := _hex(c, r + 0.5)
 			ring2.append(ring2[0])
 			draw_polyline(ring2, UIStyle.GOLD_HI, 1.8, true)
+
+
+static func _hex(c: Vector2, r: float) -> PackedVector2Array:
+	var p := PackedVector2Array()
+	for i in 6:
+		var a := -PI / 2.0 + TAU * float(i) / 6.0
+		p.append(c + Vector2(cos(a), sin(a)) * r)
+	return p
+
+
+## A faceted gold hex gem of radius `r` at `c` in `col` (bright crown, dark pavilion, dark rim, a
+## white glint and a soft halo). `alpha` fades it.
+static func draw_gem(ci: CanvasItem, c: Vector2, r: float, col: Color, alpha: float = 1.0) -> void:
+	if r <= 0.5 or alpha <= 0.0:
+		return
+	var k := r / GEM_R
+	ci.draw_circle(c, r + 5.0 * k, Color(col, 0.12 * alpha))
+	ci.draw_circle(c, r + 2.5 * k, Color(col, 0.16 * alpha))
+	var hex := _hex(c, r)
+	ci.draw_colored_polygon(hex, Color(col.darkened(0.15), alpha))
+	ci.draw_colored_polygon(PackedVector2Array([hex[5], hex[0], hex[1], c]), Color(col.lightened(0.35), alpha))
+	ci.draw_colored_polygon(PackedVector2Array([hex[1], hex[2], c]), Color(col, alpha))
+	ci.draw_colored_polygon(PackedVector2Array([hex[2], hex[3], c]), Color(col.darkened(0.3), alpha))
+	ci.draw_colored_polygon(PackedVector2Array([hex[3], hex[4], c]), Color(col.darkened(0.15), alpha))
+	ci.draw_colored_polygon(PackedVector2Array([hex[4], hex[5], c]), Color(col.lightened(0.1), alpha))
+	var ring := hex.duplicate()
+	ring.append(hex[0])
+	ci.draw_polyline(ring, Color(col.darkened(0.6), alpha), maxf(1.0, 1.6 * k), true)
+	ci.draw_circle(c + Vector2(-4.5, -6.5) * k, 2.6 * k, Color(1, 1, 1, 0.65 * alpha))
+
+
+## An empty hex socket of radius `r` at `c`: a dark well with a bronze rim and a faint facet line.
+static func draw_socket(ci: CanvasItem, c: Vector2, r: float) -> void:
+	var hex2 := _hex(c, r - 1.0)
+	ci.draw_colored_polygon(hex2, Color(0.06, 0.045, 0.03))
+	var ring2 := hex2.duplicate()
+	ring2.append(hex2[0])
+	ci.draw_polyline(ring2, Color(UIStyle.BRONZE, 0.85), maxf(1.2, 2.0 * r / GEM_R), true)
+	ci.draw_polyline(PackedVector2Array([hex2[0], c, hex2[2]]), Color(UIStyle.BRONZE, 0.25), 1.0, true)

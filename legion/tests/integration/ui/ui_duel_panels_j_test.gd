@@ -72,9 +72,9 @@ func test_j5_scroll_cue_overlays_the_bottom_of_the_details() -> void:
 ## Owner, 10 Dec 2026 (replaces J3's open-on-click): a click no longer expands a row; the hovered card is enough.
 func test_draft_rows_do_not_expand_on_click() -> void:
 	# Arrange: a read-only draft list row
-	gs.details.pile_zone = GameDetails.DRAFT_ZONE
+	gs.piles.zone = GamePileList.DRAFT_ZONE
 	var c: Dictionary = gs.pv(gs.me())["hand"][0]
-	var row: Control = auto_free(gs.details._pile_row(c))
+	var row: Control = auto_free(gs.piles._row(c))
 	add_child(row)
 	# Act: hover, then click it twice
 	row.mouse_entered.emit()
@@ -84,25 +84,28 @@ func test_draft_rows_do_not_expand_on_click() -> void:
 	assert_object(row.find_child("RowDetails", true, false)).is_null()
 	assert_bool(row.find_children("*", "CardDetailsPanel", true, false).is_empty()).is_true()
 	row.mouse_exited.emit()
-	gs.details.pile_zone = ""
+	gs.piles.zone = ""
 
 
 func test_j3_a_pile_row_closed_again_is_no_longer_the_selected_card() -> void:
 	# Regression: closing a row with a second click left its card selected, so closing the pile
 	# showed that card's details although nothing was selected any more.
+	var watch := ErrorWatch.begin()
 	var uid := TB.card(m, m.active, TB.WATER, "spent")
 	host.broadcast()
 	await await_idle_frame()
-	gs.details.show_pile("spent")
+	gs.piles.open("spent")
 	await await_idle_frame()
-	_left_click(gs.details.pile_row(uid))
+	_left_click(gs.piles.row_of(uid))
 	await await_idle_frame()
 	assert_int(gs.selected_uid).is_equal(uid)
-	_left_click(gs.details.pile_row(uid))
+	_left_click(gs.piles.row_of(uid))
 	await await_idle_frame()
-	gs.details.close_pile()
+	gs.piles.close()
 	assert_int(gs.selected_uid).is_equal(-1)
 	assert_bool(gs.details.empty_art.visible).is_true()
+	await await_idle_frame()
+	assert_array(watch.end()).is_empty()   # the scroll to the closed row has run by now: no engine error
 
 
 ## P batch B4 (owner, 18 Nov) replaces J4's "hover leaves the details empty": with no card selected,

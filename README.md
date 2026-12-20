@@ -2,7 +2,7 @@
 
 A two-player roguelike deck-builder card game in **Godot 4.7.2 (GDScript)**, built from the
 specification in [`rules/`](rules/00-START-HERE.md). Play against the bot, through the campaign or over
-Steam (lobbies + friend invites). LAN play stays in the code but is switched off (`NetSession.lan_enabled`).
+Steam (lobbies + friend invites). A hosted game is also open on the local network (`design/multiplayer-steam-and-lan.md`).
 
 ## Run it
 
@@ -10,7 +10,7 @@ Steam (lobbies + friend invites). LAN play stays in the code but is switched off
 | --- | --- |
 | Exported Windows build | `build/windows-playtest/Legion-playtest-<version>.exe` (re-export: see *Build* below; `build/` is git-ignored) |
 | From source | Open `legion/project.godot` in Godot 4.7.2, press Play (main scene `res://main.tscn`) |
-| Headless/CLI | `godot --path legion -- --bot` (vs bot); `-- --host=24680` / `-- --join=127.0.0.1:24680` only while `NetSession.lan_enabled` is on |
+| Headless/CLI | `godot --path legion -- --bot` (vs bot); `-- --host=24680` / `-- --join=127.0.0.1:24680` (a series straight on that port) |
 
 Main menu: **Play vs Bot** (you against the computer; the bot picks a random starter deck),
 **Host Steam lobby & invite a friend**, **Find lobbies** (public lobbies only),

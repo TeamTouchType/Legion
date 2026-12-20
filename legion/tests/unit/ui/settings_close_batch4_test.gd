@@ -28,6 +28,6 @@ func test_the_head_close_still_asks_the_menu_to_close() -> void:
 
 func test_the_main_menus_settings_panel_has_no_footer_close() -> void:
 	var mm: MainMenu = auto_free(MainMenu.new(SessionOptions.new()))
-	var leaf: MenuLeaf = auto_free(mm._leaf_panel("settings"))
+	var leaf: MenuLeaf = auto_free(UiProbe.leaf_panel(mm, "settings"))
 	assert_object(leaf.footer.find_child("Close", false, false)).is_null()
 	assert_bool(leaf.close_button.visible).is_true()

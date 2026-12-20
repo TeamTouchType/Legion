@@ -65,7 +65,7 @@ func _widgets(n: Node, out: Array) -> void:
 
 
 func _rows() -> Array:
-	return gs.prompt.respond_col.get_children().filter(func(n): return n.has_meta("transform_row"))
+	return gs.prompt.strip.respond_col.get_children().filter(func(n): return n.has_meta("transform_row"))
 
 
 func test_transform_prompt_lists_both_forms_as_readable_rows() -> void:
@@ -80,16 +80,16 @@ func test_transform_prompt_lists_both_forms_as_readable_rows() -> void:
 		var w: CardWidget = ws[0]
 		ids.append(int(w.view["id"]))
 		# Larger than the old ~40 px thumbnails.
-		assert_float(w.size.x).is_greater_equal(GamePromptBanner.TRANSFORM_ROW_CARD_MIN.x)
+		assert_float(w.size.x).is_greater_equal(PromptResponseStrip.FORM_CARD_COMPACT.x)
 		var nm: Label = (r as Node).find_children("*", "Label", true, false).filter(func(l): return l.has_meta("ename"))[0]
 		assert_bool(nm.is_visible_in_tree()).is_true()
-		assert_int(nm.get_theme_font_size("font_size")).is_greater_equal(GamePromptBanner.TRANSFORM_NAME_MIN_PX)
+		assert_int(nm.get_theme_font_size("font_size")).is_greater_equal(PromptResponseStrip.FORM_NAME_MIN_PX)
 		var st: Label = (r as Node).find_children("*", "Label", true, false).filter(func(l): return l.has_meta("estats"))[0]
 		assert_str(st.text).contains("ATK")
 	assert_array(ids).is_equal([SPAWN, LARVA])
 	# A Transform-coloured arrow joins the two rows, and the old thumbnail row is gone.
-	assert_int(gs.prompt.respond_col.get_children().filter(func(n): return n.has_meta("transform_arrow")).size()).is_equal(1)
-	assert_bool(gs.prompt.mention_row.visible).is_false()
+	assert_int(gs.prompt.strip.respond_col.get_children().filter(func(n): return n.has_meta("transform_arrow")).size()).is_equal(1)
+	assert_bool(gs.prompt.strip.mention_row.visible).is_false()
 	# The rows stay inside the panel and the panel stays above my plate.
 	var panel := gs.prompt.ctx_banner.get_global_rect()
 	for r in rows:
@@ -106,7 +106,7 @@ func test_transform_prompt_has_no_hint_line_under_it() -> void:
 
 func test_hovering_the_transform_strip_shows_both_forms_large_beside_the_panel() -> void:
 	await _render(_transform_pd())
-	var fly: TransformCompare = gs.prompt.transform_compare
+	var fly: TransformCompare = gs.prompt.strip.transform_compare
 	assert_bool(fly.armed()).is_true()
 	assert_bool(fly.visible).is_false()
 	fly.set_hover(true)
@@ -130,12 +130,12 @@ func test_hovering_the_transform_strip_shows_both_forms_large_beside_the_panel()
 
 func test_the_flyout_disarms_when_the_prompt_is_not_a_transform() -> void:
 	await _render(_transform_pd())
-	gs.prompt.transform_compare.set_hover(true)
+	gs.prompt.strip.transform_compare.set_hover(true)
 	var pd := {"id": 931, "mine": true, "player": a, "kind": "confirm", "prompt": "Really?",
 		"options": [{"i": 0, "label": "Yes"}, {"i": 1, "label": "No"}], "min": 1, "max": 1, "cancellable": false}
 	await _render(pd)
-	assert_bool(gs.prompt.transform_compare.armed()).is_false()
-	assert_bool(gs.prompt.transform_compare.visible).is_false()
+	assert_bool(gs.prompt.strip.transform_compare.armed()).is_false()
+	assert_bool(gs.prompt.strip.transform_compare.visible).is_false()
 	assert_int(_rows().size()).is_equal(0)
 
 
@@ -176,6 +176,6 @@ func test_transform_button_is_as_tall_as_the_gold_answers() -> void:
 		if b.has_meta("option") and int(b.get_meta("option")) == 0:
 			yes = b
 	assert_object(yes).is_not_null()
-	assert_float(yes.custom_minimum_size.y).is_equal(GamePromptBanner.CONFIRM_H)
-	assert_float(yes.size.y).is_greater_equal(GamePromptBanner.CONFIRM_H)
-	assert_float(GamePromptBanner.CONFIRM_H).is_greater(GamePromptBanner.SKIP_H)
+	assert_float(yes.custom_minimum_size.y).is_equal(PromptButtons.CONFIRM_H)
+	assert_float(yes.size.y).is_greater_equal(PromptButtons.CONFIRM_H)
+	assert_float(PromptButtons.CONFIRM_H).is_greater(PromptButtons.SKIP_H)

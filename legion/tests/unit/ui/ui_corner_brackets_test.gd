@@ -15,7 +15,7 @@ static func _outside(rect: Rect2, rad: float, inset: float, pt: Vector2) -> floa
 
 
 func test_bracket_on_a_rounded_corner_follows_the_rim() -> void:
-	# Arrange: the rewards Picks plate's top-left corner (OrnatePanel radius 10, flourish inset 3, arm 10)
+	# Arrange: the rewards Picks plate's top-left corner (radius 10, flourish inset 3, arm 10)
 	var rect := Rect2(0, 0, 200, 52)
 	var inset := 3.0
 	var p := Vector2(inset, inset)

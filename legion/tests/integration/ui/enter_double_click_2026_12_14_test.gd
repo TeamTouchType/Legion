@@ -79,7 +79,7 @@ func _open_trap_window() -> bool:
 	for i in 2:
 		TB.unit(m, me, TB.WATER, i + 4, "def", 0, 10)
 	var atk := TB.unit(m, me, TB.FIRE, 0, "atk", 14)
-	var tr := m._create_instance(MIRROR, o)
+	var tr := TB.instance(m, MIRROR, o)
 	m.cards[tr]["zone"] = "backrow"
 	m.cards[tr]["slot"] = 1
 	m.cards[tr]["ctl"] = o
@@ -105,9 +105,9 @@ func test_enter_activates_the_lone_trap_of_a_response_prompt() -> void:
 	await gs.attach(host.seats[int(m.pending["player"])])
 	await await_idle_frame()
 	# #1 (owner, 16 Dec 2026): the Trap's Activate is its choice tile.
-	var tiles := gs.prompt.trap_tiles.get_children()
+	var tiles := gs.prompt.strip.trap_tiles.get_children()
 	assert_int(tiles.size()).is_equal(1)
-	var activate := tiles[0] as GamePromptBanner.AnswerTile
+	var activate := tiles[0] as AnswerTile
 	var hits := [0]
 	activate.pressed.connect(func(): hits[0] += 1)
 	var pid := int(m.pending["id"])
@@ -161,11 +161,11 @@ func test_enter_on_a_pick_one_choice_waits_until_an_option_is_highlighted() -> v
 
 func test_several_traps_have_no_main_answer() -> void:
 	var pd := {"kind": "trap_response"}
-	assert_bool(GamePromptBanner.is_main_answer(pd, {"label": "Activate A", "card": {}}, 1, false)).is_true()
-	assert_bool(GamePromptBanner.is_main_answer(pd, {"label": "Activate A", "card": {}}, 2, false)).is_false()
-	assert_bool(GamePromptBanner.is_main_answer(pd, {"label": EffectEngine.TRAP_SKIP}, 1, false)).is_false()
-	assert_bool(GamePromptBanner.is_main_answer({"kind": "transform"}, {"label": MatchEngine.TRANSFORM_YES}, 0, false)).is_true()
-	assert_bool(GamePromptBanner.is_main_answer({"kind": "attack_target"}, {"label": "Attack directly"}, 0, false)).is_false()
+	assert_bool(PromptRules.is_main_answer(pd, {"label": "Activate A", "card": {}}, 1, false)).is_true()
+	assert_bool(PromptRules.is_main_answer(pd, {"label": "Activate A", "card": {}}, 2, false)).is_false()
+	assert_bool(PromptRules.is_main_answer(pd, {"label": EffectEngine.TRAP_SKIP}, 1, false)).is_false()
+	assert_bool(PromptRules.is_main_answer({"kind": "transform"}, {"label": MatchEngine.TRANSFORM_YES}, 0, false)).is_true()
+	assert_bool(PromptRules.is_main_answer({"kind": "attack_target"}, {"label": "Attack directly"}, 0, false)).is_false()
 
 
 func test_enter_confirms_a_multi_choice_only_once_it_may_be_confirmed() -> void:
@@ -292,8 +292,8 @@ func test_enter_in_a_rest_picker_waits_for_a_card_then_takes_it() -> void:
 	assert_str(host.series.stage).is_equal(Series.STAGE_REWARDS)
 	assert_object(screen.overlays.overlay_box.find_child("RestPicker", true, false)).is_not_null()
 	# A card chosen: Enter duplicates it.
-	var groups := GameRewardPanels.deck_groups(screen.view["deck"], true)
-	panels.toggle_remove(String(groups[groups.size() - 1]["key"]))
+	var groups := RewardRules.deck_groups(screen.view["deck"])
+	panels.pick_copy(String(groups[groups.size() - 1]["key"]))
 	panels._sync_confirm()
 	assert_object(EnterKey.target(get_tree())).is_same(panels.confirm_button())
 	EnterKey.press_top(get_tree())

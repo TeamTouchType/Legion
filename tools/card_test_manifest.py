@@ -14,22 +14,27 @@ Status per card:
 Deterministic: ids sorted, files and tests sorted, LF line endings.
 Usage: python tools/card_test_manifest.py [--check]   (--check: exit 1 if the file is stale)
 """
+
+import sys
+if sys.argv[1:] in (["-h"], ["--help"]):   # help first: nothing runs and no library below is needed
+    print(__doc__)
+    sys.exit(0)
 import json
 import os
 import re
-import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GODOT = os.path.join(ROOT, "legion")
-TESTS = os.path.join(GODOT, "tests")
-CARDS_JSON = os.path.join(GODOT, "data", "cards.json")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import project_files  # noqa: E402
+
+PROJECT = project_files.GAME
+TESTS = os.path.join(PROJECT, "tests")
 PENDING = os.path.join(TESTS, "cards", "pending.json")
 OUT = os.path.join(TESTS, "cards", "manifest.json")
-DIFF = os.path.join(ROOT, "design", "card-database-diff-2026-10-17.md")
+DIFF = os.path.join(project_files.ROOT, "design", "card-database-diff-2026-10-17.md")
 CHANGED_REASON = ("changed in the 2026-10-17 CSV; existing tests target pre-migration behaviour "
 	"-- revalidate after the A1 migration and add the id to pending.json _revalidated")
 # 2026-10-18 update: the changed/new ids come from comparing the two dated exports directly.
-SOURCES = os.path.join(ROOT, "rules", "sources")
+SOURCES = project_files.SOURCES
 CSV_17 = os.path.join(SOURCES, "RLDB Master - Card Database (2026-10-17).csv")
 CSV_18 = os.path.join(SOURCES, "RLDB Master - Card Database (2026-10-18).csv")
 # Position and art-reference columns move with every inserted row; they carry no behaviour.
@@ -80,7 +85,7 @@ def scan():
 			if not fn.endswith(".gd"):
 				continue
 			path = os.path.join(dirpath, fn)
-			res = "res://" + os.path.relpath(path, GODOT).replace(os.sep, "/")
+			res = "res://" + os.path.relpath(path, PROJECT).replace(os.sep, "/")
 			prev = ""
 			with open(path, encoding="utf-8", newline="") as fh:
 				for line in fh.read().splitlines():
@@ -109,160 +114,50 @@ def unchanged_ids():
 	return set(int(x) for x in nums[1:])   # the first number is the count ("82 identified cards")
 
 
-def changes_2026_10_18():
-	"""{id: "new" | "changed" | "unchanged"} between the 2026-10-17 and 2026-10-18 exports."""
-	import csv
-
-	def rows(path):
-		with open(path, encoding="utf-8-sig", newline="") as fh:
-			return {int(r["id"]): r for r in csv.DictReader(fh) if r["name"].strip()}
-	old, new = rows(CSV_17), rows(CSV_18)
+def read_rows(path):
+	"""{id: row} of an export's named rows; a row without an id gets the one the importer assigned it."""
 	out = {}
-	for i, r in new.items():
-		if i not in old:
-			out[i] = "new"
-		elif any(r[k] != old[i].get(k) for k in r if k not in REFERENCE_COLS):
-			out[i] = "changed"
-		else:
-			out[i] = "unchanged"
+	for r in project_files.read_sheet(path):
+		name = (r.get("name") or "").strip()
+		if name:
+			out[int(r["id"]) if (r.get("id") or "").strip() else ID_ASSIGNMENTS_1110[name]] = r
 	return out
 
 
-def changes_2026_11_03():
-	"""{id: "new" | "changed" | "unchanged"} between the 2026-10-20 and 2026-11-03 exports."""
-	import csv
-
-	def rows(path):
-		with open(path, encoding="utf-8-sig", newline="") as fh:
-			return {int(r["id"]): r for r in csv.DictReader(fh) if (r.get("name") or "").strip()}
-	old, new = rows(CSV_20), rows(CSV_1103)
-	out = {}
-	for i, r in new.items():
-		if i not in old:
-			out[i] = "new"
-		elif any((r.get(k) or "").strip() != (old[i].get(k) or "").strip() for k in DATA_COLS_1103):
-			out[i] = "changed"
-		else:
-			out[i] = "unchanged"
-	return out
+def changes(old_path, new_path, differs):
+	"""{id: "new" | "changed" | "unchanged"} for every row of the newer export; `differs(new row, old row)` decides."""
+	old, new = read_rows(old_path), read_rows(new_path)
+	return {i: "new" if i not in old else "changed" if differs(r, old[i]) else "unchanged" for i, r in new.items()}
 
 
-def changes_2026_11_10():
-	"""{id: "new" | "changed" | "unchanged"} between the 2026-11-03 and 2026-11-10 exports."""
-	import csv
-
-	def rows(path):
-		out = {}
-		with open(path, encoding="utf-8-sig", newline="") as fh:
-			for r in csv.DictReader(fh):
-				name = (r.get("name") or "").strip()
-				if not name:
-					continue
-				cid = int(r["id"]) if (r.get("id") or "").strip() else ID_ASSIGNMENTS_1110[name]
-				out[cid] = r
-		return out
-	old, new = rows(CSV_1103), rows(CSV_1110)
-	out = {}
-	for i, r in new.items():
-		if i not in old:
-			out[i] = "new"
-		elif any((r.get(k) or "").strip() != (old[i].get(k) or "").strip() for k in DATA_COLS_1103):
-			out[i] = "changed"
-		else:
-			out[i] = "unchanged"
-	return out
+def any_cell_differs(r, o):
+	"""The 2026-10-18 comparison: every column but the reference ones, exactly as written."""
+	return any(r[k] != o.get(k) for k in r if k not in REFERENCE_COLS)
 
 
-def changes_2026_11_17():
-	"""{id: "new" | "changed" | "unchanged"} between the 2026-11-10 and 2026-11-17 exports."""
-	import csv
-
-	def rows(path):
-		out = {}
-		with open(path, encoding="utf-8-sig", newline="") as fh:
-			for r in csv.DictReader(fh):
-				name = (r.get("name") or "").strip()
-				if not name:
-					continue
-				cid = int(r["id"]) if (r.get("id") or "").strip() else ID_ASSIGNMENTS_1110[name]
-				out[cid] = r
-		return out
-	old, new = rows(CSV_1110), rows(CSV_1117)
-	out = {}
-	for i, r in new.items():
-		if i not in old:
-			out[i] = "new"
-		elif any((r.get(k) or "").strip() != (old[i].get(k) or "").strip() for k in DATA_COLS_1103):
-			out[i] = "changed"
-		else:
-			out[i] = "unchanged"
-	return out
+def card_data_differs(r, o, cols=DATA_COLS_1103):
+	"""The comparisons from 2026-11-03: the card-data columns, whitespace-trimmed."""
+	return any((r.get(k) or "").strip() != (o.get(k) or "").strip() for k in cols)
 
 
-def changes_2026_11_18():
-	"""{id: "new" | "changed" | "unchanged"} between the 2026-11-17 and 2026-11-18 exports."""
-	import csv
-
-	def rows(path):
-		out = {}
-		with open(path, encoding="utf-8-sig", newline="") as fh:
-			for r in csv.DictReader(fh):
-				if (r.get("name") or "").strip():
-					out[int(r["id"])] = r
-		return out
-	old, new = rows(CSV_1117), rows(CSV_1118)
-	out = {}
-	for i, r in new.items():
-		if i not in old:
-			out[i] = "new"
-		elif any((r.get(k) or "").strip() != (old[i].get(k) or "").strip() for k in DATA_COLS_1103):
-			out[i] = "changed"
-		else:
-			out[i] = "unchanged"
-	return out
+def whole_condition(r):
+	"""A row's condition with the 2026-11-24 "transformation" column put back behind it, for comparison."""
+	c = (r.get("condition") or "").strip()
+	t = (r.get("transformation") or "").strip()
+	if t:
+		c = (c + " " if c else "") + "Transformation: " + t
+	c = " ".join(c.split()).lower()
+	# The 18 Nov Spirit rows carried their material text before the Transformation one.
+	return c[len("transformation:"):].strip() if c.startswith("transformation:") else c
 
 
-def changes_2026_11_24():
-	"""{id: "new" | "changed" | "unchanged"} between the 2026-11-18 and 2026-11-24 exports."""
-	import csv
-
-	def rows(path):
-		out = {}
-		with open(path, encoding="utf-8-sig", newline="") as fh:
-			for r in csv.DictReader(fh):
-				if (r.get("name") or "").strip() and (r.get("id") or "").strip().isdigit():
-					out[int(r["id"])] = r
-		return out
-
-	def norm(s):
-		s = " ".join((s or "").split()).lower()
-		return s[len("transformation:"):].strip() if s.startswith("transformation:") else s
-
-	def cond(r):
-		c = (r.get("condition") or "").strip()
-		t = (r.get("transformation") or "").strip()
-		if t:
-			c = (c + " " if c else "") + "Transformation: " + t
-		# The 18 Nov Spirit rows carried their material text before the Transformation one.
-		return norm(c)
-	if not os.path.exists(CSV_1124):
-		return {}
-	old, new = rows(CSV_1118), rows(CSV_1124)
-	cols = [k for k in DATA_COLS_1103 if k != "condition"]
-	out = {}
-	for i, r in new.items():
-		if i not in old:
-			out[i] = "new"
-		elif any((r.get(k) or "").strip() != (old[i].get(k) or "").strip() for k in cols) or cond(r) != cond(old[i]):
-			out[i] = "changed"
-		else:
-			out[i] = "unchanged"
-	return out
+def card_data_or_condition_differs(r, o):
+	"""The 2026-11-24 comparison: the condition and its transformation text count as one cell."""
+	return card_data_differs(r, o, [k for k in DATA_COLS_1103 if k != "condition"]) or whole_condition(r) != whole_condition(o)
 
 
 def build():
-	with open(CARDS_JSON, encoding="utf-8") as fh:
-		cards = json.load(fh)["cards"]
+	cards = project_files.read_cards()
 	pending = {}
 	if os.path.exists(PENDING):
 		with open(PENDING, encoding="utf-8") as fh:
@@ -283,12 +178,12 @@ def build():
 		revalidated_1117 = set()
 		revalidated_1118 = set()
 		revalidated_1124 = set()
-	csv18 = changes_2026_10_18()
-	csv1110 = changes_2026_11_10()
-	csv1117 = changes_2026_11_17()
-	csv1118 = changes_2026_11_18()
-	csv1124 = changes_2026_11_24()
-	csv1103 = changes_2026_11_03()
+	csv18 = changes(CSV_17, CSV_18, any_cell_differs)
+	csv1103 = changes(CSV_20, CSV_1103, card_data_differs)
+	csv1110 = changes(CSV_1103, CSV_1110, card_data_differs)
+	csv1117 = changes(CSV_1110, CSV_1117, card_data_differs)
+	csv1118 = changes(CSV_1117, CSV_1118, card_data_differs)
+	csv1124 = changes(CSV_1118, CSV_1124, card_data_or_condition_differs)
 	unchanged = unchanged_ids()
 	found = scan()
 	out = {}
@@ -338,8 +233,7 @@ def main():
 			sys.exit(1)
 		print("manifest.json is up to date")
 		return
-	with open(OUT, "w", encoding="utf-8", newline="\n") as fh:
-		fh.write(text)
+	project_files.write_text(OUT, text)
 	data = json.loads(text)["cards"]
 	cov = sum(1 for v in data.values() if v["status"] == "covered")
 	print("cards=%d covered=%d pending=%d" % (len(data), cov, len(data) - cov))

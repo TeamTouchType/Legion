@@ -47,7 +47,8 @@ Safety:
 - Run it from the repo that holds the commit you want to ship. In a git worktree, pass --build-dir if the
   builds belong in the main tree's build/ folder.
 
-The Godot executable comes from --godot, then the GODOT environment variable, then the default path below.
+The Godot executable comes from --godot, then the GODOT environment variable, then the usual place on this system
+(tools/godot_path.py).
 """
 import argparse
 import os
@@ -59,11 +60,11 @@ import time
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import godot_path  # noqa: E402  (where Godot is)
 import publish_github  # noqa: E402  (zip names, the version, the Windows zips)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT = os.path.join(ROOT, "legion")
-DEFAULT_GODOT = os.path.join(os.path.expanduser("~"), "Downloads", "Godot_v4.7.2-stable_win64.exe", "Godot_v4.7.2-stable_win64_console.exe")
 WINDOWS_PRESET = "Windows Desktop"
 MACOS_PRESET = "macOS"
 # The executable (and pck) name inside each bundle; the bundle itself is <name>-<version>.app (owner, 4-6 Dec 2026).
@@ -85,7 +86,10 @@ def macos_required(app, ver):
             "%s/Contents/Frameworks/libgodotsteam.macos.template_release.universal.dylib" % bundle,
             "%s/Contents/Frameworks/libsteam_api.dylib" % bundle]
 
-FORBIDDEN_IN_PCK = ("tests/", "addons/gdUnit4", "addons/legion_export", "reports/")
+# Nothing but the game ships: a pck entry whose path holds one of these fails the export check. The presets' exclude_filter
+# must keep every one of them out (tools/tests/test_export_rules.py compares the two).
+FORBIDDEN_IN_PCK = ("tests/", "addons/gdUnit4", "addons/legion_export", "addons/godotsteam/editor", "reports/", "private/",
+                    "src/dev/", "legion_icon_macos_1024")
 # The macOS preset's codesign/entitlements/* switches that are on, as Apple entitlement keys.
 MACOS_ENTITLEMENTS = ["com.apple.security.cs.allow-jit", "com.apple.security.cs.allow-unsigned-executable-memory",
                       "com.apple.security.cs.allow-dyld-environment-variables",
@@ -370,6 +374,50 @@ def make_channel_app(src_app, scratch, name, ver, id_suffix=""):
     return app, sign_app(app, scratch)
 
 
+LOAD_EVERY_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "app_checks", "load_every_script.gd")
+APP_CHECK_SECONDS = 180
+
+
+def check_app_scripts(app, scratch):
+    """Starts a copy of the exported `app` without a window and has it load every script it holds. Returns problems
+    (empty = good). The editor accepts scripts that the exported game refuses (tools/app_checks), so nothing before this
+    step notices a build that can not start. The copy gets its own HOME, and "--app-check-shots" makes it an automated
+    run (RunMode): no player file, no Steam, no telemetry."""
+    work = os.path.join(scratch, "app-check")
+    home = os.path.join(work, "home")
+    os.makedirs(home)
+    copy = os.path.join(work, os.path.basename(app))
+    code, text = run("ditto", app, copy)
+    if code != 0:
+        return ["copying the app to check it: ditto exited %d:\n%s" % (code, tail(text))]
+    folder = os.path.join(copy, "Contents", "MacOS")
+    program = os.path.join(folder, sorted(f for f in os.listdir(folder) if f.startswith("Legion"))[0])
+    with open(os.path.join(folder, "override.cfg"), "w", encoding="utf-8") as fh:
+        fh.write('[autoload]\nLoadEveryScript="*%s"\n' % LOAD_EVERY_SCRIPT)
+    try:
+        r = subprocess.run([program, "--headless", "--", "--no-steam", "--app-check-shots"], capture_output=True,
+                           text=True, encoding="utf-8", errors="replace", timeout=APP_CHECK_SECONDS,
+                           env={**os.environ, "HOME": home})
+    except subprocess.TimeoutExpired:
+        return ["the exported app did not finish loading its scripts in %d s" % APP_CHECK_SECONDS]
+    finally:
+        os.remove(os.path.join(folder, "override.cfg"))
+    return script_problems((r.stdout or "") + (r.stderr or ""))
+
+
+def script_problems(text):
+    """The problems in what load_every_script.gd and the engine printed (empty = every script of the app loads)."""
+    lines = [l.strip() for l in text.splitlines()]
+    bad = [l for l in lines if l.startswith("LOAD FAILED") or "SCRIPT ERROR" in l or l.startswith("at: GDScript")]
+    done = re.search(r"DONE (\d+) of (\d+) scripts", text)
+    if not done:
+        return ["the exported app stopped before it had loaded its scripts:\n" + tail(text)]
+    if bad or done.group(1) != done.group(2) or done.group(2) == "0":
+        return ["%s in the exported app:\n%s" % (done.group(0), "\n".join(bad[:12]))]
+    print("Every script loads in the exported app (%s)." % done.group(2), flush=True)
+    return []
+
+
 def install_local_app(zip_path, build_dir, scratch, base, ver):
     """Owner, 3-6 Dec 2026: every macOS export also leaves a playable build/<macos-channel>/<app>-<ver>.app, unpacked
     from the exact zip that gets published. The new app is unpacked and verified first, then swapped in, so a failure
@@ -417,6 +465,8 @@ def export_macos(godot_exe, build_dir):
         for base, id_suffix in ((publish_github.MACOS_BASE, ""), (publish_github.MACOS_DEV_BASE, ".dev")):
             name = publish_github.MACOS_APPS[base]
             app, problems = make_channel_app(src_app, scratch, name, ver, id_suffix)
+            if base == publish_github.MACOS_BASE:   # both apps hold the same pck, and the Windows builds the same scripts
+                problems = problems or check_app_scripts(app, scratch)
             z = os.path.join(scratch, base + ".zip")
             problems = problems or zip_app(app, z)
             problems = problems or check_macos_zip(z, name, ver)
@@ -443,7 +493,7 @@ def export_macos(godot_exe, build_dir):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only", choices=["windows", "macos"], help="export just one platform")
-    ap.add_argument("--godot", default=os.environ.get("GODOT", DEFAULT_GODOT), help="Godot 4.7.2 console exe")
+    ap.add_argument("--godot", default=godot_path.find(), help="Godot 4.7.2 program (default: GODOT, else the usual place)")
     ap.add_argument("--build-dir", default=os.path.join(ROOT, "build"))
     ap.add_argument("--skip-import", action="store_true", help="skip the `--import` pass (the .godot cache is fresh)")
     ap.add_argument("--check", action="store_true", help="only check that an export is allowed, then stop")

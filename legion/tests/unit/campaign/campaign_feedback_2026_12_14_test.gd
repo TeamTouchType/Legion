@@ -142,8 +142,8 @@ func test_escape_closes_the_maps_appendix_before_leaving_a_peek() -> void:
 # ---------------------------------------------------------------- #29 the burn's crackle
 
 func test_the_crackle_is_a_registered_cue_with_a_sound() -> void:
-	assert_bool(Sfx.NAMES.has(CampaignMapScreen.CRACKLE)).is_true()
-	assert_str(CampaignMapScreen.CRACKLE).is_equal("room_burn_crackle")
+	assert_bool(Sfx.NAMES.has(MapRoom.CRACKLE)).is_true()
+	assert_str(MapRoom.CRACKLE).is_equal("room_burn_crackle")
 	assert_bool(Sfx.has_asset("room_burn_crackle")).is_true()
 	# Never the whoosh itself (it would only double it).
 	assert_str(Sfx.asset_path("room_burn_crackle")).is_not_equal(Sfx.asset_path("room_burn"))
@@ -157,27 +157,27 @@ func test_the_crackle_plays_its_own_wood_fire_take_not_the_burn_status_stand_in(
 
 func test_the_burn_animation_lasts_its_flames_char_and_embers() -> void:
 	# BURN_S 1.6: the char ends at 1.6 x (0.55 + 0.6) = 1.84 s, the last embers 0.9 s later.
-	assert_float(CampaignMapScreen.burn_length()).is_equal_approx(2.74, 0.001)
-	assert_float(CampaignMapScreen.burn_length(1.0)).is_equal_approx(1.15 + CampaignMapScreen.EMBER_LIFE, 0.001)
+	assert_float(MapRoom.burn_length()).is_equal_approx(2.74, 0.001)
+	assert_float(MapRoom.burn_length(1.0)).is_equal_approx(1.15 + MapRoom.EMBER_LIFE, 0.001)
 
 
 func test_the_crackle_rises_quickly_and_fades_more_slowly_to_end_with_the_burn() -> void:
 	# A clip longer than the burn: it ends with the burn's last ember.
-	var env := CampaignMapScreen.crackle_envelope(4.0)
+	var env := MapRoom.crackle_envelope(4.0)
 	var rise: float = env[0]
 	var fade: float = float(env[2]) - float(env[1])
-	assert_float(float(env[2])).is_equal_approx(CampaignMapScreen.burn_length(), 0.001)
-	assert_float(rise).is_equal_approx(CampaignMapScreen.CRACKLE_RISE, 0.001)
+	assert_float(float(env[2])).is_equal_approx(MapRoom.burn_length(), 0.001)
+	assert_float(rise).is_equal_approx(MapRoom.CRACKLE_RISE, 0.001)
 	assert_float(fade).is_greater(rise)   # "quick rise and slightly slower fade"
 	assert_float(float(env[1])).is_greater_equal(rise)
 
 
 func test_a_short_clip_fades_to_its_own_end() -> void:
-	var env := CampaignMapScreen.crackle_envelope(1.2)
+	var env := MapRoom.crackle_envelope(1.2)
 	assert_float(float(env[2])).is_equal_approx(1.2, 0.001)
-	assert_float(float(env[1])).is_equal_approx(1.2 - CampaignMapScreen.CRACKLE_FADE, 0.001)
+	assert_float(float(env[1])).is_equal_approx(1.2 - MapRoom.CRACKLE_FADE, 0.001)
 	# A tiny one still rises before it fades.
-	var tiny := CampaignMapScreen.crackle_envelope(0.2)
+	var tiny := MapRoom.crackle_envelope(0.2)
 	assert_float(float(tiny[1])).is_greater_equal(float(tiny[0]))
 	assert_float(float(tiny[2])).is_equal_approx(0.2, 0.001)
 
@@ -199,7 +199,7 @@ func test_a_burning_room_plays_the_whoosh_and_the_crackle_together() -> void:
 	await await_idle_frame()
 	Sfx._reset_limiter()
 	Sfx.debug_played.clear()
-	(s.rooms[first] as CampaignMapScreen.MapRoom).burn(CampaignMapScreen.BURN_S)
+	(s.rooms[first] as MapRoom).burn(MapRoom.BURN_S)
 	# Assert: the crackle starts in the same moment as the whoosh.
 	assert_array(Sfx.debug_played).is_equal(["room_burn", "room_burn_crackle"])
 
@@ -207,10 +207,10 @@ func test_a_burning_room_plays_the_whoosh_and_the_crackle_together() -> void:
 func test_the_crackle_voice_is_shaped_from_silence() -> void:
 	Sfx.play_voice("select")   # the voice pool joins the tree a frame after its first sound
 	await await_idle_frame()
-	var v := CampaignMapScreen.play_crackle()
+	var v := MapRoom.play_crackle()
 	assert_object(v).is_not_null()
 	# It starts silent and rises to CRACKLE_DB.
-	assert_float(v.volume_db).is_less(CampaignMapScreen.CRACKLE_DB - 40.0)
-	await await_millis(int(CampaignMapScreen.CRACKLE_RISE * 1000.0) + 120)
-	assert_float(v.volume_db).is_equal_approx(CampaignMapScreen.CRACKLE_DB, 0.5)
+	assert_float(v.volume_db).is_less(MapRoom.CRACKLE_DB - 40.0)
+	await await_millis(int(MapRoom.CRACKLE_RISE * 1000.0) + 120)
+	assert_float(v.volume_db).is_equal_approx(MapRoom.CRACKLE_DB, 0.5)
 	v.stop()

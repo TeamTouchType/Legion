@@ -160,7 +160,7 @@ floor track's end (20 px, centred on the track, the pill a little longer). The c
   book (no footer View map button). The map viewed from them shows the way back (Draft / Rewards) left of the HP and
   gold, and the settings cog stays top right (it opens Settings).
 - **Map art:** the parchment's torn and curled edges are transparent (`map_parchment.webp`, un-mixed from the grey band
-  of `map_background.webp`) over a dark wooden table (`wood_table.webp`); both from `tools/gen_campaign_map_art.py`.
+  of `tools/art_sources/map_background.webp`) over a dark wooden table (`wood_table.webp`); both from `tools/gen_campaign_map_art.py`.
 - **Settings** is a row of the map's cog menu.
 - **Draft a card** in a campaign room offers the series' category pennants (Unit, Spell, Trap, Power, Extra Deck), not
   one "All cards" pennant.

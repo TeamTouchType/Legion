@@ -176,9 +176,9 @@ func _steps() -> void:
 	await _wait(0.3)
 	await _click(_zone_rect(a, "unit", 5).get_center())
 	await _wait(0.5)
-	_check("F02-09 toast explains missing target", gs.prompt.toast.text.contains("no legal target"), gs.prompt.toast.text)
+	_check("F02-09 toast explains missing target", gs.notices.toast.text.contains("no legal target"), gs.notices.toast.text)
 	# G09: the toast sits just above Loak (back row, column 3), not at the top of the board.
-	var tr := gs.prompt.toast.get_global_rect()
+	var tr := gs.notices.toast.get_global_rect()
 	var lr := _slot_rect(a, "unit", 5)
 	_check("G09 no-legal-target toast is above the card that used the effect", tr.end.y <= lr.position.y + 1.0 and lr.position.y - tr.end.y < 24.0 \
 		and tr.position.x <= lr.get_center().x and tr.end.x >= lr.get_center().x, "toast %s card %s" % [tr, lr])
@@ -191,7 +191,7 @@ func _steps() -> void:
 	await _wait(0.3)
 	await _click(_zone_rect(a, "unit", 2).get_center())
 	await _wait(0.6)
-	_check("F02-10 pile cards offered in the tray", gs.prompt.tray.visible and _tray_widgets().size() == 4, "tray %s n %d" % [gs.prompt.tray.visible, _tray_widgets().size()])
+	_check("F02-10 pile cards offered in the tray", gs.prompt.well.tray.visible and _tray_widgets().size() == 4, "tray %s n %d" % [gs.prompt.well.tray.visible, _tray_widgets().size()])
 	_check("F02-10 no per-card Choose buttons", _tray_buttons() == 0)
 	var tw0: CardWidget = _tray_widgets()[0]
 	await _move(tw0.get_global_rect().get_center())
@@ -216,24 +216,24 @@ func _steps() -> void:
 	_check("Extra pile stack shows the summon-ready ring", (gs.board.piles[1]["extra"] as PileStack).ready_mark)
 	await _click((gs.board.piles[1]["extra"] as Control).get_global_rect().get_center())
 	await _wait(0.4)
-	_check("FB5-10 pile opens as a list in the details panel", gs.details.pile_scroll.visible and not gs.overlays.pile_popup.visible and gs.details.details_title.text.contains("Extra"), gs.details.details_title.text)
+	_check("FB5-10 pile opens as a list in the details panel", gs.piles.scroll.visible and not gs.overlays.deck_modal.host.visible and gs.piles.title.text.contains("Extra"), gs.piles.title.text)
 	for row in _pile_cells():
 		if int((row as Node).get_meta("uid", -1)) == uids["tyde"]:
-			gs.details.pile_scroll.ensure_control_visible(row)
+			gs.piles.scroll.ensure_control_visible(row)
 			await _wait(0.2)
 			await _click((row as Control).get_global_rect().get_center())
 			await _wait(0.4)
 			break
 	await _shot("10_extra_pile_click_to_act")
 	# F04 (2026-10-17): every Extra Deck row now shows its own legal summons, so look in Tyde's row.
-	var tyde_row := gs.details.pile_row(uids["tyde"])
+	var tyde_row := gs.piles.row_of(uids["tyde"])
 	var arc_btn := _find_button(tyde_row, "Summon") if tyde_row != null else null
 	_check("B3 Extra Deck card offers its Summon button", arc_btn != null)
 	if arc_btn != null:
 		await _click(arc_btn.get_global_rect().get_center())
 		await _wait(0.5)
 		var trays := _tray_widgets()
-		_check("F02-10 multi selection tray", gs.prompt.tray.visible and trays.size() >= 2)
+		_check("F02-10 multi selection tray", gs.prompt.well.tray.visible and trays.size() >= 2)
 		if trays.size() >= 2:
 			await _click((trays[1] as Control).get_global_rect().get_center())
 			await _wait(0.3)
@@ -302,11 +302,11 @@ func _steps() -> void:
 		# Two-seat hands the screen to the responder at once; look from the waiting seat explicitly.
 		_view_seat(a)
 		await _wait(0.4)
-		_check("FB4-22 opponent-is-responding notice in the middle of the board", gs.prompt.wait_chip.visible and gs.prompt.wait_label.text.contains("responding"), gs.prompt.wait_label.text)
+		_check("FB4-22 opponent-is-responding notice in the middle of the board", gs.notices.wait_chip.visible and gs.prompt.wait_label.text.contains("responding"), gs.prompt.wait_label.text)
 		await _shot("16_waiting_on_opponent_response")
 		_view_seat(o)
 		await _wait(0.5)
-		_check("trap response prompt is shown in the banner", gs.prompt.ctx_banner.visible and gs.pending()["mine"] and gs.prompt.banner_list.visible and gs.prompt.mention_box.visible)
+		_check("trap response prompt is shown in the banner", gs.prompt.ctx_banner.visible and gs.pending()["mine"] and gs.prompt.banner_list.visible and gs.prompt.strip.mention_box.visible)
 		await _shot("17_opponent_response_prompt")
 		var pass_i := -1
 		var labels := []
@@ -538,7 +538,7 @@ func _click_row(label: String) -> void:
 
 func _tray_widgets() -> Array:
 	var out := []
-	for ch in gs.prompt.tray_box.get_children():
+	for ch in gs.prompt.well.tray_box.get_children():
 		if ch is GridContainer:
 			for w in ch.get_children():
 				if w is CardWidget:
@@ -548,7 +548,7 @@ func _tray_widgets() -> Array:
 
 func _tray_buttons() -> int:
 	var n := 0
-	for ch in gs.prompt.tray_box.get_children():
+	for ch in gs.prompt.well.tray_box.get_children():
 		if ch is GridContainer:
 			for w in ch.get_children():
 				if w is Button:
@@ -564,7 +564,7 @@ func _banner_button(prefix: String) -> Button:
 
 
 func _pile_cells() -> Array:
-	return gs.details.pile_list.get_children().filter(func(n): return (n as Node).has_meta("uid"))
+	return gs.piles.list.get_children().filter(func(n): return (n as Node).has_meta("uid"))
 
 
 func _pile_button(label: String) -> Button:

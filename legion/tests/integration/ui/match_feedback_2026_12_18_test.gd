@@ -84,7 +84,7 @@ func test_clicking_the_set_trap_on_the_field_selects_it_and_never_activates_it()
 func test_the_tile_in_the_prompt_still_activates_the_trap() -> void:
 	await _trap_window()
 	var pid := int(m.pending["id"])
-	var tile := gs.prompt.trap_tiles.get_child(0) as GamePromptBanner.AnswerTile
+	var tile := gs.prompt.strip.trap_tiles.get_child(0) as AnswerTile
 	tile.pressed.emit()
 	await await_idle_frame()
 	assert_int(int(m.pending.get("id", -1))).is_not_equal(pid)

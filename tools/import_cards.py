@@ -20,23 +20,27 @@ What the CSV drives: names, stats, costs, Types, Races, categories, keywords and
 player reads. What it does not: card behaviour, which is scripted per card ID in
 legion/src/core/card_scripts.gd. --adopt flags effect-text changes and new IDs for that reason.
 """
-import csv
+
+import sys
+if sys.argv[1:] in (["-h"], ["--help"]):   # help first: nothing runs and no library below is needed
+    print(__doc__)
+    sys.exit(0)
 import hashlib
 import re
 import json
 import os
-import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "rules", "sources")
-OUT = os.path.join(ROOT, "legion", "data")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import project_files  # noqa: E402
+
+SRC = project_files.SOURCES
+OUT = project_files.DATA
 
 ACTIVE = os.path.join(SRC, "active-card-source.json")
 
 
 def _active():
-    with open(ACTIVE, encoding="utf-8") as fh:
-        return json.load(fh)
+    return project_files.read_json(ACTIVE)
 
 
 CARD_SOURCE = _active()["file"]
@@ -374,14 +378,15 @@ def parse_cost(category, raw):
     return "ap", int(raw)
 
 
-def describe(c):
-    """Full display text rebuilt from the structured fields. Like the export's own descriptions, an
-    Extra Deck card's summon requirement (materials, Spirit payment) is not part of it."""
+def describe(c, split):
+    """Full display text rebuilt from the structured fields, with the labels of the sheet's layout (`split`: the On Field
+    timings have their own columns). Like the export's own descriptions, an Extra Deck card's summon requirement
+    (materials, Spirit payment) is not part of it."""
     unit = c["category"] in ("basic_unit", "unit", "fusion", "arcane", "spirit")
     parts = []
     if c["condition"] and c["category"] not in ("fusion", "arcane", "spirit"):
         parts.append(c["condition"])
-    if any(c.get(k) for k, _ in SPLIT_TIMINGS) or "ongoing" in c:
+    if split:
         for label, key in (("On Summon: " if unit else "", "on_summon"), ("Start of Turn: ", "start_turn"),
                            ("Once Per Turn: ", "once_per_turn"), ("", "ongoing"), ("On Leave: ", "on_destruction")):
             if c.get(key):
@@ -399,8 +404,7 @@ def _art_fallback():
         p = os.path.join(SRC, name)
         if not os.path.exists(p):
             continue
-        with open(p, encoding="utf-8-sig", newline="") as fh:
-            rows = list(csv.DictReader(fh))
+        rows = project_files.read_sheet(p)
         if rows and all(c in rows[0] for c in ART_COLUMNS):
             return {int(r["id"]): r for r in rows if r["id"].strip()}
     return {}
@@ -409,8 +413,7 @@ def _art_fallback():
 def build(card_csv=None):
     """Returns {"cards": [...], "unassigned_source_notes": [...]} from the card CSV."""
     path = card_csv or os.path.join(SRC, CARD_SOURCE)
-    with open(path, encoding="utf-8-sig", newline="") as fh:
-        rows = list(csv.DictReader(fh))
+    rows = project_files.read_sheet(path)
     art_rows = None if rows and all(c in rows[0] for c in ART_COLUMNS) else _art_fallback()
     legacy, names = is_legacy_sheet(rows), mechanic_names(rows)
     # 2026-11-24 (owner): the sheet layout with `disabled` (Y = switched off), `transformation` (the
@@ -657,7 +660,7 @@ def build(card_csv=None):
         if rebuild:
             if row["description"].strip() and not new_layout:
                 raw["description"] = row["description"]
-            c["description"] = describe(c)
+            c["description"] = describe(c, split)
         raw.update({k: v for k, v in nl_raw.items() if k in raw or k != "description"})   # the sheet's own cell
         if raw:
             c["source"]["raw"] = dict(sorted(raw.items()))
@@ -699,8 +702,7 @@ def build_statuses(legacy=True):
     path = os.path.join(SRC, STATUS_SOURCE)
     if not os.path.exists(path):
         return None
-    with open(path, encoding="utf-8-sig", newline="") as fh:
-        rows = list(csv.DictReader(fh))
+    rows = project_files.read_sheet(path)
     old_words = any(_LEGACY_RITUAL.search(r["description"]) for r in rows)
     return [{"id": r["id"], "key": STATUS_KEYS.get(r["id"], r["id"]), "name": r["name"], "source_class": r["type"],
              "source_text": legacy_wording(r["description"]) if legacy and old_words else r["description"]}
@@ -767,10 +769,8 @@ def adopt(path):
     data = build(os.path.join(SRC, name))     # provenance names the kept copy, not the download
     act = _active()
     pinned = {"file": name, "sha256": digest, "previous": [act["file"]] + act["previous"]}
-    with open(ACTIVE, "w", encoding="utf-8", newline=NL) as fh:
-        fh.write(json.dumps(pinned, indent=1) + NL)
-    with open(os.path.join(OUT, "cards.json"), "w", encoding="utf-8", newline=NL) as f:
-        f.write(serialise(data))
+    project_files.write_text(ACTIVE, json.dumps(pinned, indent=1) + NL)
+    project_files.write_text(os.path.join(OUT, "cards.json"), serialise(data))
     print("adopted %s as rules/sources/%s (%s); cards: %d" % (os.path.basename(path), name, digest[:12], len(data["cards"])))
     print(NL.join(lines) if lines else "No card data changed.")
     print("Next: run the test suite (tests that pin a changed stat will say so) and commit.")
@@ -798,13 +798,10 @@ def main(argv):
         print("cards.json up to date" if same else "cards.json is stale: run tools/import_cards.py")
         return 0 if same else 1
     os.makedirs(OUT, exist_ok=True)
-    with open(out_cards, "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
-    with open(path, encoding="utf-8-sig", newline="") as fh:
-        statuses = build_statuses(is_legacy_sheet(list(csv.DictReader(fh))))
+    project_files.write_text(out_cards, text)
+    statuses = build_statuses(is_legacy_sheet(project_files.read_sheet(path)))
     if statuses is not None:   # the status CSV is unchanged by this batch; keep the JSON if absent
-        with open(os.path.join(OUT, "status_source.json"), "w", encoding="utf-8", newline="\n") as f:
-            json.dump(statuses, f, ensure_ascii=False, indent=1)
+        project_files.write_text(os.path.join(OUT, "status_source.json"), serialise(statuses))
     print("source:", CARD_SOURCE, digest[:12], "cards:", len(data["cards"]),
           "notes:", len(data["unassigned_source_notes"]), "statuses:", "unchanged" if statuses is None else len(statuses))
     return 0

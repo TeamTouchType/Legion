@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## Owner feedback of 7 Dec 2026, collection area (design/ui-feedback-2026-12-07.md):
 ##   CO1  a hovered top-row card of the Collection grid is not clipped (CardBrowser.HOVER_ROOM);
 ##   G4   filters of different groups combine with AND (Fire + Warrior = Fire Warriors only), values of one
@@ -19,18 +19,6 @@ func after_test() -> void:
 	CardInspector.close_all()
 
 
-func _host(sz: Vector2) -> Control:
-	var host: Control = auto_free(Control.new())
-	host.size = sz
-	add_child(host)
-	return host
-
-
-func _settle(n: int = 4) -> void:
-	for i in n:
-		await get_tree().process_frame
-
-
 func _str(v: Variant) -> String:
 	return String(v) if v != null else ""
 
@@ -40,7 +28,7 @@ func _pool_browser(pool: Array) -> CardBrowser:
 	var b := CardBrowser.new(true)
 	b.pool = pool
 	b.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_host(Vector2(900, 800)).add_child(b)
+	host_control(Vector2(900, 800)).add_child(b)
 	return b
 
 
@@ -58,8 +46,8 @@ static func _hover_extent(rest: Rect2) -> Rect2:
 func test_top_row_hover_fits_inside_the_collection_scroll_clip() -> void:
 	# Arrange
 	var s := CardListScreen.new()
-	_host(Vector2(1600, 1000)).add_child(s)
-	await _settle()
+	host_control(Vector2(1600, 1000)).add_child(s)
+	await settle()
 	var b := s.browser
 	var clip := b.scroll.get_global_rect()
 	# Act / Assert: every card of the first row, hovered, stays inside the scroll view (it clips).
@@ -75,8 +63,8 @@ func test_hover_room_keeps_the_cards_resting_where_they_were() -> void:
 	# stack and the grid sits HOVER_ROOM down inside it, so the first card still starts CELL_PAD under the
 	# stack's top.
 	var s := CardListScreen.new()
-	_host(Vector2(1600, 1000)).add_child(s)
-	await _settle()
+	host_control(Vector2(1600, 1000)).add_child(s)
+	await settle()
 	var b := s.browser
 	var stack := b.get_node("GridStack") as Control
 	assert_float(b.scroll.get_global_rect().position.y).is_equal_approx(stack.get_global_rect().position.y - CardBrowser.HOVER_ROOM, 0.5)
@@ -87,26 +75,15 @@ func test_hover_room_keeps_the_cards_resting_where_they_were() -> void:
 	assert_float(b.scroll.get_global_rect().position.y).is_greater_equal(row.end.y)
 
 
-func test_paged_grid_does_not_clip_a_hovered_first_row_card() -> void:
-	var b := CardBrowser.new(false, CardBrowser.FOOT_H)
-	b.paged_rows = 2
-	b.pips_mode = "deck"
-	b.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_host(Vector2(1000, 860)).add_child(b)
-	await _settle()
-	var stack := b.get_node("GridStack") as Control
-	assert_bool(stack.clip_contents).is_false()
-
-
 func test_reveal_brings_the_first_row_back_with_its_hover_room() -> void:
 	var s := CardListScreen.new()
-	_host(Vector2(1600, 1000)).add_child(s)
-	await _settle()
+	host_control(Vector2(1600, 1000)).add_child(s)
+	await settle()
 	var b := s.browser
 	b.scroll.scroll_vertical = 600
-	await _settle(2)
+	await settle(2)
 	b.reveal(int(b.visible_ids()[0]))
-	await _settle(2)
+	await settle(2)
 	assert_int(b.scroll.scroll_vertical).is_equal(0)
 
 
@@ -120,7 +97,7 @@ func test_add_a_card_pool_fire_plus_warrior_is_fire_warriors_only() -> void:
 	# Arrange: the whole collectible list as the reward's pool.
 	var pool := _ids(func(_d): return true)
 	var b := _pool_browser(pool)
-	await _settle()
+	await settle()
 	var m := b.filter_menu
 	# Act: light Fire (a Type) and Warrior (a race) in the popup.
 	m.toggle_for("type", "Fire").button_pressed = true
@@ -137,7 +114,7 @@ func test_add_a_card_pool_fire_plus_warrior_is_fire_warriors_only() -> void:
 
 func test_two_values_of_one_group_are_either_and_still_and_with_other_groups() -> void:
 	var b := _pool_browser(_ids(func(_d): return true))
-	await _settle()
+	await settle()
 	var m := b.filter_menu
 	m.toggle_for("type", "Fire").button_pressed = true
 	m.toggle_for("type", "Water").button_pressed = true
@@ -152,11 +129,11 @@ func test_two_values_of_one_group_are_either_and_still_and_with_other_groups() -
 
 func test_add_a_card_filters_and_with_the_cost_gems_and_the_search() -> void:
 	var b := _pool_browser(_ids(func(_d): return true))
-	await _settle()
+	await settle()
 	var m := b.filter_menu
 	m.toggle_for("race", "Dragon").button_pressed = true
 	m.toggle_for("cost", "ap:2").button_pressed = true
-	var want := _ids(func(d): return _str(d["race"]) == "Dragon" and CardBrowser.cost_matches(d, "ap:2"))
+	var want := _ids(func(d): return _str(d["race"]) == "Dragon" and CardQuery.cost_matches(d, "ap:2"))
 	assert_array(b.visible_ids()).contains_exactly_in_any_order(want)
 
 
@@ -175,11 +152,11 @@ func test_card_details_outside_a_game_show_no_base_line() -> void:
 	assert_int(id).is_greater(0)
 	var d := CardDB.get_def(id)
 	var s := CardListScreen.new()
-	_host(Vector2(1600, 1000)).add_child(s)
-	await _settle()
+	host_control(Vector2(1600, 1000)).add_child(s)
+	await settle()
 	# Act
 	var ins := s.inspect_card(id)
-	await _settle(2)
+	await settle(2)
 	# Assert: ATK and DEF with their values, no "Base" line (the stats are the base outside a game).
 	var boxes := ins.details().find_children("*", "CardStatBox", true, false)
 	assert_int(boxes.size()).is_equal(3)   # ATK, DEF and the Cost box (owner D6, 7 Dec 2026)
@@ -261,9 +238,9 @@ func test_pile_browser_with_many_cards_keeps_readable_cards_and_scrolls() -> voi
 	# Arrange: 40 cards (a big Spent pile), in a full window and in a narrow one.
 	var views: Array = CardDB.collectible().slice(0, 40).map(func(d): return MatchView.def_view(int(d["id"])))
 	for sz in [Vector2(1600, 1000), Vector2(1000, 1000)]:
-		var host := _host(sz)
+		var host := host_control(sz)
 		var pb := PileBrowser.open(host, "Spent", views)
-		await _settle(3)
+		await settle(3)
 		# Assert
 		for w in pb.card_widgets():
 			assert_float((w as Control).size.x).is_greater_equal(CardBrowser.READABLE_W - 0.5)
@@ -275,7 +252,7 @@ func test_pile_browser_with_many_cards_keeps_readable_cards_and_scrolls() -> voi
 func test_readable_width_is_the_add_a_card_grid_card() -> void:
 	# The reference: the Add a card reward's grid (a CardBrowser with a pool, no fit columns) holds CARD_W cards.
 	var b := _pool_browser(_ids(func(_d): return true).slice(0, 12))
-	await _settle()
+	await settle()
 	assert_float(b.card_size().x).is_equal(CardBrowser.READABLE_W)
 
 
@@ -283,7 +260,7 @@ func test_readable_width_is_the_add_a_card_grid_card() -> void:
 
 func test_filter_toggles_are_the_bare_card_icons() -> void:
 	var b := _pool_browser(_ids(func(_d): return true).slice(0, 12))
-	await _settle()
+	await settle()
 	var m := b.filter_menu
 	for t in CardBrowser.TYPE_ORDER:
 		var tg := m.type_chips[String(t)] as CardFilterMenu.FilterToggle
@@ -303,7 +280,7 @@ func test_filter_toggles_are_the_bare_card_icons() -> void:
 
 func test_a_lit_toggle_eases_to_lit_and_back() -> void:
 	var b := _pool_browser(_ids(func(_d): return true).slice(0, 12))
-	await _settle()
+	await settle()
 	var tg := b.filter_menu.toggle_for("race", "Dragon") as CardFilterMenu.FilterToggle
 	tg.button_pressed = true
 	assert_float(tg.lit_t).is_equal(1.0)   # Reduce motion: at once

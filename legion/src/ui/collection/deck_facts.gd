@@ -1,13 +1,10 @@
 class_name DeckFacts
 extends RefCounted
-## What the deck screens show about a deck id list (deck-list.png, deck-builder.png): its showcase cards,
-## main race and Types, the copies per Type / race / category (DeckCompositionCharts), Main / Extra counts, AP curve and
-## average cost, whether it can be played, and the
-## record, last game and recent games of the decks the player's statistics name (PlayerStats duels carry
-## the deck name). Pure: reads CardDB definitions and a statistics record, never writes anything.
+## What the deck screens show about a deck id list: its showcase cards, Main / Extra counts, the copies per AP cost, Type,
+## race and category (DeckCompositionCharts) with the average cost, whether it can be played, and the record, last game and
+## recent games of the decks the player's statistics name (PlayerStats duels carry the deck name). Pure: reads CardDB
+## definitions and a statistics record, never writes anything.
 
-## AP curve buckets: 0, 1, 2, 3, 4+.
-const CURVE_N := 5
 ## Mode names of a recorded duel.
 const MODE_NAMES := {"bot": "Bot", "lan": "LAN", "steam": "Online"}
 
@@ -69,57 +66,36 @@ static func _stat(d: Dictionary, key: String) -> int:
 	return int(d[key]) if d.get(key) != null else 0
 
 
-## The race most of the deck's units have ("" when none).
-static func main_race(cards: Array) -> String:
-	var tally := {}
-	for id in cards:
-		if not CardDB.has(int(id)):
+## What `cards` hold, counted in one pass: {"cost": [[AP cost, n], ...] cheapest first (cards with an AP cost: a Fusion unit
+## has no number, an Arcane or Spirit number is paid in another currency), "avg": the average AP cost (0 when none), "type" and
+## "race": [[name, n], ...] most first (ties in CardDB's order), "category": [[category, n], ...] in CATEGORIES order}. Only
+## what the deck has; ids CardDB does not know are left out.
+static func composition(cards: Array) -> Dictionary:
+	var tally := {"cost": {}, "type": {}, "race": {}, "category": {}}
+	var paid := 0
+	var sum := 0
+	for c in cards:
+		var id := int(c)
+		if not CardDB.has(id):
 			continue
-		var r = CardDB.get_def(int(id))["race"]
-		if r != null and String(r) != "":
-			tally[String(r)] = int(tally.get(String(r), 0)) + 1
-	var best := ""
-	for r in tally:
-		if best == "" or tally[r] > tally[best] or (tally[r] == tally[best] and String(r) < best):
-			best = String(r)
-	return best
+		var d := CardDB.get_def(id)
+		_add(tally["category"], category_of(id))
+		for key in ["type", "race"]:
+			if d[key] != null and String(d[key]) != "":
+				_add(tally[key], String(d[key]))
+		if String(d["cost_kind"]) == "ap" and d["cost"] != null:
+			_add(tally["cost"], int(d["cost"]))
+			paid += 1
+			sum += int(d["cost"])
+	var costs: Array = tally["cost"].keys()
+	costs.sort()
+	return {"cost": _by_key(tally["cost"], costs), "avg": float(sum) / paid if paid > 0 else 0.0,
+		"type": _most_first(tally["type"], CardDB.ELEMENTS), "race": _most_first(tally["race"], CardDB.RACES),
+		"category": _by_key(tally["category"], CATEGORIES)}
 
 
-## The up-to-`n` most common Types, most frequent first.
-static func types(cards: Array, n: int = 2) -> Array:
-	return DeckBuilder.dominant_types(cards, n)
-
-
-## Copies per Type ({"Fire": 10, ...}), most frequent first as [[type, n], ...].
-static func type_counts(cards: Array) -> Array:
-	var tally := {}
-	for id in cards:
-		if not CardDB.has(int(id)):
-			continue
-		var t = CardDB.get_def(int(id))["type"]
-		if t != null and String(t) != "":
-			tally[String(t)] = int(tally.get(String(t), 0)) + 1
-	var out: Array = []
-	for t in tally:
-		out.append([String(t), int(tally[t])])
-	out.sort_custom(func(a, b): return a[1] > b[1] if a[1] != b[1] else CardDB.ELEMENTS.find(a[0]) < CardDB.ELEMENTS.find(b[0]))
-	return out
-
-
-## Copies per race, most frequent first as [[race, n], ...] (ties in CardDB.RACES order).
-static func race_counts(cards: Array) -> Array:
-	var tally := {}
-	for id in cards:
-		if not CardDB.has(int(id)):
-			continue
-		var r = CardDB.get_def(int(id))["race"]
-		if r != null and String(r) != "":
-			tally[String(r)] = int(tally.get(String(r), 0)) + 1
-	var out: Array = []
-	for r in tally:
-		out.append([String(r), int(tally[r])])
-	out.sort_custom(func(a, b): return a[1] > b[1] if a[1] != b[1] else _rank(CardDB.RACES, a[0]) < _rank(CardDB.RACES, b[0]))
-	return out
+static func _add(tally: Dictionary, key: Variant) -> void:
+	tally[key] = int(tally.get(key, 0)) + 1
 
 
 ## The card categories the deck composition counts, in catalogue order (a Basic unit counts as a Unit).
@@ -132,70 +108,20 @@ static func category_of(id: int) -> String:
 	return "unit" if c == "basic_unit" else c
 
 
-## Copies per category as [[category, n], ...] in CATEGORIES order, categories the deck has only.
-static func category_counts(cards: Array) -> Array:
-	var tally := {}
-	for id in cards:
-		if CardDB.has(int(id)):
-			var c := category_of(int(id))
-			tally[c] = int(tally.get(c, 0)) + 1
-	var out: Array = []
-	for c in CATEGORIES:
-		if tally.has(c):
-			out.append([c, int(tally[c])])
-	for c in tally:
-		if not (c in CATEGORIES):
-			out.append([String(c), int(tally[c])])
+## `tally` as [[key, n], ...] in the order of `order`, then any key it does not list.
+static func _by_key(tally: Dictionary, order: Array) -> Array:
+	var keys := order.filter(func(k): return tally.has(k)) + tally.keys().filter(func(k): return not (k in order))
+	return keys.map(func(k): return [k, int(tally[k])])
+
+
+## `tally` as [[name, n], ...] with the most first, ties in the order of `order`.
+static func _most_first(tally: Dictionary, order: Array) -> Array:
+	var out := _by_key(tally, order)
+	var rank := func(e: Array) -> int:
+		var i := order.find(e[0])
+		return i if i >= 0 else order.size()
+	out.sort_custom(func(a, b): return a[1] > b[1] if a[1] != b[1] else rank.call(a) < rank.call(b))
 	return out
-
-
-static func _rank(order: Array, v: String) -> int:
-	var i := order.find(v)
-	return i if i >= 0 else order.size()
-
-
-## Copies per AP cost bucket [0, 1, 2, 3, 4+] (cards with an AP cost only).
-static func curve(cards: Array) -> Array:
-	var out := [0, 0, 0, 0, 0]
-	for id in cards:
-		if not CardDB.has(int(id)):
-			continue
-		var d := CardDB.get_def(int(id))
-		if String(d["cost_kind"]) != "ap" or d["cost"] == null:
-			continue
-		out[mini(int(d["cost"]), CURVE_N - 1)] += 1
-	return out
-
-
-## B5 (owner, 7 Dec 2026): copies per AP cost the deck has, cheapest first, as [[cost, n], ...]: only costs
-## that appear (as the Type, race and category counts), each its own value (no "4+" bucket). AP cards only:
-## Fusion units have no number cost, and an Arcane / Spirit number is paid in another currency.
-static func cost_counts(cards: Array) -> Array:
-	var tally := {}
-	for id in cards:
-		if not CardDB.has(int(id)):
-			continue
-		var d := CardDB.get_def(int(id))
-		if String(d["cost_kind"]) != "ap" or d["cost"] == null:
-			continue
-		tally[int(d["cost"])] = int(tally.get(int(d["cost"]), 0)) + 1
-	var keys := tally.keys()
-	keys.sort()
-	return keys.map(func(k): return [int(k), int(tally[k])])
-
-
-## The average AP cost of the deck's AP cards (0 when none).
-static func avg_cost(cards: Array) -> float:
-	var n := 0
-	var sum := 0.0
-	for id in cards:
-		if not CardDB.has(int(id)):
-			continue
-		var d := CardDB.get_def(int(id))
-		if String(d["cost_kind"]) == "ap" and d["cost"] != null:
-			n += 1
-			sum += float(d["cost"])
-	return sum / n if n > 0 else 0.0
 
 
 ## Why the deck cannot be played as it is, short ("" when it can): "Empty", "3 over" (past the cap),
@@ -223,7 +149,7 @@ static func by_deck(data: Dictionary = {}) -> Dictionary:
 	var duels: Array = d.get("duels", [])
 	for x in duels:
 		var nm := String(x.get("deck", ""))
-		# G1 (owner, 7 Dec 2026): games against the bot count in no record (older stored ones are kept).
+		# Games against the bot count in no record (older stored ones are kept).
 		if nm == "" or String(x.get("mode", "")) in PlayerStats.IGNORED_MODES:
 			continue
 		if not out.has(nm):

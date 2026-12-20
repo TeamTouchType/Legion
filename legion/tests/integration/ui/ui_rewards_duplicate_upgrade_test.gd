@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## Owner, 10 Dec 2026: "Duplicating a card in the rewards screen should keep the upgrade on it, it shows it duplicated
 ## on the field but not on the deck view/rewards screen". The Duplicate picker shows each set of stamps apart (an
 ## upgraded copy can be picked as itself, with its stamps), the copy made carries the upgrade in the deck data, and the
@@ -44,13 +44,8 @@ func _screen(s: Series) -> GameScreen:
 	gs.size = Vector2(1600, 900)
 	add_child(gs)
 	await gs.attach(host.seats[0])
-	await _settle()
+	await settle()
 	return gs
-
-
-func _settle() -> void:
-	for i in 4:
-		await await_idle_frame()
 
 
 func _stamped_cells(gs: GameScreen, id: int) -> Array:
@@ -67,7 +62,7 @@ func test_duplicating_an_upgraded_card_keeps_the_upgrade_in_the_deck_and_on_scre
 	var id := int(s.decks[0][at])
 	var gs := await _screen(s)
 	gs.overlays.rewards.choose_mode("duplicate")
-	await _settle()
+	await settle()
 	# Assert 1: the upgraded copy is pickable as itself, its stamp drawn
 	var cells := _stamped_cells(gs, id)
 	assert_int(cells.size()).is_equal(1)
@@ -75,7 +70,7 @@ func test_duplicating_an_upgraded_card_keeps_the_upgrade_in_the_deck_and_on_scre
 	var cell: CardWidget = cells[0]
 	cell.pressed.emit(cell)
 	(gs.overlays.overlay_box.find_child("RewardConfirm", true, false) as BaseButton).pressed.emit()
-	await _settle()
+	await settle()
 	# Assert 2: the deck holds two copies with Vitality
 	var upgraded := 0
 	for i in s.decks[0].size():
@@ -86,14 +81,14 @@ func test_duplicating_an_upgraded_card_keeps_the_upgrade_in_the_deck_and_on_scre
 	var in_view := (gs.view["deck"] as Array).filter(func(e): return int(e["id"]) == id and (e["upgrades"] as Array).has("vitality"))
 	assert_int(in_view.size()).is_equal(2)
 	gs.overlays.rewards.choose_mode("duplicate")
-	await _settle()
-	var groups := GameRewardPanels.deck_groups(gs.view["deck"], true).filter(func(g): return int(g["id"]) == id and (g["upgrades"] as Array).has("vitality"))
+	await settle()
+	var groups := RewardRules.deck_groups(gs.view["deck"]).filter(func(g): return int(g["id"]) == id and (g["upgrades"] as Array).has("vitality"))
 	assert_int(groups.size()).is_equal(1)
 	assert_int(int(groups[0]["count"])).is_equal(2)
 	assert_int(_stamped_cells(gs, id).size()).is_equal(1)
-	gs.overlays._show_deck()
-	await _settle()
-	var stamped := gs.overlays.pile_box.find_children("*", "CardWidget", true, false).filter(func(w):
+	gs.overlays.deck_modal.show_own()
+	await settle()
+	var stamped := gs.overlays.deck_modal.modal.find_children("*", "CardWidget", true, false).filter(func(w):
 		return int((w as CardWidget).view.get("id", -1)) == id and ((w as CardWidget).view.get("upgrades", []) as Array).has("vitality"))
 	assert_int(stamped.size()).is_equal(2)
 
@@ -113,7 +108,7 @@ func test_the_chosen_list_shows_the_duplicated_copys_upgrade() -> void:
 	var e := ChosenReward.entry_of(line)
 	assert_int(int(e["id"])).is_equal(id)
 	assert_array(e["upgrades"]).is_equal(["vitality"])
-	assert_str(String(GameRewardPanels.reward_kind(line)["kind"])).is_equal("duplicate")
+	assert_str(String(RewardRules.reward_kind(line)["kind"])).is_equal("duplicate")
 	var plain := ChosenReward.entry_of("Duplicated %s" % nm)
 	assert_int(int(plain["id"])).is_equal(id)
 	assert_array(plain["upgrades"]).is_empty()

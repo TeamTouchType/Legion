@@ -1,53 +1,31 @@
 class_name CardListScreen
-extends Control
-## The Collection (F14 card list; Gilt redesign, owner 5 Dec 2026, card-list.png; owner feedback 6 Dec 2026,
-## D4-D6; 7 Dec 2026, DL1, CO1, B3): the top bar with "< MAIN MENU", the CARDS · DECKS tabs and the coin placeholder; the
-## shared CardBrowser (Sort, search, the Filters button and its popup, Clear filters: owner, 9 Dec 2026, batch 4)
-## over the whole page: six columns of Gilt cards filling its width (no preview pane, no selection glow), each
-## with its owned line; "148 of 235 cards collected" (collected_text) at the foot.
-## Browsing only: nothing here edits a deck.
+extends ScreenPage
+## The Collection (card-list.png): the top bar with its DECKS · CARDS tabs, and the shared CardBrowser (sort, search, the
+## Filters button, Clear filters) over the whole page: six columns of cards, each with its owned line, and "148 of 235 cards
+## collected" at the foot. Browsing only: nothing here edits a deck.
 ##
-## Owner, 10 Dec 2026 (evening; design/card-collection.md): cards are owned copy by copy. A card with no copy owned is
-## locked (dimmed, the lock badge, its gem price under it as plain text) and still opens its details; an owned card's
-## line reads "×N". The count at the foot follows the collection.
-##
-## Owner, 11 Dec 2026: "clicking on a locked card should bring up a modal confirming that you want to "buy this card"
-## with the gem price ... clicking on a card you own should open the customisation screen directly ... Buy a copy and
-## customisation buttons should not be in the right click inspect modal at all. Do not allow buying additional copies
-## from the main card list." (Basic Units are no longer free: they lock like every other card.) Later the same day:
-## "we don't need the confirmation dialog for unlocking a card, just unlock it with one click". So a left click (or
-## the arrow keys and Enter) on a locked card buys its first copy at once (buy_card: the card_buy sound, the gems fly
-## from the top bar's count, which rolls down, and the lock lifts; short of gems: the deny sound and "Not enough gems",
-## offering the gem shop, GemShopScreen: owner, 14 Dec 2026, #13; its price already reads ember), on an owned card the
-## card's Customise Card screen over
-## the list (customise_card), and on a transformation-only form nothing. Extra copies are bought only in the
-## Customise Card screen. Hovering a card flips it to its rules; right-click (or I) opens the Card Details modal (the
-## card, its rules, the transformation line; no buying, no Customise). The list also holds the transformation-only
-## forms (playtest 2 Dec 2026), looking like every other card (D3).
-## Esc closes an open details modal or the Filters popup first (each handles the key itself), otherwise it
-## is the Back crumb. Emits `closed` once on Back, `decks_requested` for the DECKS tab. A hovered card of the
-## top row lifts into the room the browser keeps over its grid (CardBrowser.HOVER_ROOM): nothing is clipped.
+## Cards are owned copy by copy (design/card-collection.md). A left click (or the arrow keys and Enter) on a locked card buys
+## its first copy at once (buy_card; short of gems it offers the gem shop), on an owned card opens its Customise Card screen
+## over the list, and on a transformation-only form does nothing. Extra copies are bought only in the Customise Card screen.
+## Hovering a card flips it to its rules; right-click (or I) opens the Card Details modal.
+## Esc closes what is open over the page first (each handles the key itself), else it is the Back crumb. Emits `closed` once
+## on Back, `decks_requested` for the DECKS tab.
 
-## Emitted when the screen is closed (Back).
-signal closed
 ## The DECKS tab was chosen.
 signal decks_requested
 
-## Cards per row (owner B3, 7 Dec 2026: six, filling the page width between its 48 px margins).
+## Cards per row: they fill the page width between its 48 px margins.
 const COLUMNS := 6
 ## The page's right edge for the grid: the cards end at the design's 48 px margin, the thin scroll bar
 ## (4 px, 12 px from the cells) in the margin beyond them.
 const RIGHT := 22
 
-## The top bar (back crumb, tabs, coins).
-var header: GiltTopBar
 ## The shared browser (filters + grid).
 var browser: CardBrowser
 ## "148 of 235 cards collected".
 var collected_label: Label
 
 var _summaries: Dictionary = {}
-var _leaving := false
 ## The Customise Card screen open over the list (null when none): CustomiseCardScreen, from a click on an owned card.
 var customise: CustomiseCardScreen
 
@@ -56,7 +34,7 @@ func _ready() -> void:
 	CardDB.ensure_loaded()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	header = CollectionUi.frame(self, CollectionUi.TAB_COLLECTION)
-	header.back_pressed.connect(_on_back)
+	header.back_pressed.connect(back)
 	header.tab_selected.connect(func(i: int):
 		if i == CollectionUi.TAB_DECKS:
 			_go_decks())
@@ -71,12 +49,12 @@ func _ready() -> void:
 	add_child(body)
 	browser = CardBrowser.new(true, CardBrowser.FOOT_H)
 	browser.include_transform_only = true
-	browser.hide_basics = true   # owner D1 (7 Dec 2026): Basic Units hidden until Basic is lit
+	browser.hide_basics = true   # until Basic is lit
 	browser.pips_mode = "owned"
 	browser.fit_columns = COLUMNS
 	browser.click_selects = false
 	browser.scroll_pad = 96
-	browser.default_sort = "index"   # owner, 24 Nov: the sheet's index orders the lists
+	browser.default_sort = "index"   # the card sheet's order
 	browser.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	browser.card_inspected.connect(func(id): inspect_card(id))
 	browser.card_activated.connect(func(id): click_card(id))
@@ -85,9 +63,10 @@ func _ready() -> void:
 	body.add_child(browser)
 	browser.build()
 	# A click on a transformation-only form does nothing: it keeps the plain pointer.
-	for id in browser._cells:
-		if CardBrowser.is_transform_only(int(id)) and browser.cell_widget(int(id)) != null:
-			browser.cell_widget(int(id)).mouse_default_cursor_shape = Control.CURSOR_ARROW
+	for d in CardDB.all():
+		var w := browser.cell_widget(int(d["id"]))
+		if w != null and CardQuery.is_transform_only(int(d["id"])):
+			w.mouse_default_cursor_shape = Control.CURSOR_ARROW
 	# The grid fades into the page under the last row (card-list.png "Grid Fade"), with the count on it.
 	var fade := FootFade.new()
 	fade.name = "GridFade"
@@ -123,11 +102,10 @@ static func collected_count() -> int:
 	return n
 
 
-## A left click (or Enter) on card `id` (owner, 11 Dec 2026): a locked card is bought at once (buy_card: one click
-## unlocks it, no confirmation), an owned card opens its Customise Card screen (customise_card), a
-## transformation-only form does nothing.
+## A left click (or Enter) on card `id`: a locked card is bought at once (buy_card), an owned card opens its Customise Card
+## screen (customise_card), a transformation-only form does nothing.
 func click_card(id: int) -> void:
-	if not CardDB.has(id) or _leaving or CardBrowser.is_transform_only(id):
+	if not CardDB.has(id) or _leaving or CardQuery.is_transform_only(id):
 		return
 	if OwnershipUi.is_locked(id):
 		buy_card(id)
@@ -137,7 +115,7 @@ func click_card(id: int) -> void:
 
 ## Buys the first copy of locked card `id` (a click on it): OwnershipUi.buy with the gems flying to its card.
 ## Returns the new copy ({} when nothing was bought: not enough gems opens GemShortDialog). Never one more copy of a card
-## already owned (owner, 11 Dec 2026: no extra copies from the card list; the Customise Card screen sells those).
+## already owned (the Customise Card screen sells those).
 ## `target`: where the gems fly (default: the card's grid cell).
 func buy_card(id: int, target: Control = null) -> Dictionary:
 	if not OwnershipUi.is_locked(id):
@@ -149,10 +127,7 @@ func buy_card(id: int, target: Control = null) -> Dictionary:
 	if not copy.is_empty():
 		browser.sync_owned(id, true)
 		var p := browser.pips(id)
-		if p != null and not UIStyle.reduce_motion and p.is_inside_tree():
-			p.pivot_offset = p.size / 2.0
-			p.scale = Vector2(1.25, 1.25)
-			p.create_tween().tween_property(p, "scale", Vector2.ONE, UIStyle.dur(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		UIStyle.pop(p, 1.25, 0.3)
 		collected_label.text = collected_text()
 	return copy
 
@@ -161,17 +136,6 @@ func _summary(id: int) -> Dictionary:
 	if not _summaries.has(id):
 		_summaries[id] = Series.card_summary(id)
 	return _summaries[id]
-
-
-## The card transformation-only form `id` transforms from (the card whose `transforms_into` is it;
-## Symbiote Larva for Siphonophore), -1 for any other card.
-static func transforms_from(id: int) -> int:
-	if not CardBrowser.is_transform_only(id):
-		return -1
-	for d in CardDB.all():
-		if CardDB.transforms_into(int(d["id"])) == id:
-			return int(d["id"])
-	return -1
 
 
 ## Brings card `id` into view as the arrow keys' card; filters that hide it are cleared first.
@@ -201,10 +165,9 @@ func inspect_card(id: int, from_widget: Control = null) -> CardInspector:
 		CardInspector.source_rect(w), {"owned": true})
 
 
-## Opens card `id`'s Customise Card screen over the list (owner, 10 Dec 2026, evening; owner, 11 Dec 2026: a click on
-## an owned card opens it directly): any open details close, the list
-## stays as it was underneath (scroll, filters, the arrow keys' card) and takes no input until the screen's Back
-## returns to it. Returns the screen (the open one when one already shows; null for an unknown card).
+## Opens card `id`'s Customise Card screen over the list: any open details close, the list stays as it was underneath
+## (scroll, filters, the arrow keys' card) and takes no input until the screen's Back returns to it. Returns the screen (the
+## open one when one already shows; null for an unknown card).
 func customise_card(id: int) -> CustomiseCardScreen:
 	if customise != null and is_instance_valid(customise):
 		return customise
@@ -234,14 +197,6 @@ func _set_list_shown(on: bool) -> void:
 			(n as CanvasItem).visible = on
 
 
-func _on_back() -> void:
-	if _leaving:
-		return
-	Sfx.play("back")
-	_leaving = true
-	closed.emit()
-
-
 func _go_decks() -> void:
 	if _leaving:
 		return
@@ -249,22 +204,8 @@ func _go_decks() -> void:
 	decks_requested.emit()
 
 
-func _input(event: InputEvent) -> void:
-	if not (event is InputEventKey) or not KeyBinds.is_cancel(event) or not is_visible_in_tree():
-		return
-	if CardInspector.open_count() > 0 or browser.filters_open() or customise != null:
-		return   # the modal / the popup / the Customise screen closes itself on this key; nothing else happens
-	get_viewport().set_input_as_handled()
-	_on_back()
-
-
-## Number of cards per CardScripts support status ("full", "partial", ...).
-static func support_counts() -> Dictionary:
-	var counts := {}
-	for d in CardDB.collectible():
-		var s := CardScripts.support_status(d["id"])
-		counts[s] = counts.get(s, 0) + 1
-	return counts
+func popup_open() -> bool:
+	return customise != null or browser.filters_open() or super()
 
 
 ## The grid's foot fade (card-list.png "Grid Fade": clear to #0F0C0A fa at 62%).

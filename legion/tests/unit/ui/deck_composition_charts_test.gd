@@ -49,8 +49,8 @@ func test_race_counts_rank_by_copies_then_race_order() -> void:
 	var mage := _of_race("Mage")
 	var dragon := _of_race("Dragon")
 	var warrior := _of_race("Warrior")
-	assert_array(DeckFacts.race_counts([dragon, mage, mage, warrior])).is_equal([["Mage", 2], ["Dragon", 1], ["Warrior", 1]])
-	assert_array(DeckFacts.race_counts([])).is_empty()
+	assert_array(DeckFacts.composition([dragon, mage, mage, warrior])["race"]).is_equal([["Mage", 2], ["Dragon", 1], ["Warrior", 1]])
+	assert_array(DeckFacts.composition([])["race"]).is_empty()
 
 
 func test_category_counts_follow_catalogue_order_and_merge_basic_units() -> void:
@@ -63,7 +63,7 @@ func test_category_counts_follow_catalogue_order_and_merge_basic_units() -> void
 			spell = int(d["id"])
 		if fusion < 0 and d["category"] == "fusion":
 			fusion = int(d["id"])
-	var got := DeckFacts.category_counts([fusion, spell, basic, unit, unit])
+	var got: Array = DeckFacts.composition([fusion, spell, basic, unit, unit])["category"]
 	assert_array(got).is_equal([["unit", 3], ["spell", 1], ["fusion", 1]])
 	assert_str(DeckFacts.category_of(basic)).is_equal("unit")
 	assert_array(DeckFacts.CATEGORIES).is_equal(["unit", "spell", "trap", "power", "fusion", "arcane", "spirit"])
@@ -73,12 +73,13 @@ func test_charts_show_the_deck_and_the_average_cost() -> void:
 	var ch: DeckCompositionCharts = auto_free(DeckCompositionCharts.new())
 	var cards: Array = _cards("unit", 3)
 	ch.set_cards(cards)
-	assert_array(ch.curve).is_equal(DeckFacts.curve(cards))
-	assert_array(ch.types).is_equal(DeckFacts.type_counts(cards))
-	assert_array(ch.races).is_equal(DeckFacts.race_counts(cards))
+	var want := DeckFacts.composition(cards)
+	assert_array(ch.costs).is_equal(want["cost"])
+	assert_array(ch.types).is_equal(want["type"])
+	assert_array(ch.races).is_equal(want["race"])
 	assert_array(ch.categories).is_equal([["unit", 3]])
-	assert_float(ch.avg).is_equal_approx(DeckFacts.avg_cost(cards), 0.0001)
-	assert_str(ch.avg_text()).is_equal("%.1f" % DeckFacts.avg_cost(cards))
+	assert_float(ch.avg).is_equal_approx(want["avg"], 0.0001)
+	assert_str(ch.avg_text()).is_equal("%.1f" % want["avg"])
 	assert_array(ch.bar_names()["categories"]).is_equal(["unit"])
 
 

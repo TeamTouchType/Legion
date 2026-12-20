@@ -3,9 +3,16 @@
 # starts even when opened in the background, so a watcher runs for the whole run: the moment a test window is in front,
 # the app the owner was last using gets the focus back (the last one seen in front, not only the one at launch).
 # Muted (CLAUDECODE=1), waits for Godot to exit, then prints its output.
+# GODOT_BG_HOME=<dir> runs the game with another home folder: none of the player's files are read or written.
 # Usage: tools/godot_bg.sh --path legion -s res://src/dev/<driver>.gd -- <args>      (a relative --path is the repo's)
+if [[ "$1" == "-h" || "$1" == "--help" ]]; then
+  sed -n '2,/^# Usage/p' "$0" | sed 's/^# \{0,1\}//'
+  exit 0
+fi
 ROOT=${0:A:h:h}
 [[ -f "$ROOT/legion/project.godot" ]] || ROOT=/Users/fergusmullineux/Code/legion
+# The Godot app comes from tools/godot_path.py (the GODOT variable, else /Applications/Godot.app).
+GODOT_APP=$(python3 -I "$ROOT/tools/godot_path.py" --app) || { print -u2 "Godot not found: set GODOT (see tools/godot_path.py)"; exit 1; }
 LOG=$(mktemp "${TMPDIR:-/tmp}/godot_bg.XXXXXX")
 
 # `open` does not keep the working directory: make --path absolute.
@@ -23,7 +30,8 @@ give_back() {
 
 prev=$(front_pid)
 [[ -n "$prev" ]] && is_test "$prev" && prev=""
-open -g -n -W --env CLAUDECODE=1 -o "$LOG" --stderr "$LOG" -a /Applications/Godot.app --args "${args[@]}" &
+extra=(); [[ -n "$GODOT_BG_HOME" ]] && extra=(--env "HOME=$GODOT_BG_HOME")
+open -g -n -W --env CLAUDECODE=1 $extra -o "$LOG" --stderr "$LOG" -a "$GODOT_APP" --args "${args[@]}" &
 opid=$!
 last=""
 while kill -0 $opid 2>/dev/null; do

@@ -137,10 +137,10 @@ func test_duplicating_a_card_adds_the_copy_and_returns_to_the_medallions() -> vo
 	(_site(gs).options["duplicate"] as RestSiteView.RestOption)._press()
 	await _settle()
 	var panels := gs.overlays.rewards
-	var groups := GameRewardPanels.deck_groups(gs.view["deck"], true)
+	var groups := RewardRules.deck_groups(gs.view["deck"])
 	var pick: Dictionary = groups[groups.size() - 1]
 	# Act: pick the copy and confirm.
-	panels.toggle_remove(String(pick["key"]))
+	panels.pick_copy(String(pick["key"]))
 	panels._sync_confirm()
 	panels.confirm_button().pressed.emit()
 	await _settle()
@@ -158,9 +158,9 @@ func test_upgrade_shows_its_roll_then_returns_to_the_medallions() -> void:
 	(_site(gs).options["upgrade"] as RestSiteView.RestOption)._press()
 	await _settle()
 	var panels := gs.overlays.rewards
-	for g in GameRewardPanels.deck_groups(gs.view["deck"], true):
+	for g in RewardRules.deck_groups(gs.view["deck"]):
 		if CardStamps.can_upgrade(String(g["card"].get("category", "")), g["upgrades"]):
-			panels.toggle_remove(String(g["key"]))
+			panels.pick_copy(String(g["key"]))
 			break
 	panels._sync_confirm()
 	# Act: the card chosen: the gold spent, the roll (no Back: one seal must be taken).
@@ -168,7 +168,7 @@ func test_upgrade_shows_its_roll_then_returns_to_the_medallions() -> void:
 	await _settle()
 	assert_object(gs.overlays.overlay_box.find_child("UpgradeRoll", true, false)).is_not_null()
 	assert_object(gs.overlays.overlay_box.find_child("RestPickBack", true, false)).is_null()
-	assert_bool(panels.pick_upgrade(0, GameRewardPanels.upgrade_sig(gs.view["rewards"]))).is_true()
+	assert_bool(panels.pick_upgrade(0, RewardRules.upgrade_sig(gs.view["rewards"]))).is_true()
 	await _settle()
 	# Assert
 	assert_str(_state(gs, "upgrade")).is_equal("spent")

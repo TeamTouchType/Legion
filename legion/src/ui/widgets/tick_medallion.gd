@@ -1,7 +1,7 @@
 class_name TickMedallion
 extends Control
 ## K2 (owner, 23 Oct): the "done" mark of a finished draft category (and of a taken reward): a round
-## jewel in the house medallion style of the AP gems, the card jewels and RoundCloseButton. A gilded
+## jewel in the house medallion style of the AP gems and the card jewels. A gilded
 ## bevelled rim (CardJewel.setting) holds a faceted enamel disc tinted to `tint`: twelve crown facets
 ## round a domed table, each shaded by how much it faces the light (upper left, CardJewel.LIGHT).
 ## On it sits a crisp ivory tick over an engraved dark groove, then a specular arc and a glint.
@@ -17,7 +17,6 @@ const ROUND_PTS := 48
 const TABLE_K := 0.6
 ## Tick ink and its engraved shadow.
 const INK := Color(1.0, 0.975, 0.9)
-const GROOVE := Color(0.0, 0.0, 0.0, 0.6)
 ## Tick polyline, in units of the enamel radius from the centre: the short and the long stroke.
 const TICK := [Vector2(-0.46, 0.02), Vector2(-0.13, 0.34), Vector2(0.47, -0.34)]
 ## Below this diameter the glint is a bare dot instead of a flared sparkle.
@@ -83,7 +82,7 @@ func _enamel(c: Vector2, ri: float, girdle: PackedVector2Array) -> void:
 	draw_colored_polygon(girdle, CardJewel.GEM_EDGE)
 	var rim := CardGeometry.poly(c, ri - 0.5, ROUND_PTS, -PI / 2.0)
 	var table := CardGeometry.poly(c, ri * TABLE_K, FACETS, -PI / 2.0)
-	var per := ROUND_PTS / FACETS
+	var per := int(ROUND_PTS / float(FACETS))
 	for k in FACETS:
 		var pts := PackedVector2Array()
 		for i in per + 1:

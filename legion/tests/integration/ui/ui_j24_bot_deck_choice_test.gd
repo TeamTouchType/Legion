@@ -16,7 +16,7 @@ func before_test() -> void:
 func after_test() -> void:
 	for fn in DirAccess.get_files_at(DIR):
 		DirAccess.remove_absolute("%s/%s" % [DIR, fn])
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SessionOptions.TEST_PREFS_PATH))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(UserSettings.TEST_PATH))
 
 
 func _host(pick: bool, deck_mode: String = "starter") -> LocalHost:
@@ -43,8 +43,8 @@ func _tiles(gs: GameScreen) -> Array:
 # ---------------------------------------------------------------- options
 
 func test_choice_is_remembered_in_the_test_settings_file() -> void:
-	assert_str(SessionOptions.PREFS_PATH).is_equal(SessionOptions.TEST_PREFS_PATH)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SessionOptions.TEST_PREFS_PATH))
+	assert_str(SessionOptions.PREFS_PATH).is_equal(UserSettings.TEST_PATH)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(UserSettings.TEST_PATH))
 	assert_bool(SessionOptions.new().choose_bot_deck).is_false()
 	SessionOptions.new().set_choose_bot_deck(true)
 	assert_bool(SessionOptions.new().choose_bot_deck).is_true()

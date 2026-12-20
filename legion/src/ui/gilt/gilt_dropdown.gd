@@ -142,7 +142,7 @@ func _exit_tree() -> void:
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
 		mouse_default_cursor_shape = cursor_at((e as InputEventMouseMotion).position)
-	if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
+	if GiltPress.is_click(e):
 		if not panel.get_global_rect().has_point((e as InputEventMouseButton).global_position):
 			close()
 			accept_event()
@@ -157,27 +157,31 @@ func _input(e: InputEvent) -> void:
 		close()
 		get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("ui_down") or e.is_action_pressed("ui_up"):
-		var at := -1
-		for i in rows.size():
-			if rows[i].has_focus():
-				at = i
-		var step := 1 if e.is_action_pressed("ui_down") else -1
-		var nxt := 0 if at == -1 and step == 1 else posmod(at + step, rows.size())
-		# Plain lines take no focus: step past them.
-		for k in rows.size():
-			if rows[nxt].active:
-				break
-			nxt = posmod(nxt + step, rows.size())
-		if rows[nxt].active:
-			rows[nxt].grab_focus()
+		GiltDropdown.step_focus(rows, 1 if e.is_action_pressed("ui_down") else -1)
 		get_viewport().set_input_as_handled()
+
+
+## Moves the keyboard focus `step` (1 down, -1 up) through `list`, round its ends and past its plain lines. With none of
+## them focused, down starts at the first row and up at the last.
+static func step_focus(list: Array[Row], step: int) -> void:
+	var at := -1
+	for i in list.size():
+		if list[i].has_focus():
+			at = i
+	if at == -1:
+		at = -1 if step > 0 else list.size()
+	for k in list.size():
+		at = posmod(at + step, list.size())
+		if list[at].active:
+			list[at].grab_focus()
+			return
 
 
 ## One row of the dropdown: icon and Cinzel label; gold wash and bar while hovered or focused. A `danger` row
 ## (a step that ends or forfeits something) is ember red, its wash and bar too.
-class Row extends BaseButton:
+class Row extends GiltPress:
 	## Ember red of a danger row at rest and lit (FieldButton / GiltButton "danger").
-	const DANGER := Color("e8564a")
+	const DANGER := Gilt.BAD
 	const DANGER_HI := Color("ff8a7a")
 	const WASH := Color(0.831, 0.686, 0.416)
 	const DANGER_WASH := Color(0.91, 0.34, 0.29)
@@ -207,10 +211,12 @@ class Row extends BaseButton:
 		set(v):
 			inset = v
 			queue_redraw()
-	var _k := 0.0
-	var _tw: Tween
 
 	func _init(p_label: String, p_id: String, p_icon: String, p_active: bool = true) -> void:
+		super()
+		hover_in = 0.12
+		hover_out = 0.12
+		focus_lights = true
 		label = p_label
 		id = p_id
 		icon_name = p_icon
@@ -219,15 +225,15 @@ class Row extends BaseButton:
 		custom_minimum_size = Vector2(GiltDropdown.WIDTH - GiltDropdown.PAD * 2.0, GiltDropdown.ROW_H)
 		if not active:
 			disabled = true
-			focus_mode = Control.FOCUS_NONE
+			mouse_default_cursor_shape = Control.CURSOR_ARROW
 			mouse_filter = Control.MOUSE_FILTER_IGNORE
 			return
 		focus_mode = Control.FOCUS_ALL
-		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		mouse_entered.connect(func(): _anim(1.0))
-		mouse_exited.connect(func(): _anim(1.0 if has_focus() else 0.0))
-		focus_entered.connect(func(): _anim(1.0))
-		focus_exited.connect(func(): _anim(1.0 if is_hovered() else 0.0))
+
+	## A plain line never lights.
+	func light(on: bool) -> void:
+		if active:
+			super(on)
 
 	## Shows `tip` on hover. A plain line (not a choice) still takes no click or focus, only the hover.
 	func set_tip(tip: String) -> void:
@@ -242,37 +248,21 @@ class Row extends BaseButton:
 		var ic := (ICON + ICON_GAP) if Gilt.icon(icon_name) != null else 0.0
 		return ceilf(INSET + ic + w + INSET)
 
-	## Back to rest (no wash), for a menu shown again after a row was lit.
-	func reset() -> void:
-		if _tw != null and _tw.is_valid():
-			_tw.kill()
-		_k = 1.0 if is_hovered() else 0.0
-		queue_redraw()
-
-	func _anim(to: float) -> void:
-		if _tw != null and _tw.is_valid():
-			_tw.kill()
-		_tw = create_tween()
-		_tw.tween_method(func(v): _k = v; queue_redraw(), _k, to, UIStyle.dur(0.12))
-
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		var wash := DANGER_WASH if danger else WASH
-		if _k > 0.0:
-			var c0 := Color(wash, 0.15 * _k)
-			var c1 := Color(wash, 0.0)
-			draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, 0), r.end, Vector2(0, r.end.y)]),
-				PackedColorArray([c0, c1, c1, c0]))
-			GiltDraw.vline(self, Vector2(1, 4), Vector2(1, size.y - 4), Color(wash, 0.67 * _k), Color(wash, 0.67 * _k), 2.0)
+		if hover_k > 0.0:
+			GiltDraw.wash(self, r, Color(wash, 0.15 * hover_k), Color(wash, 0.0))
+			GiltDraw.vline(self, Vector2(1, 4), Vector2(1, size.y - 4), Color(wash, 0.67 * hover_k), Color(wash, 0.67 * hover_k), 2.0)
 		var ic := Gilt.icon(icon_name)
 		var x := inset
 		if ic != null:
-			var icol := DANGER.lerp(DANGER_HI, _k) if danger else Gilt.GOLD.lerp(Gilt.GOLD_L, _k)
+			var icol := DANGER.lerp(DANGER_HI, hover_k) if danger else Gilt.GOLD.lerp(Gilt.GOLD_L, hover_k)
 			draw_texture_rect(ic, Rect2(Vector2(x, (size.y - ICON) / 2.0), Vector2(ICON, ICON)), false, icol)
 			x += ICON + ICON_GAP
 		var hf := Gilt.heading_font(2.0)
 		var y := (size.y - hf.get_height(LABEL_PX)) / 2.0 + hf.get_ascent(LABEL_PX)
-		var tcol := DANGER.lerp(DANGER_HI, _k) if danger else Gilt.PARCH.lerp(Gilt.GOLD_L, _k)
+		var tcol := DANGER.lerp(DANGER_HI, hover_k) if danger else Gilt.PARCH.lerp(Gilt.GOLD_L, hover_k)
 		if not active:
 			tcol = Gilt.GOLD
 		GiltDraw.text(self, hf, Vector2(x, y), label.to_upper(), LABEL_PX, tcol, 0.5)

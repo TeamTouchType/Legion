@@ -6,8 +6,8 @@ extends FusionOps
 
 # ---------------------------------------------------------------- combat
 
-## The Great Leviathan (197, 2026-11-10): "If your opponent Controls a Unit: this Unit can make a second
-## attack." True while unit `uid` has attacked once this turn and may attack again.
+## The Great Leviathan (197): "If your opponent Controls a Unit: this Unit can make a second attack." True while unit
+## `uid` has attacked once this turn and may attack again.
 func _second_attack_ok(uid: int) -> bool:
 	return has_flag(uid, "second_attack") and int(cards[uid].get("attacks_n", 1)) < 2 \
 			and not field_units(opp(int(cards[uid]["ctl"]))).is_empty()
@@ -33,8 +33,8 @@ func _cannot_attack_reason(uid: int) -> String:
 	for other in adjacent_units(uid):
 		if has_flag(other, "adjacent_no_attack"):
 			return "%s prevents adjacent units from attacking." % name_of(other)
-	# Owlbear Druid (189, 2026-11-03): "Your opponent's Units with the same Race as this Unit cannot
-	# attack", read continuously from Owlbear's current Race.
+	# Owlbear Druid (189): "Your opponent's Units with the same Race as this Unit cannot attack", read continuously
+	# from Owlbear's current Race.
 	var race := unit_race(uid)
 	if race != "":
 		for o in field_units(opp(cards[uid]["ctl"])):
@@ -60,10 +60,9 @@ func attack_targets(uid: int) -> Array:
 	for u in foes:
 		if not is_protected(u) or status_count(uid, "infiltrate") > 0:
 			out.append(u)
-	# Demented Apparition (owner ruling 2026-11-03): "Your opponent's Units cannot attack other Units
-	# if they can attack this Unit." `out` holds exactly the units this attacker can attack, so a
-	# protected Apparition still restricts an Infiltrate attacker but not an ordinary one. Only the
-	# other Units are removed: a direct attack the attacker may make stays legal.
+	# Demented Apparition: "Your opponent's Units cannot attack other Units if they can attack this Unit." `out` holds
+	# exactly the units this attacker can attack, so a protected Apparition still restricts an Infiltrate attacker but
+	# not an ordinary one. Only the other Units are removed: a direct attack the attacker may make stays legal.
 	var lures := out.filter(func(u): return has_flag(u, "taunt"))
 	if not lures.is_empty():
 		out = lures
@@ -72,10 +71,9 @@ func attack_targets(uid: int) -> Array:
 	return out
 
 
-## G07: the attack modes `uid` offers as separate actions. A unit that may attack directly
-## (Diggie, Flying Sandworm) while there are opposing units it could attack instead gets two:
-## "unit" (pick an opposing unit) and "direct" (no choice). Every other unit has one
-## action and returns []. Blind units attack a random legal target, so they never split.
+## The attack modes `uid` offers as separate actions. A unit that may attack directly (Diggie, Flying Sandworm) while
+## there are opposing units it could attack instead gets two: "unit" (pick an opposing unit) and "direct" (no choice).
+## Every other unit has one action and returns []. Blind units attack a random legal target, so they never split.
 func attack_modes(uid: int) -> Array:
 	if status_count(uid, "blind") > 0:
 		return []
@@ -134,12 +132,12 @@ func _op_attack_target(f: Dictionary, op: Dictionary) -> int:
 			opts.append({"v": -1, "label": "Attack %s directly" % pname(opp(f["ctl"]))})
 		else:
 			opts.append(card_option(t, "Attack " + _target_label(t, f["ctl"])))
-		# F02-12: preview of the battle from current public state (presentation only).
+		# Preview of the battle from current public state (presentation only).
 		opts[-1]["preview"] = battle_preview(uid, t)
 	return ask(f, f["ctl"], "attack_target", "Choose a target for %s." % name_of(uid), opts, 1, 1, true)
 
 
-func _op_attack_declare(f: Dictionary, op: Dictionary) -> int:
+func _op_attack_declare(f: Dictionary, _op: Dictionary) -> int:
 	f["committed"] = true
 	var uid: int = f["src"]
 	var p: int = f["ctl"]
@@ -160,11 +158,11 @@ func _op_attack_declare(f: Dictionary, op: Dictionary) -> int:
 	return R.CONT
 
 
-func _op_attack_window(f: Dictionary, op: Dictionary) -> int:
+func _op_attack_window(f: Dictionary, _op: Dictionary) -> int:
 	var uid: int = f["src"]
 	var target: int = f["vars"]["target"]
-	# column: the attacked column (the target's, or the attacker's for a direct attack);
-	# attacker_column: the attacker's own column (Magic Cylinder, Damage Conversion, 2026-11-03).
+	# column: the attacked column (the target's, or the attacker's for a direct attack); attacker_column: the
+	# attacker's own column (Magic Cylinder, Damage Conversion).
 	var ev := {"name": "attack", "player": f["ctl"], "attacker": uid, "target": target, "column": f["vars"]["column"],
 		"attacker_column": column_of(uid),
 		"lks": {uid: {"atk": atk_of(uid), "def": def_of(uid)}},
@@ -174,11 +172,10 @@ func _op_attack_window(f: Dictionary, op: Dictionary) -> int:
 	return R.CONT
 
 
-## K4 (owner feedback 2026-10-23): the public "battle" presentation event, written when a declared attack
-## actually resolves (after its Trap window, past every "does not resolve" check). Clients play the
-## strike here, never at the declaration, so an attack a Trap stops never lunges. Same shape as the
-## "attack" event, with the combatants' positions now. It goes first in log entry `entry` (the first
-## entry the battle writes), ahead of the battle's damage and destructions.
+## The public "battle" presentation event, written when a declared attack actually resolves (after its Trap window,
+## past every "does not resolve" check). Clients play the strike here, never at the declaration, so an attack a Trap
+## stops never lunges. Same shape as the "attack" event, with the combatants' positions now. It goes first in log
+## entry `entry` (the first entry the battle writes), ahead of the battle's damage and destructions.
 func _battle_fx(a: int, target: int, entry: int) -> void:
 	var p: int = cards[a]["ctl"]
 	var fx := {"k": "battle", "from": {"p": p, "slot": cards[a]["slot"]},
@@ -191,27 +188,41 @@ func _battle_fx(a: int, target: int, entry: int) -> void:
 	log_entries[entry]["fx"].insert(0, fx)
 
 
-## Type advantage bonus: 6, plus 6 for each active Elemental Mastery ("Your Type Advantage gains
-## +6 ATK / DEF", 2026-10-18): one copy = 12 as before, two = 18.
+## Type advantage bonus: 6, plus 6 for each active Elemental Mastery ("Your Type Advantage gains +6 ATK / DEF").
 func type_bonus(p: int) -> int:
 	return 6 + 6 * count_flag(p, "elemental_mastery")
 
 
-## P-13: Burn resolves after a completed (not cancelled/negated) attack, win or lose.
-## The count is captured before battle so destruction resets cannot hide it.
+## Burn resolves after a completed (not cancelled/negated) attack, win or lose. The count is captured before battle so
+## destruction resets cannot hide it.
 func _apply_burn(a: int, p: int, burn: int) -> void:
 	if burn <= 0 or winner != -1:
 		return
 	if unit_on_field(a):
-		status_fx(a, "status_tick", "burn", burn)   # L8
-		decrement_status(a, "burn", status_count(a, "burn"))   # QA final: with its "status_expire"
+		status_fx(a, "status_tick", "burn", burn)
+		decrement_status(a, "burn", status_count(a, "burn"))   # with its "status_expire"
 	change_hp(p, -burn, " (Burn on %s after its attack)" % name_of(a))
 
 
-func _advantaged(a: int, b: int) -> bool:
-	var ta := unit_type(a)
-	var tb := unit_type(b)
-	return ta != "" and CardDB.TYPE_ADVANTAGE.get(ta, "") == tb
+## Which of two Types has the advantage: 1 the first, -1 the second, 0 neither (a Unit with no Type never has it).
+static func advantage(type_a: String, type_b: String) -> int:
+	if type_a != "" and CardDB.TYPE_ADVANTAGE.get(type_a, "") == type_b:
+		return 1
+	if type_b != "" and CardDB.TYPE_ADVANTAGE.get(type_b, "") == type_a:
+		return -1
+	return 0
+
+
+## What a battle does by its numbers alone, before anything saves a unit: {"outcome" ("win", "trade", "stalemate" or
+## "loss", for the attacker), "a_dies", "t_dies", "dmg_opp", "dmg_you"} (the Damage the defender's and the attacker's
+## controllers take; Burn is apart). `av`, `dv`: the values of battle_values; `def_atk`: the defender is in Attack
+## stance; `pierce`: the attacker has Pierce; `no_dmg`: its attacks do not inflict damage.
+static func battle_result(av: int, dv: int, def_atk: bool, pierce: bool, no_dmg: bool) -> Dictionary:
+	if av > dv:
+		return {"outcome": "win", "a_dies": false, "t_dies": true, "dmg_opp": av - dv if (def_atk or pierce) and not no_dmg else 0, "dmg_you": 0}
+	if av == dv:
+		return {"outcome": "trade" if def_atk else "stalemate", "a_dies": def_atk, "t_dies": def_atk, "dmg_opp": 0, "dmg_you": 0}
+	return {"outcome": "loss", "a_dies": def_atk, "t_dies": false, "dmg_opp": 0, "dmg_you": dv - av}
 
 
 ## The values a battle compares (shared by the battle itself and its preview): attacker ATK
@@ -225,16 +236,17 @@ func battle_values(a: int, target: int) -> Dictionary:
 	var notes := []
 	var adv := ""
 	var bonus := 0
-	if _advantaged(a, target):
-		bonus = type_bonus(p)
-		av += bonus
-		adv = "attacker"
-		notes.append("type advantage +%d to attacker" % bonus)
-	elif _advantaged(target, a):
-		bonus = type_bonus(q)
-		dv += bonus
-		adv = "defender"
-		notes.append("type advantage +%d to defender" % bonus)
+	match advantage(unit_type(a), unit_type(target)):
+		1:
+			bonus = type_bonus(p)
+			av += bonus
+			adv = "attacker"
+			notes.append("type advantage +%d to attacker" % bonus)
+		-1:
+			bonus = type_bonus(q)
+			dv += bonus
+			adv = "defender"
+			notes.append("type advantage +%d to defender" % bonus)
 	return {"av": av, "dv": dv, "defending_atk": defending_atk, "notes": notes, "adv": adv, "bonus": bonus}
 
 
@@ -243,26 +255,23 @@ func battle_values(a: int, target: int) -> Dictionary:
 func _battle_survives(uid: int, vs: Dictionary) -> String:
 	if has_flag(uid, "battle_immune_high_atk") and vs["atk"] >= CardScripts.HIGH_ATK_IMMUNE:
 		return "%s cannot be destroyed by a unit with %d+ ATK" % [name_of(uid), CardScripts.HIGH_ATK_IMMUNE]
-	if has_flag(uid, "battle_immune_lightning") and vs["type"] == "Lightning":
-		return "%s cannot be destroyed by a Lightning unit" % name_of(uid)
 	if has_flag(uid, "battle_immune_earth") and vs["type"] == "Earth":
-		return "%s cannot be destroyed by an Earth unit" % name_of(uid)   # 2026-11-24 Parasitic Carnivore Plant
+		return "%s cannot be destroyed by an Earth unit" % name_of(uid)   # Parasitic Carnivore Plant
 	if unit_race(uid) == "Warrior":
 		for g in field_units(cards[uid]["ctl"]):
 			if g != uid and has_flag(g, "warrior_guard") and column_of(g) == column_of(uid):
-				# The guard's Eternal only saves a unit that can receive it (QA-F02-02).
-				if not has_flag(uid, "no_buffs") and status_count(uid, "curse") == 0:
+				# The guard's Shield only saves a unit that can receive it.
+				if status_count(uid, "curse") == 0:
 					return "%s is protected by %s" % [name_of(uid), name_of(g)]
 	if status_count(uid, "eternal") > 0:
 		return "Shield saves %s" % name_of(uid)
 	if upgrade_ready(uid, CardUpgrades.MAGIC_SHIELD):
-		return "Magic Shield saves %s" % name_of(uid)   # the owner's CSV of 11 Dec 2026 (EffectEngine.destroy)
+		return "Magic Shield saves %s" % name_of(uid)
 	return ""
 
 
-## F02-12 preview of attacking `target` (-1 = direct) with `a`, from the current public
-## state only. Unknown set Spells/Traps and triggered effects can still change the result,
-## so `hidden_risk` flags opposing set cards. Never mutates state.
+## Preview of attacking `target` (-1 = direct) with `a`, from the current public state only. Unknown set Spells/Traps
+## and triggered effects can still change the result, so `hidden_risk` flags opposing set cards. Never mutates state.
 func battle_preview(a: int, target: int) -> Dictionary:
 	var p: int = cards[a]["ctl"]
 	var q := opp(p)
@@ -298,38 +307,16 @@ func battle_preview(a: int, target: int) -> Dictionary:
 	pv["def_base"] = atk_of(target) if def_atk else def_of(target)
 	var a_vs := {"atk": atk_of(a), "type": unit_type(a)}
 	var t_vs := {"atk": atk_of(target), "type": unit_type(target)}
-	var a_dies := false
-	var t_dies := false
-	var dmg_opp := 0
-	var dmg_you := 0
-	var outcome := ""
-	if def_atk:
-		if av > dv:
-			outcome = "win"
-			t_dies = true
-			dmg_opp = 0 if no_dmg else av - dv
-			if no_dmg:
-				pv["notes"].append("%s attacks do not inflict damage" % possessive(name_of(a)))
-		elif av == dv:
-			outcome = "trade"
-			t_dies = true
-			a_dies = true
-		else:
-			outcome = "loss"
-			a_dies = true
-			dmg_you = dv - av
-	else:
-		if av > dv:
-			outcome = "win"
-			t_dies = true
-			if status_count(a, "pierce") > 0 and not no_dmg:
-				dmg_opp = av - dv
-				pv["notes"].append("Pierce: %d excess damage" % (av - dv))
-		elif av == dv:
-			outcome = "stalemate"
-		else:
-			outcome = "loss"
-			dmg_you = dv - av
+	var r := battle_result(av, dv, def_atk, status_count(a, "pierce") > 0, no_dmg)
+	var a_dies: bool = r["a_dies"]
+	var t_dies: bool = r["t_dies"]
+	var dmg_opp: int = r["dmg_opp"]
+	var dmg_you: int = r["dmg_you"]
+	if r["outcome"] == "win":
+		if def_atk and no_dmg:
+			pv["notes"].append("%s attacks do not inflict damage" % possessive(name_of(a)))
+		elif not def_atk and dmg_opp > 0:
+			pv["notes"].append("Pierce: %d excess damage" % dmg_opp)
 	if t_dies:
 		var why := _battle_survives(target, a_vs)
 		if why != "":
@@ -348,7 +335,7 @@ func battle_preview(a: int, target: int) -> Dictionary:
 		verdict = "good"
 	elif (a_dies and not t_dies) or (not t_dies and not a_dies and dmg_you > 0 and dmg_opp == 0):
 		verdict = "bad"
-	pv["outcome"] = outcome
+	pv["outcome"] = r["outcome"]
 	pv["a_dies"] = a_dies
 	pv["t_dies"] = t_dies
 	pv["dmg_opp"] = dmg_opp
@@ -357,18 +344,17 @@ func battle_preview(a: int, target: int) -> Dictionary:
 	return pv
 
 
-## QA final (L1 cue "miss"): the public presentation event of a declared attack that does not
-## resolve (its attacker or target is gone, or the target is now Protected): {"k": "miss", "p": the
-## attacking player, "at": the attacker's board position, or {} when it has left the Field}.
-## Owner, 14 Dec 2026 (#23: "plan B prevents a battle from resolving"): the attack fizzles too ("fizzle", why
-## "attack"), on the attacker, or on the attacked unit when the attacker has gone; it carries the cue (the miss is silent).
+## The public presentation event of a declared attack that does not resolve (its attacker or target is gone, or the
+## target is now Protected): {"k": "miss", "p": the attacking player, "at": the attacker's board position, or {} when
+## it has left the Field}. The attack fizzles too ("fizzle", why "attack"), on the attacker, or on the attacked unit
+## when the attacker has gone; it carries the sound cue (the miss is silent).
 func _miss_fx(a: int, p: int, t: int = -1) -> void:
 	add_fx({"k": "miss", "p": p, "at": fx_pos(a) if cards.has(a) and cards[a]["zone"] == "unit" else {}})
 	var on := a if unit_on_field(a) else (t if t != -1 and unit_on_field(t) else -1)
 	fizzle_fx(on, "attack", p)
 
 
-func _op_battle(f: Dictionary, op: Dictionary) -> int:
+func _op_battle(f: Dictionary, _op: Dictionary) -> int:
 	var a: int = f["src"]
 	var target: int = f["vars"]["target"]
 	var p: int = f["ctl"]
@@ -410,14 +396,16 @@ func _op_battle(f: Dictionary, op: Dictionary) -> int:
 	var dv: int = calc["dv"]
 	var defending_atk: bool = calc["defending_atk"]
 	var notes: Array = calc["notes"]
-	# D13: the units this battle would destroy; a Man's Best Friend's controller chooses first whether to use it
-	# (the defender's, then the attacker's), and the op then runs again from the top, nothing done yet.
+	# The units this battle would destroy; a Man's Best Friend's controller chooses first whether to use it (the
+	# defender's, then the attacker's), and the op then runs again from the top, nothing done yet.
+	var no_dmg := has_flag(a, "no_battle_damage")
+	var r := battle_result(av, dv, defending_atk, pierce_before > 0, no_dmg)
 	var doomed := []
 	var doomed_vs := {}
-	if av > dv or (defending_atk and av == dv):
+	if r["t_dies"]:
 		doomed.append(target)
 		doomed_vs[target] = snap_a
-	if defending_atk and av <= dv:
+	if r["a_dies"]:
 		doomed.append(a)
 		doomed_vs[a] = snap_t
 	if ask_guards(f, doomed, "battle", doomed_vs) == R.WAIT:
@@ -430,12 +418,10 @@ func _op_battle(f: Dictionary, op: Dictionary) -> int:
 		summary += " (" + ", ".join(notes) + ")"
 	add_log("Battle: " + summary + ".")
 	_battle_fx(a, target, log_entries.size() - 1)
-	var no_dmg := has_flag(a, "no_battle_damage")
 	# `dmg`: the Damage the defender's controller takes from this battle when the attacker destroys its target
-	# (carried by the "destroyed_opp_unit" event, Reaper Crab 233): the excess ATK against an
-	# Attack-stance unit, or the Pierce excess against a Defense-stance one; 0 when the attacks inflict none.
-	if av > dv and not no_dmg and (defending_atk or pierce_before > 0):
-		snap_a["dmg"] = av - dv
+	# (carried by the "destroyed_opp_unit" event, Reaper Crab 233).
+	if int(r["dmg_opp"]) > 0:
+		snap_a["dmg"] = int(r["dmg_opp"])
 	if defending_atk:
 		if av > dv:
 			destroy(target, "battle", a, p, snap_a, g_t)
@@ -454,7 +440,7 @@ func _op_battle(f: Dictionary, op: Dictionary) -> int:
 	else:
 		if av > dv:
 			destroy(target, "battle", a, p, snap_a, g_t)
-			# P-12: Pierce is consumed only when excess damage is actually applied to HP.
+			# Pierce is consumed only when excess damage is actually applied to HP.
 			if pierce_before > 0 and winner == -1:
 				if no_dmg:
 					add_log("%s attacks do not inflict damage (Pierce not used)." % possessive(name_of(a)))
@@ -464,9 +450,9 @@ func _op_battle(f: Dictionary, op: Dictionary) -> int:
 					change_hp(q, -(av - dv), " (Pierce)")
 		elif av < dv:
 			change_hp(p, -(dv - av), " (battle)")
-	# 2026-12-08 sheet (Muscle of the Marked Claw 198): "If this Unit's Attack does not Destroy the Attacked Unit": the
-	# battle was fought and the attacked unit is still on the Field (lost, tied without destruction, or saved by
-	# Eternal / a guard). Only while the attacker is still on the Field to gain from it.
+	# "If this Unit's Attack does not Destroy the Attacked Unit" (Muscle of the Marked Claw): the battle was fought
+	# and the attacked unit is still on the Field (lost, tied without destruction, or saved by a Shield / a guard).
+	# Only while the attacker is still on the Field to gain from it.
 	if unit_on_field(target) and unit_on_field(a):
 		emit("attack_not_destroyed", {"self": a, "target": target, "ctl": p, "player": active})
 	_apply_burn(a, p, burn_before)

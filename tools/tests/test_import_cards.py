@@ -1,15 +1,38 @@
-"""Import regressions for the card database migrations (2026-10-17, 2026-10-18).
+"""The card importer (tools/import_cards.py).
 
-Run from the repo root:  python -I -m unittest discover -s tools/tests -v
+What a card said on a given day is checked against that day's sheet: the dated exports in rules/sources are kept and
+never edited, so these tests do not change when the owner sends a new sheet. The sheet in use now is only checked for
+what must hold for every sheet (ActiveSheetTest).
+
+Run from the repo root:  python3 -I -X utf8 -m unittest discover -s tools/tests -p "test_import_cards.py"
 """
+import contextlib
+import csv
+import io
 import json
 import os
+import shutil
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, TOOLS)
 import import_cards as ic  # noqa: E402
+
+
+def build_sheet(name):
+    """{id: card} of one of the kept exports in rules/sources."""
+    return {c["id"]: c for c in ic.build(os.path.join(ic.SRC, name))["cards"]}
+
+
+def write_sheet(path, rows):
+    with open(path, "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+
 
 # The twenty IDs whose `condition` cell is the editorial literal `temp` (2026-10-17 and 2026-10-18).
 # The first 18 October export: still the old layout (temp cells, ambiguous Spirit wording).
@@ -18,17 +41,20 @@ TEMP_IDS = {6, 9, 15, 25, 30, 32, 34, 35, 36, 37, 39, 69, 72, 76, 78, 100, 162, 
 # The previous pinned export (CD - JB edit, 2026-11-10): still the old mechanic words, the "inspired"
 # working names and the cells the 2026-11-17 sheet fixed itself. Its build must keep working.
 SHEET_11_10 = "RLDB Master - Card Database (2026-11-10).csv"
+# The export the dated expectations below were written for: the first one with the new mechanic words.
+SHEET_11_17 = "RLDB Master - Card Database (2026-11-17).csv"
 # 2026-11-17: every Spirit Unit's summon requirement also says it is Exhausted when it leaves the Field.
 SPIRIT_CONDITION_11_17 = ("Exhaust Units from Spent whose combined Cost equals this Unit's Cost. "
                           "When this card leaves the Field, it is Exhausted.")
 
 
-class ImportRegressionTest(unittest.TestCase):
+class ActiveSheetTest(unittest.TestCase):
+    """The sheet the game is built from now: only what every sheet must satisfy, never one card's text or numbers."""
+
     @classmethod
     def setUpClass(cls):
         cls.data = ic.build()
         cls.by_id = {c["id"]: c for c in cls.data["cards"]}
-        cls.prev = {c["id"]: c for c in ic.build(os.path.join(ic.SRC, SHEET_11_10))["cards"]}
 
     def test_reads_the_dated_source_with_the_pinned_hash(self):
         path = os.path.join(ic.SRC, ic.CARD_SOURCE)
@@ -39,12 +65,58 @@ class ImportRegressionTest(unittest.TestCase):
         for c in self.data["cards"]:
             self.assertEqual(c["source"]["file"], ic.CARD_SOURCE)
 
+    def test_no_id_is_repeated_or_lost(self):
+        # Saved decks and series refer to cards by id: one may only disappear when it is declared retired.
+        self.assertEqual(len(self.by_id), len(self.data["cards"]))
+        before = set(build_sheet(ic.PREVIOUS_SOURCES[0])) | set(build_sheet(SHEET_11_17))
+        self.assertEqual(before - set(self.by_id) - set(ic.RETIRED_IDS), set())
+
+    def test_names_types_and_texts_are_clean(self):
+        names = [c["name"] for c in self.data["cards"] if c["category"] != "basic_unit"]
+        self.assertEqual(len(names), len(set(names)), "two cards share a display name")
+        for c in self.data["cards"]:
+            self.assertNotIn(c["type"], ("Heavenly", "Necrotic"), c["id"])
+            self.assertNotEqual(c["condition"].strip().lower(), "temp", c["id"])
+            self.assertIn("transform", c)
+            self.assertIn("transforms_into", c)
+            for k in ("condition", "on_summon", "on_field", "on_destruction"):
+                self.assertFalse(c[k][:1].islower(), (c["id"], k))
+                self.assertEqual(c[k], c[k].strip(), (c["id"], k))
+            if c["category"] != "basic_unit":      # a card may have nothing but its Transform text
+                self.assertTrue(c["description"] or c["transform"], c["id"])
+            if c["category"] in ("fusion", "arcane", "spirit") and c["condition"]:
+                self.assertNotIn(c["condition"], c["description"], c["id"])
+        self.assertEqual(self.data["unassigned_source_notes"], [])
+
+    def test_art_comes_from_the_last_sheet_that_has_its_columns(self):
+        for cid, c in build_sheet("RLDB Master - Card Database (2026-10-20).csv").items():
+            if cid in self.by_id:
+                self.assertEqual(self.by_id[cid]["art"], c["art"], cid)
+
+    def test_deterministic_and_committed_output_current(self):
+        a = ic.serialise(ic.build())
+        b = ic.serialise(ic.build())
+        self.assertEqual(a, b)
+        with open(os.path.join(ic.OUT, "cards.json"), encoding="utf-8", newline="") as f:
+            self.assertEqual(f.read(), a, "legion/data/cards.json is stale; run tools/import_cards.py")
+        json.loads(a)
+
+
+class DatedSheetTest(unittest.TestCase):
+    """What each migration did, on the exports it was made for: `by_id` is 2026-11-17, `prev` is 2026-11-10."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.by_id = build_sheet(SHEET_11_17)
+        cls.prev = build_sheet(SHEET_11_10)
+        cls.data = {"cards": list(cls.by_id.values())}
+
     def test_temp_conditions_are_stripped_and_kept_as_provenance(self):
         # The standardised export dropped the editorial `temp` cells; an export that still carries
         # them (the 2026-10-17 / first 2026-10-18 layout) is stripped with provenance kept.
         for c in self.data["cards"]:
             self.assertNotEqual(c["condition"].strip().lower(), "temp", c["id"])
-        old = {c["id"]: c for c in ic.build(os.path.join(ic.SRC, FIRST_18))["cards"]}
+        old = build_sheet(FIRST_18)
         for cid in TEMP_IDS:
             self.assertEqual(old[cid]["condition"], "", cid)
             self.assertEqual(old[cid]["source"]["raw"]["condition"], "temp", cid)
@@ -60,22 +132,14 @@ class ImportRegressionTest(unittest.TestCase):
 
     def test_legacy_condition_move_still_handles_an_empty_summon_cell(self):
         # A source that still stores the effect in `condition` (the old layout) is moved once.
-        import csv, tempfile
-        src = os.path.join(ic.SRC, ic.CARD_SOURCE)
-        with open(src, encoding="utf-8-sig", newline="") as fh:
-            rows = list(csv.DictReader(fh))
+        rows = ic.project_files.read_sheet(os.path.join(ic.SRC, SHEET_11_17))
         for r in rows:
             if r["id"] == "97":
                 r["condition"], r["On Summon/Play"] = "Apply 3 Cleanse to this Unit.", ""
-        tmp = tempfile.NamedTemporaryFile("w", delete=False, suffix=".csv", encoding="utf-8", newline="")
-        try:
-            w = csv.DictWriter(tmp, fieldnames=list(rows[0].keys()))
-            w.writeheader()
-            w.writerows(rows)
-            tmp.close()
-            c = {x["id"]: x for x in ic.build(tmp.name)["cards"]}[97]
-        finally:
-            os.unlink(tmp.name)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "sheet.csv")
+            write_sheet(path, rows)
+            c = {x["id"]: x for x in ic.build(path)["cards"]}[97]
         self.assertEqual(c["on_summon"], "Apply 3 Cleanse to this Unit.")
         self.assertEqual(c["condition"], "")
 
@@ -161,7 +225,7 @@ class ImportRegressionTest(unittest.TestCase):
             self.assertEqual(self.by_id[cid]["condition"], SPIRIT_CONDITION_11_17, cid)
         for cid in (172, 175, 176, 185, 187):
             self.assertEqual(self.by_id[cid]["condition"], "", cid)
-        old = {c["id"]: c for c in ic.build(os.path.join(ic.SRC, FIRST_18))["cards"]}
+        old = build_sheet(FIRST_18)
         self.assertEqual(old[170]["condition"], ic.SPIRIT_REQUIREMENT)   # the ambiguous wording is still replaced
         # Obsolete overrides dropped: the export now carries the confirmed wording.
         self.assertEqual(self.by_id[169]["on_field"], "At the start of your turn: draw a card.")
@@ -275,13 +339,14 @@ class ImportRegressionTest(unittest.TestCase):
             self.assertNotIn("Transform", c["description"], c["id"])
 
     def test_transform_chains_of_2026_11_17(self):
+        # The sheet's "Eternal" reads Shield in every text (STATUS_RENAMES); the raw cell keeps the old word.
         # The owner's chains of 17 Nov (Battle Komodo 35 -> 199 -> 200, Sweeper 29 -> 38, the Souls 160 -> 197
         # and 202 -> 203) beside the earlier ones; the sheet now says "Transformation: ..." (kept in source.raw).
         start = "At the start of your turn: you can Transform this Unit."
         burn = "If this Unit has Burn applied and ATK is more than Base: you can Transform this Unit."
         destroys = "If this Unit Destroys a Unit, you can Transform this Unit."
         expect = {155: (start, 156), 156: (start, 157), 16: (burn, 14), 37: (burn, 181),
-                  29: ("If this Unit has had Eternal applied, then you can Transform this Unit.", 38),
+                  29: ("If this Unit has had Shield applied, then you can Transform this Unit.", 38),
                   35: (destroys, 199), 199: (destroys, 200),
                   160: ("If you control Divine Serpent - Head, Body and Tail, then you can Transform this Unit. "
                         "Exhaust Divine Serpent - Head, Body and Tail.", 197),
@@ -293,6 +358,7 @@ class ImportRegressionTest(unittest.TestCase):
             self.assertEqual(c["condition"], SPIRIT_CONDITION_11_17 if cid in spirits else "", cid)
             self.assertIn("Transformation:", c["source"]["raw"]["condition"], cid)
             self.assertNotIn("Evolution:", c["source"]["raw"]["condition"], cid)
+        self.assertIn("had Eternal applied", self.by_id[29]["source"]["raw"]["condition"])
         for c in self.data["cards"]:
             self.assertIn("transform", c)
             self.assertIn("transforms_into", c)
@@ -301,7 +367,7 @@ class ImportRegressionTest(unittest.TestCase):
             self.assertNotIn("Transform", c["description"], c["id"])
 
     def test_an_older_export_builds_without_the_new_chains(self):
-        old = {c["id"]: c for c in ic.build(os.path.join(ic.SRC, "RLDB Master - Card Database (2026-11-03).csv"))["cards"]}
+        old = build_sheet("RLDB Master - Card Database (2026-11-03).csv")
         self.assertEqual((old[37]["transform"], old[37]["transforms_into"]), ("", None))   # 181 was a Fusion then
         self.assertEqual(old[155]["transforms_into"], 156)
 
@@ -351,7 +417,7 @@ class ImportRegressionTest(unittest.TestCase):
         self.assertNotIn("raw", self.by_id[47]["source"])         # the 2026-11-10 sheet says 1 itself
 
     def test_art_and_material_come_through_without_their_columns(self):
-        prev = {c["id"]: c for c in ic.build(os.path.join(ic.SRC, "RLDB Master - Card Database (2026-10-20).csv"))["cards"]}
+        prev = build_sheet("RLDB Master - Card Database (2026-10-20).csv")
         for cid, c in prev.items():
             self.assertEqual(self.by_id[cid]["art"], c["art"], cid)
         self.assertEqual(self.by_id[94]["material"], "2 Units with the same Type")
@@ -369,59 +435,109 @@ class ImportRegressionTest(unittest.TestCase):
             self.assertNotIn("description", c["source"].get("raw", {}), c["id"])
 
     def test_no_orphan_card_or_note(self):
-        self.assertEqual(self.data["unassigned_source_notes"], [])
         for c in self.data["cards"]:
             self.assertNotIn("If your HP is lower than your opponents, double this Units ATK", c["description"])
 
-    def test_deterministic_and_committed_output_current(self):
-        a = ic.serialise(ic.build())
-        b = ic.serialise(ic.build())
-        self.assertEqual(a, b)
-        with open(os.path.join(ic.OUT, "cards.json"), encoding="utf-8", newline="") as f:
-            self.assertEqual(f.read(), a, "legion/data/cards.json is stale; run tools/import_cards.py")
-        json.loads(a)
+
+def made_up_card(cid, **kw):
+    return dict({"id": cid, "name": "Card %d" % cid, "category": "unit", "race": "", "type": "Fire", "cost_kind": "ap",
+                 "cost": 1, "atk": 10, "def": 10, "keywords": [], "condition": "", "on_summon": "", "on_field": "",
+                 "start_turn": "", "once_per_turn": "", "ongoing": "", "on_destruction": "", "material": ""}, **kw)
+
+
+class ReportTest(unittest.TestCase):
+    """What --adopt tells the person about a new sheet, on made-up cards."""
+
+    CARDS = [made_up_card(1), made_up_card(2)]
+
+    def test_identical_data_reports_nothing(self):
+        self.assertEqual(ic.report(self.CARDS, self.CARDS), [])
+
+    def test_stat_change_is_listed_and_text_change_is_flagged(self):
+        lines = ic.report(self.CARDS, [made_up_card(1), made_up_card(2, atk=30, ongoing="Something new.")])
+        self.assertEqual(lines, ["stat  2 Card 2: atk 10 -> 30",
+                                 "TEXT  2 Card 2: ongoing changed -- check whether the behaviour changed too"])
+
+    def test_new_and_removed_ids_are_reported(self):
+        self.assertEqual(ic.report(self.CARDS, self.CARDS + [made_up_card(3)]),
+                         ["NEW card 3 Card 3: needs its behaviour scripted in card_scripts.gd"])
+        self.assertEqual(ic.report(self.CARDS, self.CARDS[:1]), ["REMOVED IDs (not allowed): [2]"])
+
+    def test_retired_ids_are_reported_but_not_refused(self):
+        gone = min(ic.RETIRED_IDS)
+        lines = ic.report(self.CARDS + [made_up_card(gone)], self.CARDS)
+        self.assertEqual(len(lines), 1)
+        self.assertTrue(lines[0].startswith("RETIRED"), lines)
 
 
 class AdoptTest(unittest.TestCase):
-    """--adopt: what it reports and what it refuses. The success path writes to the repository,
-    so it is exercised by hand (design/card-database-update-2026-10-18.md), not here."""
+    """--adopt, in a temporary folder that stands in for rules/sources and legion/data."""
 
-    @classmethod
-    def setUpClass(cls):
-        cls.cards = ic.build()["cards"]
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.src, self.out = os.path.join(tmp.name, "sources"), os.path.join(tmp.name, "data")
+        os.mkdir(self.src)
+        os.mkdir(self.out)
+        active = os.path.join(self.src, "active-card-source.json")
+        for name in (ic.CARD_SOURCE, "RLDB Master - Card Database (2026-10-20).csv"):      # the second has the art
+            shutil.copyfile(os.path.join(ic.SRC, name), os.path.join(self.src, name))
+        with open(active, "w", encoding="utf-8") as fh:
+            json.dump({"file": ic.CARD_SOURCE, "sha256": ic.CARD_SOURCE_SHA256, "previous": ic.PREVIOUS_SOURCES}, fh)
+        patch = mock.patch.multiple(ic, SRC=self.src, OUT=self.out, ACTIVE=active)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.export = os.path.join(tmp.name, "export.csv")
+        self.rows = ic.project_files.read_sheet(os.path.join(self.src, ic.CARD_SOURCE))
 
-    def _changed(self, cid, **kw):
-        out = [dict(c) for c in self.cards]
-        for c in out:
-            if c["id"] == cid:
-                c.update(kw)
-        return out
+    def adopt(self, path):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = ic.adopt(path)
+        return code, out.getvalue()
 
-    def test_identical_data_reports_nothing(self):
-        self.assertEqual(ic.report(self.cards, self.cards), [])
-
-    def test_stat_change_is_listed_and_text_change_is_flagged(self):
-        lines = ic.report(self.cards, self._changed(175, atk=30, on_field="Something new."))
-        self.assertTrue(any(l.startswith("stat  175") and "atk 34 -> 30" in l for l in lines), lines)   # Boom 34 since 2026-11-17
-        self.assertTrue(any(l.startswith("TEXT  175") and "check whether the behaviour changed" in l for l in lines), lines)
-
-    def test_new_and_removed_ids_are_reported(self):
-        extra = self.cards + [dict(self.cards[0], id=999, name="New Card")]
-        self.assertTrue(any("NEW card 999" in l for l in ic.report(self.cards, extra)))
-        fewer = [c for c in self.cards if c["id"] != 1]
-        self.assertTrue(any(l.startswith("REMOVED") for l in ic.report(self.cards, fewer)))
+    def files(self):
+        return {os.path.relpath(os.path.join(d, f), self.src) for d, _, fs in os.walk(self.src) for f in fs} \
+            | {"data/" + f for f in os.listdir(self.out)}
 
     def test_adopting_the_active_source_does_nothing(self):
-        before = open(ic.ACTIVE, encoding="utf-8").read()
-        self.assertEqual(ic.adopt(os.path.join(ic.SRC, ic.CARD_SOURCE)), 0)
-        self.assertEqual(open(ic.ACTIVE, encoding="utf-8").read(), before)
+        before = self.files()
+        self.assertEqual(self.adopt(os.path.join(self.src, ic.CARD_SOURCE))[0], 0)
+        self.assertEqual(self.files(), before)
+
+    def test_a_new_sheet_is_kept_pinned_and_imported(self):
+        unit = next(r for r in self.rows if r["category"] == "Unit" and r["atk"].isdigit())
+        unit["atk"] = str(int(unit["atk"]) + 2)
+        write_sheet(self.export, self.rows)
+        code, text = self.adopt(self.export)
+        self.assertEqual(code, 0, text)
+        self.assertIn("stat  %s " % unit["id"], text)
+        pinned = ic._active()
+        self.assertEqual(pinned["previous"][0], ic.CARD_SOURCE)
+        self.assertEqual(ic.sha256(os.path.join(self.src, pinned["file"])), pinned["sha256"])
+        cards = {c["id"]: c for c in ic.project_files.read_json(os.path.join(self.out, "cards.json"))["cards"]}
+        self.assertEqual(cards[int(unit["id"])]["atk"], int(unit["atk"]))
+        self.assertEqual(cards[int(unit["id"])]["source"]["file"], pinned["file"])
+
+    def test_a_sheet_that_loses_a_card_or_cannot_be_read_changes_nothing(self):
+        before = self.files()
+        plain = next(i for i, r in enumerate(self.rows) if r["category"] == "Spell" and not r["T to"] and not r["T from"])
+        write_sheet(self.export, self.rows[:plain] + self.rows[plain + 1:])
+        code, text = self.adopt(self.export)
+        self.assertEqual(code, 2)
+        self.assertIn("REMOVED IDs", text)
+        self.rows[plain]["category"] = "No such category"
+        write_sheet(self.export, self.rows)
+        self.assertEqual(self.adopt(self.export)[0], 2)
+        self.assertEqual(self.files(), before)
 
 
 class TributeCostTest(unittest.TestCase):
-    """2026-12-07 sheet: Arcane / Spirit costs sit in Tribute Materials ("2 Arcane"); only the number is used."""
+    """From the 2026-12-07 sheet on, Arcane / Spirit costs sit in Tribute Materials ("2 Arcane"; a bare "2" from
+    2026-12-08); only the number is used."""
 
     def test_cost_number_comes_from_tribute_materials(self):
-        by_id = {c["id"]: c for c in ic.build()["cards"]}
+        by_id = build_sheet("RLDB Master - Card Database (2026-12-08).csv")
         self.assertEqual((by_id[62]["cost_kind"], by_id[62]["cost"], by_id[62]["material"]), ("arcane", 2, ""))
         self.assertEqual((by_id[96]["cost_kind"], by_id[96]["cost"]), ("arcane", None))       # "?"
         self.assertEqual((by_id[170]["cost_kind"], by_id[170]["cost"]), ("spirit", 1))

@@ -23,7 +23,7 @@ var saved_history_path: String
 func before_test() -> void:
 	saved_history_path = RunHistory.PATH
 	RunHistory.PATH = ROOT.path_join("run_history.json")
-	_wipe(ROOT)
+	TestFiles.wipe_dir(ROOT)
 	DirAccess.make_dir_recursive_absolute(ROOT)
 	RunHistory.forget()
 	PlayerStats.clear()
@@ -47,19 +47,8 @@ func after_test() -> void:
 	RunHistory.forget()
 	PlayerStats.PATH = PlayerStats.TEST_PATH
 	PlayerStats.clear()
-	_wipe(ROOT)
+	TestFiles.wipe_dir(ROOT)
 	StatsSync.set_status("local")
-
-
-func _wipe(path: String) -> void:
-	var da := DirAccess.open(path)
-	if da == null:
-		return
-	for d in da.get_directories():
-		_wipe(path.path_join(d))
-	for f in da.get_files():
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
 
 
 # ------------------------------------------------------------------ fixtures

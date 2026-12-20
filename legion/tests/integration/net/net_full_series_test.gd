@@ -3,11 +3,11 @@ extends GdUnitTestSuite
 ## choosing every command only from their own redacted views (no access to the
 ## authority's state). Includes a forced disconnect/reconnect in the middle of a game.
 
-const PORT := 24721
 const TURN_CAP := 150
 
-var host: NetSession
-var client: NetSession
+var port := 0
+var host: NetSessionProbe
+var client: NetSessionProbe
 var roots: Array = []
 var rng := RandomNumberGenerator.new()
 var views := [0, 0]
@@ -15,6 +15,8 @@ var errors := [[], []]
 
 
 func before_test() -> void:
+	SteamOff.begin()
+	port = NetTestPorts.one()
 	SeriesStore.DIR = "user://test_saves"
 	var hroot := Node.new()
 	hroot.name = "FH"
@@ -23,9 +25,9 @@ func before_test() -> void:
 	croot.name = "FC"
 	add_child(croot)
 	roots = [hroot, croot]
-	host = NetSession.new()
+	host = NetSessionProbe.new()
 	hroot.add_child(host)
-	client = NetSession.new()
+	client = NetSessionProbe.new()
 	croot.add_child(client)
 	views = [0, 0]
 	errors = [[], []]
@@ -36,6 +38,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	SteamOff.end()
 	for n in roots:
 		n.queue_free()
 	roots = []
@@ -140,8 +143,8 @@ func test_two_clients_complete_a_best_of_five_draft_series_with_a_reconnect(time
 
 func _play_series(bot_seed: int, series_seed: int, best_of: int, deck_mode: String = "starter") -> void:
 	rng.seed = bot_seed
-	assert_str(host.host_enet(PORT, {"seed": series_seed, "best_of": best_of, "deck_mode": deck_mode})).is_empty()
-	assert_str(client.join_enet("127.0.0.1", PORT)).is_empty()
+	assert_str(host.host_enet(port, {"seed": series_seed, "best_of": best_of, "deck_mode": deck_mode})).is_empty()
+	assert_str(client.join_enet("127.0.0.1", port)).is_empty()
 	for i in 600:
 		if host.remote_peer != 0 and not client.local_seat.last_view.is_empty():
 			break

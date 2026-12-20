@@ -123,53 +123,6 @@ func test_tween_in_under_reduce_motion_is_a_fade_only() -> void:
 	assert_float(c.modulate.a).is_equal(0.0)
 
 
-func test_danger_family_is_ember_with_light_text() -> void:
-	var b: Button = auto_free(UIStyle.danger_button("Concede"))
-	var n := UiSurface.flat_of(b.get_theme_stylebox("normal"))
-	assert_that(n.bg_color).is_equal(UIStyle.EMBER)
-	assert_that(b.get_theme_color("font_color")).is_equal(UIStyle.EMBER_TEXT)
-	assert_str(String(b.get_meta(Sfx.FAMILY_META))).is_equal("danger")
-
-
-func test_secondary_hover_borders_gold() -> void:
-	var b: Button = auto_free(UIStyle.secondary_button("Keep playing"))
-	var h := UiSurface.flat_of(b.get_theme_stylebox("hover"))
-	assert_that(h.border_color).is_equal(Color(UIStyle.GOLD, 0.9))
-	assert_that(b.get_theme_color("font_hover_color")).is_equal(UIStyle.GOLD_HI)
-	assert_float((b as JuicyButton).hover_inner_glow.a).is_greater(0.0)
-
-
-func test_disabled_state_is_readable_and_flat_for_every_family() -> void:
-	for f in ["primary", "secondary", "danger", "wine"]:
-		var st := UIStyle.button_styles(f)
-		var d := st["disabled"] as StyleBoxFlat
-		assert_object(d).is_not_null()   # a plain flat box: no grain
-		assert_that(d.bg_color).is_equal(UIStyle.PANEL)
-		assert_that(d.border_color).is_equal(UIStyle.DISABLED_EDGE)
-		assert_int(d.shadow_size).is_equal(0)
-	var b: Button = auto_free(UIStyle.primary_button("Start"))
-	assert_that(b.get_theme_color("font_disabled_color")).is_equal(UIStyle.DISABLED)
-
-
-func test_pressed_state_sits_one_pixel_lower() -> void:
-	var st := UIStyle.button_styles("secondary")
-	var n: StyleBox = st["normal"]
-	var p: StyleBox = st["pressed"]
-	assert_float(p.content_margin_top - n.content_margin_top).is_equal(1.0)
-
-
-func test_size_button_applies_height_width_and_padding() -> void:
-	var b: Button = auto_free(UIStyle.size_button(UIStyle.secondary_button("Ok"), "hero"))
-	assert_float(b.custom_minimum_size.y).is_equal(52.0)
-	assert_float(b.custom_minimum_size.x).is_equal(float(UIStyle.BUTTON_MIN_W))
-	assert_float(b.get_theme_stylebox("normal").content_margin_left).is_equal(float(UIStyle.BUTTON_PAD_X))
-
-
-func test_wine_button_keeps_its_leather_face() -> void:
-	var b: Button = auto_free(UIStyle.wine_button("Pass"))
-	assert_that(UiSurface.flat_of(b.get_theme_stylebox("normal")).bg_color).is_equal(UIStyle.WINE)
-
-
 func test_selection_is_gold_not_blue() -> void:
 	assert_that(UIStyle.SELECT).is_equal(UIStyle.GOLD_HI)
 	assert_that(UIStyle.SELECT).is_not_equal(UIStyle.PREVIEW)
@@ -181,13 +134,6 @@ func test_inset_style_is_engraved_with_an_inner_shadow() -> void:
 	assert_float(d.engrave_dark.a).is_equal_approx(0.7, 0.001)
 	assert_float(d.inner_shadow_px).is_equal(UIStyle.INSET_SHADOW_PX)
 	assert_float(d.content_margin_left).is_equal(12.0)
-
-
-func test_chip_style_tints_the_fill_and_border() -> void:
-	var col := UIStyle.GOOD
-	var d := UIStyle.chip_style(col)
-	assert_that(d.base.bg_color).is_equal(UIStyle.PANEL_INK.lerp(col, UIStyle.CHIP_FILL_A))
-	assert_float(d.base.border_color.a).is_equal_approx(UIStyle.CHIP_EDGE_A, 0.001)
 
 
 func test_band_colors_fade_over_the_band_depth() -> void:
@@ -217,12 +163,6 @@ func test_check_boxes_click_with_the_toggle_latch() -> void:
 	assert_str(Sfx.button_sound(cb)).is_equal("toggle_off")
 
 
-func test_folder_tabs_click_with_the_tab_cue() -> void:
-	var ft: FolderTabs = auto_free(FolderTabs.new())
-	var t := ft.add_tab("a", "Alpha")
-	assert_str(Sfx.button_sound(t)).is_equal("tab")
-
-
 func test_hover_cue_is_rate_limited_to_one_per_60ms() -> void:
 	assert_bool(Sfx.hover_at(1000)).is_true()
 	assert_bool(Sfx.hover_at(1030)).is_false()
@@ -231,7 +171,7 @@ func test_hover_cue_is_rate_limited_to_one_per_60ms() -> void:
 
 
 func test_hover_cue_skips_disabled_and_opted_out_buttons() -> void:
-	var b: Button = auto_free(UIStyle.secondary_button("X"))
+	var b: Button = auto_free(UIStyle.button("X"))
 	b.disabled = true
 	assert_bool(Sfx.hover(b)).is_false()
 	b.disabled = false
@@ -266,7 +206,7 @@ func test_an_action_choice_keeps_its_own_click() -> void:
 
 
 func test_focus_ring_shows_for_code_focus() -> void:
-	var b: JuicyButton = UIStyle.secondary_button("Keep playing") as JuicyButton
+	var b: JuicyButton = UIStyle.button("Keep playing") as JuicyButton
 	b.focus_mode = Control.FOCUS_ALL
 	add_child(b)
 	auto_free(b)

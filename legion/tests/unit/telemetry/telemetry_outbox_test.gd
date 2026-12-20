@@ -6,22 +6,11 @@ const ROOT := "user://test_telemetry/outbox"
 
 
 func before_test() -> void:
-	_wipe(ROOT)
+	TestFiles.wipe_dir(ROOT)
 
 
 func after_test() -> void:
-	_wipe(ROOT)
-
-
-func _wipe(path: String) -> void:
-	var da := DirAccess.open(path)
-	if da == null:
-		return
-	for d in da.get_directories():
-		_wipe(path.path_join(d))
-	for f in da.get_files():
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
+	TestFiles.wipe_dir(ROOT)
 
 
 func _item(id: String, kind: String, created: int, body: String = "{}", state: String = "ready") -> Dictionary:

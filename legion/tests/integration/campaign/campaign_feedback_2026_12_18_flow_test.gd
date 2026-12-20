@@ -2,10 +2,18 @@ extends GdUnitTestSuite
 ## Owner feedback of 18 Dec 2026 through the real Main scene: the map seen from the draft and from a fight's rewards
 ## (#3, #11, #12), the bar's icons in the same places on both (#4), and what Save and leave on the rewards gives.
 
+## The waits of these flows (fades, presentations, timers) run this many times faster than in play; they all still run.
+const SPEED := 4.0
+
 var main: Node
 
 
+func after() -> void:
+	PlayerProgress.persist = true   # its default, for the suites after this one
+
+
 func before_test() -> void:
+	Engine.time_scale = SPEED
 	SeriesStore.DIR = "user://test_saves_campaign_1218_flow"
 	PlayerProgress.persist = false
 	CampaignRun.delete_save()
@@ -15,12 +23,13 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	Engine.time_scale = 1.0
 	CampaignRun.delete_save()
 
 
 func _wait_until(cond: Callable, secs: float) -> bool:
 	var t := 0.0
-	while t < secs and not cond.call():
+	while t < secs * SPEED and not cond.call():   # `secs` on the real clock
 		await await_millis(50)
 		t += 0.05
 	return cond.call()
@@ -37,7 +46,7 @@ func _peek() -> CampaignMapScreen:
 	return main.find_child("CampaignMapPeek", false, false) as CampaignMapScreen
 
 
-func _release(node: CampaignMapScreen.MapRoom) -> void:
+func _release(node: MapRoom) -> void:
 	var ev := InputEventMouseButton.new()
 	ev.button_index = MOUSE_BUTTON_LEFT
 	ev.pressed = false
@@ -46,11 +55,11 @@ func _release(node: CampaignMapScreen.MapRoom) -> void:
 
 ## A new run's opening draft, its page shown.
 func _draft(code: String) -> bool:
-	main._new_campaign(code)
-	if not await _wait_until(func(): return main.menu is CampaignMapScreen and not main._fader.busy, 4.0):
+	main.campaign_flow.start_new(code)
+	if not await _wait_until(func(): return main.menu is CampaignMapScreen and not UiProbe.fading(main), 4.0):
 		return false
 	_release((main.menu as CampaignMapScreen).draft_node)
-	return await _wait_until(func(): return main.screen != null and not main._fader.busy \
+	return await _wait_until(func(): return main.screen != null and not UiProbe.fading(main) \
 		and _tools().find_child("ViewMapTool", false, false) != null, 5.0)
 
 
@@ -61,11 +70,11 @@ func _rewards(code: String) -> int:
 	run.deck = [1, 2, 3, 4, 5]
 	run.upgrades = [[], [], [], [], []]
 	run.gold = 300
-	main._show_campaign_map(run)
+	main.campaign_flow.show_map(run)
 	await await_idle_frame()
 	var id: int = run.reachable()[0]
-	main._enter_room(run, id)
-	await _wait_until(func(): return main.local_host != null and main.screen != null and not main._fader.busy, 5.0)
+	main.campaign_flow.enter_room(run, id)
+	await _wait_until(func(): return main.local_host != null and main.screen != null and not UiProbe.fading(main), 5.0)
 	main.local_host.handle(1, {"t": "concede"})
 	await _wait_until(func(): return _tools().find_child("ViewMapTool", false, false) != null, 14.0)
 	return id
@@ -114,8 +123,8 @@ func test_the_draft_decks_button_opens_the_cards_drafted_so_far_on_both_screens(
 	var m2 := peek.show_deck()
 	assert_int(m2.find_children("*", "CardWidget", true, false).size()).is_equal(1)
 	# The view never gives the real run a deck: it is still in its draft.
-	assert_bool(main.campaign.deck.is_empty()).is_true()
-	assert_bool(main.campaign.drafting()).is_true()
+	assert_bool(main.campaign_flow.run.deck.is_empty()).is_true()
+	assert_bool(main.campaign_flow.run.drafting()).is_true()
 
 
 func test_the_draft_decks_button_with_no_pick_shows_the_empty_deck() -> void:
@@ -142,7 +151,7 @@ func test_the_map_from_the_rewards_shows_the_room_with_the_present_and_leads_bac
 	var page := _page_rects()
 	var peek := await _peek()
 	_assert_same_places(page, peek)
-	var node: CampaignMapScreen.MapRoom = peek.rooms[id]
+	var node: MapRoom = peek.rooms[id]
 	assert_str(node.frame.mark).is_equal("gift")
 	assert_bool(node.visited).is_false()
 	_release(node)
@@ -153,14 +162,15 @@ func test_the_map_from_the_rewards_shows_the_room_with_the_present_and_leads_bac
 	main.local_host.handle(0, {"t": "reward_claim", "index": 0})
 	await await_idle_frame()
 	peek = await _peek()
-	assert_str((peek.rooms[id] as CampaignMapScreen.MapRoom).frame.mark).is_equal("gift")
+	assert_str((peek.rooms[id] as MapRoom).frame.mark).is_equal("gift")
 
 
 func test_finishing_the_rewards_opens_the_map_unburnt_then_burns_and_checks() -> void:
 	var id := await _rewards("BURNLATE")
+	Engine.time_scale = 1.0   # the room is seen before its burn starts
 	main.local_host.handle(0, {"t": "leave_room"})
 	assert_bool(await _wait_until(func(): return main.menu is CampaignMapScreen, 5.0)).is_true()
-	var node: CampaignMapScreen.MapRoom = (main.menu as CampaignMapScreen).rooms[id]
+	var node: MapRoom = (main.menu as CampaignMapScreen).rooms[id]
 	assert_str(node.frame.mark).is_equal("gift")
 	assert_bool(node.visited).is_false()
 	assert_bool(await _wait_until(func(): return node.frame.mark == "check", 6.0)).is_true()

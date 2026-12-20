@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## Owner feedback of 14 Dec 2026 (#23): a resolution that is stopped (a protected Trap, a negated effect, an attack that
 ## does not resolve) plays a fizzle: FxFizzle's grey drain and smoke on the card and the "effect_fizzle" cue, once per
 ## stopped resolution.
@@ -21,13 +21,6 @@ func after_test() -> void:
 	UIStyle.reduce_motion = _reduced
 
 
-func _screen() -> GameScreen:
-	var gs: GameScreen = auto_free(GameScreen.new())
-	gs.size = Vector2(1600, 1000)
-	add_child(gs)
-	return gs
-
-
 func _tag(plan: Array, prefix: String) -> Array:
 	return plan.filter(func(s): return String(s["tag"]).begins_with(prefix))
 
@@ -42,7 +35,7 @@ func _fizzle_nodes(gs: GameScreen) -> Array:
 
 func test_one_effect_fizzling_on_two_cards_shows_two_looks_and_one_cue() -> void:
 	# Arrange
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	# Act
 	gs.fx.play([_trap(0), _trap(1)], {})
@@ -55,7 +48,7 @@ func test_one_effect_fizzling_on_two_cards_shows_two_looks_and_one_cue() -> void
 
 func test_a_stopped_attack_sounds_its_fizzle_not_a_miss() -> void:
 	# Arrange
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var at := {"p": 1, "zone": "unit", "slot": 0}
 	# Act
@@ -70,7 +63,7 @@ func test_a_stopped_attack_sounds_its_fizzle_not_a_miss() -> void:
 
 func test_the_look_drains_the_card_grey_and_recovers() -> void:
 	# Arrange
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var w: CardWidget = gs.fx_slot_item(0, "unit", 0)["widget"]
 	w.visible = true
@@ -94,7 +87,7 @@ func test_the_look_drains_the_card_grey_and_recovers() -> void:
 
 func test_reduce_motion_keeps_only_the_drain() -> void:
 	# Arrange
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	UIStyle.reduce_motion = true
 	var w: CardWidget = gs.fx_slot_item(0, "unit", 0)["widget"]
@@ -110,7 +103,7 @@ func test_reduce_motion_keeps_only_the_drain() -> void:
 
 func test_a_fizzle_off_the_field_is_sound_only() -> void:
 	# Arrange
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	# Act
 	gs.fx.play([{"k": "fizzle", "at": {}, "why": "negated", "p": 0}], {})

@@ -1,16 +1,11 @@
 class_name EffectOps
 extends EffectEngine
-## The generic, card-agnostic ops of the effect language (log, choose, if, mode, status, stat,
+## The generic, card-agnostic ops of the effect language (choose, if, mode, status, stat,
 ## hp, ap, draw, move, destroy, stance, finish_card). The interpreter and trigger core stay in
 ## EffectEngine; ops are found by name ("_op_" + name), so they may live anywhere in the chain.
 
 
 # ---------------------------------------------------------------- generic ops
-
-func _op_log(f: Dictionary, op: Dictionary) -> int:
-	add_log(op["text"])
-	return R.CONT
-
 
 ## Choose cards matching a selector. Options: optional, n ("any" or int), as, prompt,
 ## random (no prompt), reveal (pile shown to chooser).
@@ -21,21 +16,20 @@ func _op_choose(f: Dictionary, op: Dictionary) -> int:
 		return R.CONT
 	var cands := choose_candidates(f, op)
 	var chooser: int = who(f, op.get("chooser", "self"))
-	if op["sel"].get("kind", "unit") in ["hand", "draw", "spent", "exhaust", "extra", "spent_or_draw"]:
+	if op["sel"].get("kind", "unit") in PILE_KINDS:
 		cands.sort()
 	if cands.is_empty():
 		f["vars"][op["as"]] = []
 		if not op.get("optional", false) and not op.get("quiet", false):
-			# F02-09: a resolving effect with nothing to choose explains itself (toast + log).
-			# Named publicly only when its source card is public.
+			# A resolving effect with nothing to choose explains itself (toast + log). Named publicly only when its
+			# source card is public.
 			var msg := "%s: no legal target." % f["label"]
 			add_log(msg if is_public_card(f["src"]) else "", {f["ctl"]: msg})
 			log_entries[-1]["toast"] = true
-			# G09: shown over the card whose effect found nothing (MatchView.log_for redacts the uid).
+			# Shown over the card whose effect found nothing (MatchView.log_for redacts the uid).
 			log_entries[-1]["toast_src"] = f["src"]
 			log_entries[-1]["toast_at"] = fx_pos(f["src"])
-			# Owner, 14 Dec 2026 (#23): the effect fizzles (only when its card is public: the timing would give a
-			# hidden card away).
+			# The effect fizzles (only when its card is public: the timing would give a hidden card away).
 			if is_public_card(f["src"]):
 				fizzle_fx(f["src"], "no_target", int(f["ctl"]))
 		return R.END if op.get("end_if_none", false) else R.CONT
@@ -47,7 +41,7 @@ func _op_choose(f: Dictionary, op: Dictionary) -> int:
 	var min_n: int = 0 if (op.get("optional", false) or n is String) else max_n
 	if op.has("min"):
 		min_n = clampi(int(op["min"]), 0, max_n)
-	# User feedback 2026-10-15: even a single legal target is picked by the player (no auto-pick).
+	# Even a single legal target is picked by the player (no auto-pick).
 	var opts := []
 	if op.get("optional", false) and max_n == 1:
 		opts.append({"v": -1, "label": "Skip"})
@@ -55,7 +49,7 @@ func _op_choose(f: Dictionary, op: Dictionary) -> int:
 	for u in cands:
 		opts.append(card_option(u, _target_label(u, chooser)))
 	return ask(f, chooser, "select", op.get("prompt", "%s: choose." % f["label"]), opts, min_n, max_n, op.get("cancellable", false),
-		{"reveal_pile": op["sel"].get("kind", "unit") in ["hand", "draw", "spent", "exhaust", "extra", "spent_or_draw"]})
+		{"reveal_pile": op["sel"].get("kind", "unit") in PILE_KINDS})
 
 
 ## The cards a "choose" op of frame `f` offers: its selector minus the excluded ones. The one place
@@ -70,9 +64,9 @@ func choose_candidates(f: Dictionary, op: Dictionary) -> Array:
 	return cands
 
 
-## D9: the Field cards the first target choice of `ops` (an ability or set-Spell effect of card `uid`)
-## offers right now, or [] when that choice is not about Field cards (or there is none). Read-only; it
-## uses the same selector logic as the real prompt (choose_candidates), so a preview is never a guess.
+## The Field cards the first target choice of `ops` (an ability or set-Spell effect of card `uid`) offers right now,
+## or [] when that choice is not about Field cards (or there is none). Read-only; it uses the same selector logic as
+## the real prompt (choose_candidates), so a preview is never a guess.
 func lead_targets(uid: int, ops: Array) -> Array:
 	var f := make_frame(uid, cards[uid]["ctl"], ops, name_of(uid))
 	for op in ops:
@@ -154,12 +148,11 @@ func _op_mode(f: Dictionary, op: Dictionary) -> int:
 	if opts.is_empty():
 		add_log("%s: no effect can be applied." % f["label"])
 		return R.END
-	# Owner, 18 Nov: an optional effect's choice ("You can apply 1 of any Buff") offers Skip.
+	# An optional effect's choice ("You can apply 1 of any Buff") offers Skip.
 	if op.get("optional", false):
 		opts.append({"v": MODE_SKIP, "label": "Skip"})
-	# 2026-12-02 (owner: Heretic "brings up confirmation prompt when it doesn't need to, it should just let you
-	# pick a card"): a choice with exactly one available effect and no Skip is not asked; that effect is taken.
-	# A cancellable (lead) choice stays cancellable at the effect's own target choice (see _take_mode).
+	# A choice with exactly one available effect and no Skip is not asked; that effect is taken. A cancellable (lead)
+	# choice stays cancellable at the effect's own target choice (see _take_mode).
 	if opts.size() == 1:
 		_take_mode(f, op, int(opts[0]["v"]))
 		return R.CONT
@@ -167,9 +160,9 @@ func _op_mode(f: Dictionary, op: Dictionary) -> int:
 
 
 ## Takes option `i` of mode op `op`. A deferred lead mode (MatchEngine._lead_choices) only records it for its
-## mode_apply op; since 2026-12-02 the option's own leading target choices are asked now, with the mode's
-## cancellability, so its card is picked (and can still be cancelled) before the cost is paid. mode_apply
-## then applies the rest. Any other mode applies its option's ops at once.
+## mode_apply op, and the option's own leading target choices are asked now, with the mode's cancellability, so its
+## card is picked (and can still be cancelled) before the cost is paid. mode_apply then applies the rest. Any other
+## mode applies its option's ops at once.
 func _take_mode(f: Dictionary, op: Dictionary, i: int) -> void:
 	if not op.has("defer"):
 		_splice(f, op["options"][i]["ops"])
@@ -178,9 +171,9 @@ func _take_mode(f: Dictionary, op: Dictionary, i: int) -> void:
 	var opt_ops: Array = op["options"][i]["ops"]
 	var lead := []
 	while lead.size() < opt_ops.size() and opt_ops[lead.size()]["op"] == "choose" and not opt_ops[lead.size()].get("random", false):
-		var c: Dictionary = opt_ops[lead.size()].duplicate()
-		c["cancellable"] = op.get("cancellable", false)
-		lead.append(c)
+		var opt_op: Dictionary = opt_ops[lead.size()].duplicate()
+		opt_op["cancellable"] = op.get("cancellable", false)
+		lead.append(opt_op)
 	if not lead.is_empty():
 		f["vars"][op["defer"] + "_from"] = lead.size()
 		_splice(f, lead)
@@ -226,15 +219,15 @@ func _op_status(f: Dictionary, op: Dictionary) -> int:
 		if on_field(u) or cards[u]["zone"] == "hand":
 			if apply_status(u, op["s"], n, status_batch(f)) > 0 and op["s"] == "rune":
 				runes = true
-	# 2026-11-17 Energy Capture: applying a Rune opens a response window for the opponent.
+	# Applying a Rune opens a response window for the opponent (Energy Capture).
 	if runes:
 		_splice(f, [{"op": "window", "event": {"name": "rune_applied", "player": f["ctl"],
 			"text": "%s applies a Rune" % pname(f["ctl"])}}])
 	return R.CONT
 
 
-## Owner, 10 Dec 2026 (b) #9: Reveal (no longer a status): every target that is a set Spell/Trap is turned face up
-## (GameCore.reveal_card); each one that was face down opens its "st_revealed" window (_queue_revealed).
+## Every target that is a set Spell/Trap is turned face up (GameCore.reveal_card); each one that was face down opens
+## its "st_revealed" window (_queue_revealed).
 func _op_reveal(f: Dictionary, op: Dictionary) -> int:
 	for u in refs(f, op["target"]):
 		if reveal_card(u):
@@ -242,39 +235,35 @@ func _op_reveal(f: Dictionary, op: Dictionary) -> int:
 	return R.CONT
 
 
-## 2026-12-09 sheet: Do Not Open Box (191, "If your opponent Reveals or Destroys this Trap") and Counter Transmutation
-## (184, "If your Spell or Trap is Revealed or Destroyed") answer a set Spell/Trap `u` that an effect of frame `f` just
-## turned face up with Reveal. The "st_revealed" response window mirrors "st_destroyed" (EffectEngine.destroy): one
-## window per card revealed, opened for the player whose turn it is not (as every Trap window); the card is public now.
+## Do Not Open Box (191, "If your opponent Reveals or Destroys this Trap") and Counter Transmutation (184, "If your
+## Spell or Trap is Revealed or Destroyed") answer a set Spell/Trap `u` that an effect of frame `f` just turned face
+## up with Reveal. The "st_revealed" response window mirrors "st_destroyed" (EffectEngine.destroy): one window per
+## card revealed, opened for the player whose turn it is not (as every Trap window); the card is public now.
 func _queue_revealed(f: Dictionary, u: int) -> void:
 	window_queue.append({"name": "st_revealed", "self": u, "ctl": int(cards[u]["ctl"]), "by": int(f["src"]),
 		"by_player": int(f["ctl"]), "player": active, "text": "%s revealed" % name_of(u),
 		"slot": int(cards[u]["slot"]), "column": int(cards[u]["slot"])})
 
 
-## 2026-11-17 (Pickpocket of the Marked Claw): removes `n` of status `s` from the targets.
+## Removes `n` of status `s` from the targets (Pickpocket of the Marked Claw).
 func _op_unstatus(f: Dictionary, op: Dictionary) -> int:
 	for u in refs(f, op["target"]):
 		if on_field(u) and status_count(u, op["s"]) > 0:
 			decrement_status(u, op["s"], int(op.get("n", 1)))
-			card_log(u, "§ loses %d %s." % [int(op.get("n", 1)), CardDB.status_name(String(op["s"]))])   # 2026-12-02: a face-down card stays unnamed
+			card_log(u, "§ loses %d %s." % [int(op.get("n", 1)), CardDB.status_name(String(op["s"]))])   # a face-down card stays unnamed
 	return R.CONT
 
 
-## 2026-11-17: sets a game-long mark on the frame's card (GameCore.mark).
+## Sets a mark on the frame's card (GameCore.mark).
 func _op_mark(f: Dictionary, op: Dictionary) -> int:
 	mark(f["src"], String(op["name"]))
 	return R.CONT
 
 
-## Gain/loss of ATK/DEF from a card effect; while Freaky Funday lasts, ATK and DEF are switched.
-## L15: the modifier is stored as printed even while Sneaky Snunday is active. Snunday mirrors the
-## unit's whole difference from base when its stats are read (GameCore.stat_breakdown), so the gain
-## reads reversed this turn and as printed afterwards.
-## Owner, 14 Dec 2026 (#25): where an ATK / DEF change of frame `f` comes from, kept on the change ("mods") so the
-## details pane can merge the same effect's changes ("Krakeshin ×2 +12/+0") and show that effect's text on hover:
-## "id" the source card's id, "fx" the effect (the frame's label: one per trigger or ability of the card) and "how"
-## what set it off ("ability", the trigger's event name such as "summoned" or "moved", or "" for a played card).
+## Where an ATK / DEF change of frame `f` comes from, kept on the change ("mods") so the details pane can merge the same
+## effect's changes ("Krakeshin ×2 +12/+0") and show that effect's text on hover: "id" the source card's id, "fx" the
+## effect (the frame's label: one per trigger or ability of the card) and "how" what set it off ("ability", the
+## trigger's event name such as "summoned" or "moved", or "" for a played card).
 func stat_mod_origin(f: Dictionary) -> Dictionary:
 	var src: int = int(f["src"])
 	if not cards.has(src):
@@ -284,6 +273,9 @@ func stat_mod_origin(f: Dictionary) -> Dictionary:
 	return {"id": int(d(src)["id"]), "fx": String(f.get("label", "")), "how": how}
 
 
+## Gain/loss of ATK/DEF from a card effect; while Freaky Funday lasts, ATK and DEF are switched. The modifier is stored
+## as printed even while Sneaky Snunday is active: Snunday mirrors the unit's whole difference from base when its stats
+## are read (GameCore.stat_breakdown), so the gain reads reversed this turn and as printed afterwards.
 func _op_stat(f: Dictionary, op: Dictionary) -> int:
 	var a := eval_num(f, op.get("atk", 0))
 	var df := eval_num(f, op.get("def", 0))
@@ -296,14 +288,11 @@ func _op_stat(f: Dictionary, op: Dictionary) -> int:
 			continue
 		var ua := a
 		var ud := df
-		if has_flag(u, "no_gain"):
-			ua = mini(ua, 0)
-			ud = mini(ud, 0)
 		# `until`: "turn" (until the end of this turn), "field" (no stated duration: while it is on the Field, the
-		# default) or "game" ("permanently": for the rest of this Duel, GameCore._reset_field_state keeps it).
+		# default) or "game" ("permanently": for the rest of this game, GameCore._reset_field_state keeps it).
 		var mod := {"atk": ua, "def": ud, "until": op.get("until", "field"), "src": name_of(f["src"]) if f["src"] != -1 else "effect"}
 		if f["src"] != -1:
-			mod.merge(stat_mod_origin(f))   # owner, 14 Dec 2026: the details pane groups and explains the change by its effect
+			mod.merge(stat_mod_origin(f))   # the details pane groups and explains the change by its effect
 		cards[u]["mods"].append(mod)
 		var rev := reversal_active()
 		var span := " until end of turn" if op.get("until", "") == "turn" else (" permanently" if op.get("until", "") == "game" else "")
@@ -312,7 +301,7 @@ func _op_stat(f: Dictionary, op: Dictionary) -> int:
 		var ev := {"k": "stat", "at": fx_pos(u), "atk": ua, "def": ud}
 		if rev:
 			ev["reversed"] = true                # presentation: the change reads mirrored this turn
-		# F03-18: a chosen target shows a short arrow from the effect's source to it (both seats).
+		# A chosen target shows a short arrow from the effect's source to it (both seats).
 		if op["target"] is String and String(op["target"]).begins_with("$") and f["src"] != -1 and f["src"] != u:
 			var from := fx_pos(f["src"])
 			if not from.is_empty():
@@ -321,19 +310,8 @@ func _op_stat(f: Dictionary, op: Dictionary) -> int:
 	return R.CONT
 
 
-## Sets base ATK/DEF (and optionally Type/Race) for effect-determined units.
-func _op_set_base(f: Dictionary, op: Dictionary) -> int:
-	for u in refs(f, op.get("target", "self")):
-		if op.has("atk"):
-			cards[u]["base_atk"] = eval_num(f, op["atk"])
-		if op.has("def"):
-			cards[u]["base_def"] = eval_num(f, op["def"])
-		add_log("%s becomes %d/%d." % [name_of(u), atk_of(u), def_of(u)])
-	return R.CONT
-
-
-## HP change for a player from a card effect: negative = Damage, positive = Heal. Not reversed by
-## Sneaky Snunday since 2026-10-18 (Damage and Healing are not "gains and losses").
+## HP change for a player from a card effect: negative = Damage, positive = Heal. Never reversed by Sneaky Snunday
+## (Damage and Healing are not "gains and losses").
 func _op_hp(f: Dictionary, op: Dictionary) -> int:
 	var n := eval_num(f, op["n"])
 	var p := who(f, op.get("who", "self"))
@@ -341,8 +319,7 @@ func _op_hp(f: Dictionary, op: Dictionary) -> int:
 	return R.CONT
 
 
-## AP gain/loss from a card effect. L15 (2026-11-05): Sneaky Snunday reverses ATK/DEF only, so AP is
-## never reversed.
+## AP gain/loss from a card effect. Never reversed by Sneaky Snunday, which reverses ATK/DEF only.
 func _op_ap(f: Dictionary, op: Dictionary) -> int:
 	var n := eval_num(f, op["n"])
 	var p := who(f, op.get("who", "self"))
@@ -361,8 +338,8 @@ func _op_draw(f: Dictionary, op: Dictionary) -> int:
 
 
 func _op_move(f: Dictionary, op: Dictionary) -> int:
-	# "Exhaust this unit: ..." (`cost`): a source that already left the Field cannot pay, so the
-	# effect ends instead of pulling the card out of a pile (review 2026-10-17).
+	# "Exhaust this unit: ..." (`cost`): a source that already left the Field cannot pay, so the effect ends instead
+	# of pulling the card out of a pile.
 	if op.get("cost", false) and op["target"] == "self" and cards.has(f["src"]) and not on_field(f["src"]):
 		add_log("%s is no longer on the Field, so its effect ends." % name_of(f["src"]))
 		return R.END
@@ -371,9 +348,9 @@ func _op_move(f: Dictionary, op: Dictionary) -> int:
 		# is not pulled out of a pile.
 		if op.get("from_field", false) and not on_field(u):
 			continue
-		# FB-9 (Void Basilisk, owner 3 Dec 2026): `unless_material`: a card chosen as one of the frame's
-		# Fusion materials is not moved here (the Tribute takes it); `from_zones`: only a card in one of
-		# these zones moves (the "then Exhaust this Unit" after it was Tributed to Spent).
+		# Void Basilisk (67): `unless_material`: a card chosen as one of the frame's Fusion materials is not moved
+		# here (the Tribute takes it); `from_zones`: only a card in one of these zones moves (the "then Exhaust this
+		# Unit" after it was Tributed to Spent).
 		if op.get("unless_material", false) and u in f["vars"].get("fmats", []):
 			continue
 		if op.has("from_zones") and not (String(cards[u]["zone"]) in op["from_zones"]):
@@ -385,21 +362,21 @@ func _op_move(f: Dictionary, op: Dictionary) -> int:
 		var label := public_label(u)
 		var xfx := {}
 		if op["to"] == "exhaust":
-			# Presentation only (F03-16). A card in a hidden pile is identified to its owner and to the
-			# effect's controller, who chose it from the revealed pile; everyone else sees a card back.
+			# Presentation only. A card in a hidden pile is identified to its owner and to the effect's controller,
+			# who chose it from the revealed pile; everyone else sees a card back.
 			var owner0: int = cards[u]["owner"]
 			xfx = {"k": "exhaust", "p": owner0, "from": from, "at": fx_pos(u)}
 			xfx.merge(fx_identity(u, [0, 1] if was_public else [owner0, f["ctl"]]))
 		var hfx := {}
 		if op["to"] == "hand":
-			# QA final (L1 cue "card_return"): a card added to a Hand. Public: whose Hand and from where;
-			# its identity only for the seats that could see it (everyone when it was public, else its
-			# owner and the effect's controller, who chose it from the revealed pile).
+			# The "card_return" cue: a card added to a Hand. Public: whose Hand and from where; its identity only for
+			# the seats that could see it (everyone when it was public, else its owner and the effect's controller,
+			# who chose it from the revealed pile).
 			var owner1: int = cards[u]["owner"]
 			hfx = {"k": "to_hand", "p": owner1, "from": from, "at": fx_pos(u)}
 			hfx.merge(fx_identity(u, [0, 1] if was_public else ([owner1] if owner1 == f["ctl"] else [owner1, f["ctl"]])))
-		if from == "unit" or from == "backrow" or from == "power":
-			_leave_field(u, op["to"], "effect", f)
+		if is_field_zone(from):
+			_leave_field(u, op["to"])
 		else:
 			move_to_pile(u, op["to"])
 		if not hfx.is_empty() and cards[u]["zone"] != "hand":
@@ -430,7 +407,7 @@ func _op_destroy(f: Dictionary, op: Dictionary) -> int:
 		targets += refs(f, op["and"]).filter(func(u): return not (u in targets))
 	if _dome_window(f, targets):
 		return R.STAY                     # the Trap window first; this op then runs again
-	# D13: a Warrior's controller first chooses whether its Man's Best Friend saves it (the op then runs again).
+	# A Warrior's controller first chooses whether its Man's Best Friend saves it (the op then runs again).
 	if ask_guards(f, targets.filter(func(u): return unit_on_field(u)), "effect") == R.WAIT:
 		return R.WAIT
 	var guards := take_guards(f)
@@ -440,7 +417,7 @@ func _op_destroy(f: Dictionary, op: Dictionary) -> int:
 		var saved := targets.filter(func(u): return int(guards.get(u, -1)) != -1)
 		targets = saved + targets.filter(func(u): return not (u in saved))
 	var shield: Array = f["vars"].get("_dome_shield", [])
-	# Owner, 14 Dec 2026 (#23): a chosen card that left the Field before this destruction resolved fizzles (one cue).
+	# A chosen card that left the Field before this destruction resolved fizzles (one cue).
 	if not targets.is_empty() and targets.all(func(u): return not on_field(u)) and String(op["target"]).begins_with("$"):
 		fizzle_fx(-1, "gone", int(f["ctl"]))
 	for u in targets:
@@ -448,7 +425,7 @@ func _op_destroy(f: Dictionary, op: Dictionary) -> int:
 			if cards[u]["zone"] in ["backrow", "power"] and int(cards[u]["ctl"]) in shield:
 				var lab := public_label(u)
 				add_log("%s is not destroyed (Mithral Dome)." % (lab.substr(0, 1).to_upper() + lab.substr(1)))
-				fizzle_fx(u, "dome")      # owner, 14 Dec 2026 (#23)
+				fizzle_fx(u, "dome")
 				continue
 			var fizzles := fizzle_n
 			var done := destroy(u, "effect", f["src"], f["ctl"], {}, int(guards.get(u, -1)))
@@ -457,34 +434,31 @@ func _op_destroy(f: Dictionary, op: Dictionary) -> int:
 			if not done and op["target"] == "self" and not op.get("keep_going", false):
 				add_log("%s was not destroyed, so its effect ends." % name_of(u))
 				if fizzle_n == fizzles:
-					fizzle_fx(u, "protected")   # #23: the effect fizzles (once: destroy() may have shown it already)
+					fizzle_fx(u, "protected")   # the effect fizzles (once: destroy() may have shown it already)
 				return R.END
 	return R.CONT
 
 
-
-## Mithral Dome (192, 2026-11-18, a Trap): "If an Effect is activated that Destroys a Spell/Trap/Power: Destroy
-## this card instead." Owner ruling: when an effect would destroy one or more of its controller's Spells, Traps
-## or Powers, they ALL survive that effect and the Dome is destroyed instead (its controller's cards only).
-## Before a destroy op of frame `f` destroys any Spell/Trap/Power of the Trap responder (the opponent of the
-## active player, as every Trap window), a "st_would_destroy" response window opens for them; again later in
-## the same effect only for cards not offered yet. Activating the Dome there (SpecialOps._op_dome_shield) adds
-## its controller to the frame's `_dome_shield`, which every destroy op of this effect then honours. The window
-## is matched to its frame by `_dome_id` (frames are deep-copied for the bot's look-ahead, so no shared
-## reference is used). True when the window was pushed.
+## Mithral Dome (192, a Trap): "If an Effect is activated that Destroys a Spell/Trap/Power: Destroy this card
+## instead." When an effect would destroy one or more of its controller's Spells, Traps or Powers, they ALL survive
+## that effect and the Dome is destroyed instead (its controller's cards only). Before a destroy op of frame `f`
+## destroys any Spell/Trap/Power of the Trap responder (the opponent of the active player, as every Trap window), a
+## "st_would_destroy" response window opens for them; again later in the same effect only for cards not offered yet.
+## Activating the Dome there (SpecialOps._op_dome_shield) adds its controller to the frame's `_dome_shield`, which
+## every destroy op of this effect then honours. The window is matched to its frame by `_dome_id` (frames are
+## deep-copied for the bot's look-ahead, so no shared reference is used). True when the window was pushed.
 func _dome_window(f: Dictionary, targets: Array) -> bool:
 	var p := opp(active)
 	if int(f["ctl"]) == p or p in f["vars"].get("_dome_shield", []):
 		return false                      # a Trap answers the opponent's effects only
-	var seen: Array = f["vars"].get("_dome_seen", [])
+	var seen_ids: Array = f["vars"].get("_dome_seen", [])
 	var victims := targets.filter(func(u): return on_field(u) and cards[u]["zone"] in ["backrow", "power"] and int(cards[u]["ctl"]) == p)
-	if victims.filter(func(u): return not (u in seen)).is_empty():
+	if victims.filter(func(u): return not (u in seen_ids)).is_empty():
 		return false
 	for u in victims:
-		if not (u in seen):
-			seen.append(u)
-	f["vars"]["_dome_seen"] = seen
-
+		if not (u in seen_ids):
+			seen_ids.append(u)
+	f["vars"]["_dome_seen"] = seen_ids
 	dome_seq += 1
 	f["vars"]["_dome_id"] = dome_seq
 	var src: int = int(f["src"])
@@ -496,15 +470,14 @@ func _dome_window(f: Dictionary, targets: Array) -> bool:
 
 
 func _op_stance(f: Dictionary, op: Dictionary) -> int:
-
 	for u in refs(f, op["target"]):
 		if unit_on_field(u):
 			_flip_stance(u)
 	return R.CONT
 
 
-## 2026-12-09 status sheet, Paralyse: "This Unit cannot declare an Attack, change Stance or move Zone." Owner: a
-## Paralysed unit cannot change its Stance even when an Effect would force it (was: a forced change still happened).
+## Changes unit `u`'s Stance, unless it cannot: a Paralysed unit ("cannot declare an Attack, change Stance or move
+## Zone", even when an Effect would force it), a unit that cannot be in Defense stance, or one locked out of Attack.
 func _flip_stance(u: int) -> void:
 	if status_count(u, "paralyse") > 0:
 		add_log("%s is Paralysed and cannot change Stance." % name_of(u))
@@ -523,30 +496,28 @@ func _flip_stance(u: int) -> void:
 ## Ends a used Spell/Trap: to Spent (or Exhaust if it says so).
 func _op_finish_card(f: Dictionary, op: Dictionary) -> int:
 	for u in refs(f, op.get("target", "self")):
-		_finish_used_card(u, f)
+		_finish_used_card(u)
 	return R.CONT
 
 
 ## Sends used Spell/Trap `u` from the Field or from limbo (a cast Spell resolving) to Spent, or to
 ## Exhaust if it says so. A card already in a pile is left where it is.
-func _finish_used_card(u: int, f: Dictionary) -> void:
+func _finish_used_card(u: int) -> void:
 	if on_field(u):
-		var dest := "exhaust" if has_flag_raw(u, "exhaust_on_spent") else "spent"
-		_leave_field(u, dest, "used", f)
+		_leave_field(u, "spent")
 	elif cards[u]["zone"] == "limbo":
 		move_to_pile(u, "exhaust" if has_flag_raw(u, "exhaust_on_spent") else "spent")
 
 
-## L19 (owner, 2026-11-05: "the fusion card should already be destroyed by the time the fusion
-## happens"): when a Spell or Trap's own effect summons a unit (Fusion Ceremony, Ambush, Saviour
-## Appears), the card is used up as the summon commits: it goes to its pile before the materials are
-## tributed or the unit lands, so it is never a target of the summoned unit's On Summon effects. The
-## rest of its effect still resolves; its closing finish_card then has nothing left to do.
+## When a Spell or Trap's own effect summons a unit (Fusion Ceremony, Ambush, Saviour Appears), the card is used up as
+## the summon commits: it goes to its pile before the materials are tributed or the unit lands, so it is never a
+## target of the summoned unit's On Summon effects. The rest of its effect still resolves; its closing finish_card
+## then has nothing left to do.
 func _release_resolving_source(f: Dictionary) -> void:
 	var src: int = f["src"]
 	if src == -1 or not cards.has(src) or not (category(src) in ["spell", "trap"]):
 		return
 	var z: String = cards[src]["zone"]
 	if z == "limbo" or (z == "backrow" and is_face_up(src)):
-		_finish_used_card(src, f)
+		_finish_used_card(src)
 

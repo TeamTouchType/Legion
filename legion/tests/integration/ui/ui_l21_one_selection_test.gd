@@ -45,7 +45,7 @@ func test_pile_click_deselects_the_selected_field_card() -> void:
 	_pile("spent").pressed.emit("spent")
 	await await_idle_frame()
 	# Assert: the pile is the one selection; the card lost its ring and action row.
-	assert_str(gs.details.pile_zone).is_equal("spent")
+	assert_str(gs.piles.zone).is_equal("spent")
 	assert_int(gs.selected_uid).is_equal(-1)
 	assert_bool(gs.row_open).is_false()
 	assert_object(gs.action_row.stack).is_null()
@@ -60,7 +60,7 @@ func test_pile_click_deselects_the_selected_hand_card() -> void:
 	_pile("draw").pressed.emit("draw")
 	await await_idle_frame()
 	# Assert
-	assert_str(gs.details.pile_zone).is_equal("draw")
+	assert_str(gs.piles.zone).is_equal("draw")
 	assert_int(gs.selected_uid).is_equal(-1)
 
 
@@ -86,11 +86,11 @@ func test_field_click_closes_an_open_pile() -> void:
 	host.broadcast()
 	await await_idle_frame()
 	_pile("spent").pressed.emit("spent")
-	assert_str(gs.details.pile_zone).is_equal("spent")
+	assert_str(gs.piles.zone).is_equal("spent")
 	# Act: click a field card.
 	gs.selection.on_widget_pressed(_field_widget(0))
 	await await_idle_frame()
 	# Assert: the card is the one selection; the pile closed.
 	assert_int(gs.selected_uid).is_equal(u)
-	assert_str(gs.details.pile_zone).is_equal("")
+	assert_str(gs.piles.zone).is_equal("")
 	assert_bool(_pile("spent").selected).is_false()

@@ -64,8 +64,8 @@ func idle() -> bool:
 
 
 ## Advances the counts by `dt` seconds; `awaiting` says whether it is the player's move right now.
-func advance(awaiting: bool, dt: float) -> void:
-	if not awaiting:
+func advance(is_awaiting: bool, dt: float) -> void:
+	if not is_awaiting:
 		reset()
 		return
 	since_click += dt

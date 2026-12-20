@@ -31,9 +31,9 @@ func _open_spent() -> Control:
 	var uid := TB.card(m, m.active, TB.WATER, "spent")
 	host.broadcast()
 	await await_idle_frame()
-	gs.details.show_pile("spent")
+	gs.piles.open("spent")
 	await await_idle_frame()
-	return gs.details.pile_row(uid)
+	return gs.piles.row_of(uid)
 
 
 func _buttons(n: Node, out: Array) -> void:
@@ -67,7 +67,7 @@ func test_pile_row_is_a_compact_summary_that_never_expands() -> void:
 	assert_array(texts).contains(["/"])
 	# H6 (owner, 21 Oct): the row leads with the left input pane's small card face, not an art crop.
 	assert_bool(summary.get_child(0) is CardWidget).is_true()
-	assert_object((summary.get_child(0) as CardWidget).custom_minimum_size).is_equal(GameDetails.PILE_CARD)
+	assert_object((summary.get_child(0) as CardWidget).custom_minimum_size).is_equal(GamePileList.PILE_CARD)
 	assert_object(summary.find_child("RowChips", true, false)).is_not_null()
 	# Hover: highlighted only.
 	var rest := _border(row)
@@ -78,8 +78,8 @@ func test_pile_row_is_a_compact_summary_that_never_expands() -> void:
 	# A click selects the row; nothing opens under it.
 	_left_click(row)
 	await await_idle_frame()
-	row = gs.details.pile_row(uid)
-	assert_int(gs.details.pile_selected()).is_equal(uid)
+	row = gs.piles.row_of(uid)
+	assert_int(gs.piles.selected()).is_equal(uid)
 	assert_object(row.find_child("RowDetails", true, false)).is_null()
 	assert_bool(row.find_children("*", "CardDetailsPanel", true, false).is_empty()).is_true()
 
@@ -118,12 +118,12 @@ func test_hovering_a_pile_row_floats_its_rules_back_beside_the_panel() -> void:
 	# Owner (7 Dec 2026): the draft pane's card back popup instead of the old text tooltip.
 	var row := await _open_spent()
 	row.mouse_entered.emit()
-	var pv := gs.details.shown_row_preview()
+	var pv := gs.piles.shown_preview()
 	assert_object(pv).is_not_null()
 	assert_float(pv.flip_t).is_equal(1.0)
 	assert_int(int(pv.view.get("uid", -2))).is_equal(int(row.get_meta("uid")))
 	# Left of the side panel, inside the screen.
-	assert_float(pv.get_global_rect().end.x).is_less_equal(gs.details.pile_scroll.get_global_rect().position.x)
+	assert_float(pv.get_global_rect().end.x).is_less_equal(gs.piles.scroll.get_global_rect().position.x)
 	assert_bool(gs.get_global_rect().encloses(pv.get_global_rect())).is_true()
 	row.mouse_exited.emit()
-	assert_object(gs.details.shown_row_preview()).is_null()
+	assert_object(gs.piles.shown_preview()).is_null()

@@ -67,10 +67,10 @@ func test_defender_view_reads_the_attacked_slot_of_the_previous_view() -> void:
 	var hit := {"k": "attack", "from": {"p": 0, "slot": 0}, "to": {"p": 1, "slot": 2}}
 	var direct := {"k": "attack", "from": {"p": 0, "slot": 0}, "to": {"p": 1, "direct": true}}
 	# Act / Assert: the attack into it clangs; a direct attack or no previous view stays an impact
-	assert_str(Sfx.hit_for(FxPlayer._defender_view(hit, prev))).is_equal("block")
-	assert_object(FxPlayer._defender_view(direct, prev)).is_null()
-	assert_object(FxPlayer._defender_view(hit, {})).is_null()
-	assert_object(FxPlayer._defender_view({"k": "attack", "to": {"p": 1, "slot": 5}}, prev)).is_null()
+	assert_str(Sfx.hit_for(FxBatchPlanner.defender_view(hit, prev))).is_equal("block")
+	assert_object(FxBatchPlanner.defender_view(direct, prev)).is_null()
+	assert_object(FxBatchPlanner.defender_view(hit, {})).is_null()
+	assert_object(FxBatchPlanner.defender_view({"k": "attack", "to": {"p": 1, "slot": 5}}, prev)).is_null()
 
 
 func test_slider_tick_is_rate_limited_with_the_hover_cues() -> void:

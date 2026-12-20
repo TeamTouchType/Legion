@@ -188,12 +188,20 @@ func open(parent: Node) -> GiltModal:
 	parent.add_child(self)
 	_sync_footer()
 	_place()
-	modulate.a = 0.0
-	panel.scale = Vector2(0.97, 0.97)
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(self, "modulate:a", 1.0, UIStyle.dur(0.16))
-	tw.tween_property(panel, "scale", Vector2.ONE, UIStyle.dur(0.2)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	GiltModal.play_open(self, panel)
 	return self
+
+
+## The opening every modal shares: `root` (the modal and its scrim) fades in and `p` settles from a hair smaller. Under
+## reduce motion only the fade.
+static func play_open(root: Control, p: Control) -> void:
+	root.modulate.a = 0.0
+	var tw := root.create_tween().set_parallel(true)
+	tw.tween_property(root, "modulate:a", 1.0, UIStyle.dur(0.16))
+	if UIStyle.reduce_motion:
+		return
+	p.scale = Vector2(0.97, 0.97)
+	tw.tween_property(p, "scale", Vector2.ONE, UIStyle.dur(0.2)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 ## True once close() has begun (the fade out): the modal no longer takes Enter (EnterKey).
@@ -205,6 +213,11 @@ func close() -> void:
 	if _closing:
 		return
 	_closing = true
+	# Its buttons take nothing more while it fades (a double click on Save saves once); the scrim still holds the clicks.
+	panel.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	var f := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	if f != null and is_ancestor_of(f):
+		f.release_focus()
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, UIStyle.dur(0.12))
 	tw.tween_callback(func():
@@ -222,7 +235,7 @@ func _place() -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if scrim_closes and not locked and e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
+	if scrim_closes and not locked and GiltPress.is_click(e):
 		if not panel.get_global_rect().has_point((e as InputEventMouseButton).global_position):
 			close()
 			accept_event()

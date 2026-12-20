@@ -47,8 +47,6 @@ const LABEL_MIN_PX := 12
 ## Settings section and keys of the Trap prompts choice (kept in the UI settings file).
 const PREF_SECTION := "duel"
 const PREF_KEY := "trap_prompts"
-## Automated runs (GdUnit, -s drivers, --*-shots) keep the choice in this file instead.
-const TEST_SETTINGS_PATH := "user://test_ui_duel.cfg"
 
 var sacrifice_btn: GameActionRow.ActionButton
 var prompts_btn: GameActionRow.ActionButton
@@ -193,9 +191,9 @@ func _on_prompts_pressed() -> void:
 
 # ---------------------------------------------------------------- the saved choice
 
-## Where the choice is saved: the UI settings file, or a test file in automated runs.
+## Where the choice is saved.
 static func settings_path() -> String:
-	return TEST_SETTINGS_PATH if DeckStore.PATH == DeckStore.TEST_PATH else UIStyle.SETTINGS_PATH
+	return UserSettings.PATH
 
 
 ## Choices read or saved this session (settings path + key -> mode): the board asks on every
@@ -210,24 +208,19 @@ static func load_prompts(key: String) -> String:
 	if _cache.has(ck):
 		return _cache[ck]
 	var mode: String = EffectEngine.TRAP_PROMPT_ELIGIBLE
-	var cf := ConfigFile.new()
-	if cf.load(settings_path()) == OK:
-		var v: Variant = cf.get_value(PREF_SECTION, key, EffectEngine.TRAP_PROMPT_ELIGIBLE)
-		if v is bool:
-			mode = EffectEngine.TRAP_PROMPT_ELIGIBLE if v else EffectEngine.TRAP_PROMPT_OFF
-		elif String(v) in PROMPT_CYCLE:
-			mode = String(v)
+	var v: Variant = UserSettings.value(PREF_SECTION, key, EffectEngine.TRAP_PROMPT_ELIGIBLE)
+	if v is bool:
+		mode = EffectEngine.TRAP_PROMPT_ELIGIBLE if v else EffectEngine.TRAP_PROMPT_OFF
+	elif String(v) in PROMPT_CYCLE:
+		mode = String(v)
 	_cache[ck] = mode
 	return mode
 
 
-## Saves the viewer's Trap prompts setting, keeping the file's other sections.
+## Saves the viewer's Trap prompts setting.
 static func store_prompts(key: String, mode: String) -> void:
 	_cache[settings_path() + "#" + key] = mode
-	var cf := ConfigFile.new()
-	cf.load(settings_path())
-	cf.set_value(PREF_SECTION, key, mode)
-	cf.save(settings_path())
+	UserSettings.store(PREF_SECTION, {key: mode})
 
 
 ## Test hook: forgets the session cache (the next load rereads the file).

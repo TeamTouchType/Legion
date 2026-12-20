@@ -17,7 +17,7 @@ const GLYPH := 17.0
 var key: String = ""
 ## Its cost in gold.
 var cost: int = 1
-## [fill top, fill bottom, rim, text] of the reward (GameRewardPanels.PALETTE): the glyph takes the rim.
+## [fill top, fill bottom, rim, text] of the reward (RewardRules.PALETTE): the glyph takes the rim.
 var palette: Array = []
 var selected: bool = false:
 	set(v):
@@ -45,7 +45,7 @@ const TITLE_PX := 12
 const TITLE_TRACK := 1.0
 
 
-func _init(k: String, title: String, icon_kind: String, points: int, pal: Array, h: float, font_px: int = TITLE_PX) -> void:
+func _init(k: String, title_text: String, icon_kind: String, points: int, pal: Array, h: float, font_px: int = TITLE_PX) -> void:
 	key = k
 	cost = points
 	palette = pal
@@ -54,7 +54,7 @@ func _init(k: String, title: String, icon_kind: String, points: int, pal: Array,
 	custom_minimum_size = Vector2(0, h)
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	focus_mode = Control.FOCUS_ALL
-	_title = Gilt.heading(title, font_px, Gilt.IVORY, TITLE_TRACK, false)
+	_title = Gilt.heading(title_text, font_px, Gilt.IVORY, TITLE_TRACK, false)
 	_title.name = "Title"
 	_title.uppercase = true
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -76,27 +76,23 @@ func _init(k: String, title: String, icon_kind: String, points: int, pal: Array,
 	_apply_state()
 
 
-## The round chip's size (the glyph scales with it).
-func set_icon_size(px: float) -> void:
-	_chip_px = px
-	_icon_px = px * 0.5
-	_layout()
-
-
 ## The reward's name as listed.
 func title() -> String:
 	return _title.text
 
 
 func _ease(to: float) -> void:
-	if _tw != null and _tw.is_valid():
-		_tw.kill()
 	if UIStyle.reduce_motion or not is_inside_tree():
-		_hover = to
-		queue_redraw()
+		if _tw != null and _tw.is_valid():
+			_tw.kill()
+		_set_hover(to)
 		return
-	_tw = create_tween()
-	_tw.tween_method(func(v): _hover = v; queue_redraw(), _hover, to, UIStyle.dur(0.12 if to > 0.0 else 0.18))
+	_tw = UIStyle.ease_to(self, _tw, _set_hover, _hover, to, UIStyle.dur(0.12 if to > 0.0 else 0.18))
+
+
+func _set_hover(k: float) -> void:
+	_hover = k
+	queue_redraw()
 
 
 func _apply_state() -> void:
@@ -135,12 +131,12 @@ func _draw() -> void:
 	var hv := 0.0 if disabled else _hover
 	if selected:
 		GiltDraw.box(self, r, Color("2a1f12"), Color.TRANSPARENT, 3.0)
-		_wash(r, 0.19, 0.03)
+		GiltDraw.wash(self, r, Color(Gilt.GOLD, 0.19), Color(Gilt.GOLD, 0.03))
 		GiltDraw.box(self, r, Color.TRANSPARENT, Gilt.GOLD_HI, 3.0)
 	else:
 		GiltDraw.box(self, r, Color(0.043, 0.035, 0.031, 0.5), Color.TRANSPARENT, 3.0)
 		if hv > 0.0:
-			_wash(r, 0.10 * hv, 0.02 * hv)
+			GiltDraw.wash(self, r, Color(Gilt.GOLD, 0.10 * hv), Color(Gilt.GOLD, 0.02 * hv))
 		GiltDraw.box(self, r, Color.TRANSPARENT, Color(0.788, 0.631, 0.369, 0.2 + 0.35 * hv), 3.0)
 	var cc := Vector2(PAD_X + _chip_px / 2.0, size.y / 2.0)
 	GiltDraw.tex(self, Gilt.part("type_ring"), Rect2(cc - Vector2(_chip_px, _chip_px) / 2.0, Vector2(_chip_px, _chip_px)))
@@ -152,11 +148,6 @@ func _draw() -> void:
 		var col: Color = (palette[2] as Color) if palette.size() > 2 else Gilt.GOLD
 		col = col.lerp(Gilt.GOLD_L, 0.25 if selected else 0.0)
 		draw_texture_rect(ic, Rect2(cc - Vector2(_icon_px, _icon_px) / 2.0, Vector2(_icon_px, _icon_px)), false, col)
-
-
-func _wash(r: Rect2, a0: float, a1: float) -> void:
-	var pts := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
-	draw_polygon(pts, PackedColorArray([Color(Gilt.GOLD, a0), Color(Gilt.GOLD, a1), Color(Gilt.GOLD, a1), Color(Gilt.GOLD, a0)]))
 
 
 ## The cost in gold (owner, 8 Dec 2026): a small coins icon and the amount; dimmed with its row.
@@ -177,27 +168,3 @@ class GoldCost extends HBoxContainer:
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		add_child(l)
 		custom_minimum_size = get_combined_minimum_size()
-
-
-## The cost: `n` small gold diamonds (8 px, 6 px apart).
-class CostGems extends Control:
-	const PX := 8.0
-	const STEP := 14.0
-	var n := 1
-	var dim := false:
-		set(v):
-			dim = v
-			queue_redraw()
-
-	func _init(points: int) -> void:
-		n = maxi(points, 0)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		custom_minimum_size = Vector2(CostGems.width_for(n), PX + 2.0)
-
-	## Width of `n` diamonds.
-	static func width_for(points: int) -> float:
-		return maxf(0.0, points * PX + maxf(0, points - 1) * (STEP - PX))
-
-	func _draw() -> void:
-		for i in n:
-			GiltDraw.diamond(self, Vector2(PX / 2.0 + i * STEP, size.y / 2.0), PX)

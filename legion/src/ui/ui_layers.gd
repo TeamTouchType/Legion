@@ -13,7 +13,6 @@ const ARROW := 55
 const FX := 60
 ## The top strip (Menu, Chat) during play: above every burst (UI review F12).
 const TOP_STRIP := 61
-const TRAY := 65
 const WAIT := 66
 const BANNER := 70
 ## The Transform prompt's hover comparison, beside the banner (final review #10).

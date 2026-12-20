@@ -61,8 +61,8 @@ Godot client (legion/src/telemetry)                     Firestore rldb-b5593 (de
   `effect_engine.gd` and `series.gd`, plus one-line attach points in `local_host.gd` and `net_session.gd`. The
   observer is null unless the service attached it. Bot look-ahead copies (`clone_for_sim`) never carry it. UI clicks
   and animations are never hooked.
-- **Outbox.** `user://telemetry/outbox` holds one JSON file per record. Writes go to a temp file, then a rename;
-  the previous version is kept as `.bak` until the rename succeeds and is restored at load. Defaults:
+- **Outbox.** `user://telemetry/outbox` holds one JSON file per record. Writes go through
+  `AtomicFile` (a temp file, then a rename); one cut short is finished or undone at load. Defaults:
   400 items / 8 MiB. Eviction order: sessions and profiles, then the per-event list of the oldest game reports
   (counters, opportunities and the result are kept, and `completeness.events_dropped` is set), then drafts and
   rewards, then game and series reports, and open records last. Quarantine: 25 entries, oldest dropped, each with

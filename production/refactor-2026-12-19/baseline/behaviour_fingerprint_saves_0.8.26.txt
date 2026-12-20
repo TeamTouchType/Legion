@@ -1,0 +1,34 @@
+bot_mid 0 t17 s235 asked16 attack_target,confirm,move,select,slot,trap_response 31678f4929c39d830cecb2e37f2bb35e
+bot_mid 1 t17 s252 asked18 attack_target,confirm,mode,move,select,slot,transform,trap_response 4dc8c3b6127ff9bef5ac1a946f095483
+bot_mid 2 t17 s222 asked14 attack_target,confirm,move,select,slot,transform affede80e978c66f6cee65919001e665
+bot_mid 3 t14 s227 asked16 attack_target,confirm,move,select,slot,stance,trap_response a0d63b0af6a5516cce26bad546e2dc72
+bot_mid 4 t17 s238 asked16 attack_target,confirm,mode,move,select,slot,trap_response 55dd4ccc0dee0e3df2f32b31b14d54e4
+bot_mid 5 t9 s137 asked11 attack_target,confirm,move,select,slot,transform 202f9636b33696f15acc587e1cd691d9
+bot_mid 6 t14 s305 asked21 attack_target,confirm,mode,move,select,slot,stance,trap_response 51100bf1605bf45f37280df3b09bf214
+bot_mid 7 t14 s187 asked15 attack_target,confirm,mode,move,select,slot,trap_response 0ff51e0cc0f3fcfa81b62ac9181f6e7a
+bot_mid 8 t15 s174 asked13 attack_target,confirm,mode,move,select,slot d35a9b7ac9eabeac44655505fd15a43f
+bot_mid 9 t17 s243 asked16 attack_target,confirm,move,select,slot,trap_response 5d2371296177b6672741e0956bd78dc8
+bot_mid 10 t17 s215 asked15 attack_target,confirm,move,select,slot,trap_response cd4b1856c0eadb17c9d318b9bbf78ba1
+bot_mid 11 t17 s280 asked17 attack_target,confirm,move,select,slot,stance,trap_response d5c6eea541704a59dc17fc5a57b89c97
+coverage 0 cards_never_seen 3 14,197,203
+coverage 1 ops_never_run 15 of 110 double_debuffs,log,near_self,no_loyalty,put_power,replay,set_base,spread_debuffs,swap_unit,turn_effect,type_from_mats,unstatus,upgrade_fire,win_game,wukong_swap
+saved_run 0 lost ccccuueuccceb hp0 gold1000 gems1080 same e2dedf68e7fee4f1ed11d3c77a3d4d32
+saved_run 1 won cccrueruccueb hp12 gold760 gems1420 same 52d383cb3003bf6f574e28e5ea394d53
+saved_run 2 won ccccrcurceuub hp2 gold620 gems1360 same 2159ffba6a4abe0af57792c6dbcdd2a6
+saved_run 3 lost ccccc hp0 gold0 gems400 same 3c6c4a0e33c7b354ad270180e6db0b0b
+saved_run 4 lost ccceucccrcc hp0 gold160 gems900 same 3f584206dcaffe3ea720994831734c6d
+saved_run 5 won ccurcucccrucb hp28 gold210 gems1300 same a9c55da9939087671244cc86fbca302b
+saved_run 6 won cucecrcecccrb hp30 gold175 gems1580 same 750e422365ca75d0d9dd92f761aa77d9
+saved_run 7 lost cccrcrccc hp0 gold0 gems640 same 3401f8d691dd34134e754a29d838c163
+saved_series 0 over [2, 0] g2 s345 saves15 same 82c9e81ceb7af4121736e7d118e2ea6a
+saved_series 1 over [0, 3] g3 s495 saves33 same 3ffde780acf9fb477213cbcf51aa17ec
+saved_series 2 over [2, 0] g2 s255 saves12 same 38f10b5dc44d9789edd98bf262de7e55
+saved_series 3 over [3, 0] g3 s431 saves21 same 7fad1314982b931f55797cb878ac8789
+saved_series 4 over [2, 0] g2 s372 saves17 same 6b42d40987d00e731bd0af0dc94a7c01
+saved_series 5 over [0, 3] g3 s593 saves24 same cbe6e962d596bffd019d20d7d028eb67
+saved_series 6 over [2, 0] g2 s368 saves18 same f0b25833f287edc714e3795155ba3a47
+saved_series 7 over [0, 3] g3 s520 saves32 same 1be06bdbe5fdb5ccfd0e08ce23b8ac87
+saved_series 8 over [0, 2] g2 s371 saves12 same e648e30f6ae8ec715ad74bc7884a5e05
+saved_series 9 over [3, 0] g3 s487 saves27 same 77aa0532c68255df29467b4447163fc8
+saved_series 10 over [0, 2] g2 s401 saves11 same 42723e5093f8c8b5917b42450335cbb7
+saved_series 11 over [0, 3] g3 s574 saves24 same 6f458ccd8866f304184cd5ae491956a2

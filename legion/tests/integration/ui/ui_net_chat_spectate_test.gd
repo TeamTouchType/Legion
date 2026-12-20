@@ -1,11 +1,11 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## A1 / A2 on real match screens: the Chat button and spectator controls exist online only; the
 ## chat box counts unread messages and renders markup as plain text; the Spectators list toggles
 ## carry the owner's tooltips; a spectator's screen is locked, offers Stop watching instead of
 ## Concede, and never sends a command when leaving. No "Connected (steam)" text is shown.
 
-const PORT := 24771
 
+var port := 0
 var host: NetSession
 var client: NetSession
 var spec: NetSession
@@ -13,26 +13,20 @@ var roots: Array = []
 
 
 func before_test() -> void:
+	SteamOff.begin()
+	port = NetTestPorts.one()
 	SeriesStore.DIR = "user://test_saves"
 	roots = []
 
 
 func after_test() -> void:
+	SteamOff.end()
 	for n in roots:
 		if is_instance_valid(n):
 			n.queue_free()
 	roots = []
 	for i in 5:
 		await get_tree().process_frame
-
-
-func _wait(cond: Callable, frames: int = 600) -> bool:
-	var deadline := Time.get_ticks_msec() + frames * 1000 / 60
-	while Time.get_ticks_msec() < deadline:
-		if cond.call():
-			return true
-		await get_tree().process_frame
-	return cond.call()
 
 
 func _screen(seat: SeatClient) -> GameScreen:
@@ -59,14 +53,14 @@ func _net() -> void:
 	roots[2].add_child(spec)
 	client._token = "ui-client-token-01"
 	spec._token = "ui-spectator-tok-1"
-	host.host_enet(PORT, {"seed": 8, "best_of": 3, "host_name": "Aldric"})
-	client.join_enet("127.0.0.1", PORT)
-	assert_bool(await _wait(func(): return host.remote_peer != 0)).is_true()
+	host.host_enet(port, {"seed": 8, "best_of": 3, "host_name": "Aldric"})
+	client.join_enet("127.0.0.1", port)
+	assert_bool(await wait_until(func(): return host.remote_peer != 0)).is_true()
 	host.local_seat.send({"t": "pick_starter", "index": 0})
 	client.local_seat.send({"t": "pick_starter", "index": 1})
-	assert_bool(await _wait(func(): return host.series.stage == Series.STAGE_GAME)).is_true()
-	spec.join_enet("127.0.0.1", PORT)
-	assert_bool(await _wait(func(): return spec.is_spectator and spec.local_seat.last_view.has("match"))).is_true()
+	assert_bool(await wait_until(func(): return host.series.stage == Series.STAGE_GAME)).is_true()
+	spec.join_enet("127.0.0.1", port)
+	assert_bool(await wait_until(func(): return spec.is_spectator and spec.local_seat.last_view.has("match"))).is_true()
 
 
 func test_offline_screen_has_no_chat_or_spectator_controls() -> void:
@@ -76,7 +70,7 @@ func test_offline_screen_has_no_chat_or_spectator_controls() -> void:
 	var gs := await _screen(lh.seats[0])
 	assert_bool(gs.chat.button.visible).is_false()
 	assert_bool(gs.spectate.badge.visible).is_false()
-	assert_bool(gs.spectate.lobby_button.visible).is_false()
+	assert_object(gs.menu.top_strip.find_child("LobbyButton", true, false)).is_null()   # View lobby is in the menu only
 	assert_bool(gs.menu.item("spectators").visible).is_false()
 	assert_bool(gs.menu.item("return").visible).is_true()
 	# J13 follow-up: Concede game only shows during a game (this is the deck choice).
@@ -90,7 +84,7 @@ func test_player_screen_chat_unread_badge_and_plain_text_history(timeout := 3000
 	assert_bool(gs.chat.button.visible).is_true()
 	assert_str(gs.menu.conn_label.text).is_empty()          # no "Connected (enet)"
 	client.send_chat("[b]bold[/b] move")
-	assert_bool(await _wait(func(): return gs.chat.unread == 1)).is_true()
+	assert_bool(await wait_until(func(): return gs.chat.unread == 1)).is_true()
 	assert_bool(gs.chat.badge.visible).is_true()
 	var txt := gs.chat.history.get_parsed_text()
 	assert_str(txt).contains("bold move")
@@ -99,9 +93,9 @@ func test_player_screen_chat_unread_badge_and_plain_text_history(timeout := 3000
 	assert_int(gs.chat.unread).is_equal(0)
 	assert_bool(gs.chat.badge.visible).is_false()
 	# While open, a new message adds no unread count.
-	await _wait(func(): return false, 25)
+	await wait_until(func(): return false, 25)
 	client.send_chat("again")
-	assert_bool(await _wait(func(): return gs.chat.history.get_parsed_text().contains("again"))).is_true()
+	assert_bool(await wait_until(func(): return gs.chat.history.get_parsed_text().contains("again"))).is_true()
 	assert_int(gs.chat.unread).is_equal(0)
 
 
@@ -135,9 +129,9 @@ func test_spectators_list_toggle_tooltips_and_state(timeout := 30000) -> void:
 	await _net()
 	var gs := await _screen(host.local_seat)
 	# J22 (22 Oct): the players' "n watching" badge became the always-present View lobby button.
-	assert_bool(gs.spectate.lobby_button.visible).is_false()   # L12: View lobby is in the menu only
+	assert_object(gs.menu.top_strip.find_child("LobbyButton", true, false)).is_null()   # View lobby is in the menu only
 	assert_bool(gs.menu.item("spectators").visible).is_true()
-	assert_bool(await _wait(func(): return gs.spectate._chip.visible)).is_true()
+	assert_bool(await wait_until(func(): return gs.spectate._chip.visible)).is_true()
 	assert_object(gs.spectate._chip.get_parent()).is_same(gs.menu.menu_button)   # L12: the count rides on Menu
 	assert_str(gs.menu.item("spectators").label).is_equal("View lobby (1 watching)")
 	gs.spectate.toggle_list()
@@ -146,14 +140,14 @@ func test_spectators_list_toggle_tooltips_and_state(timeout := 30000) -> void:
 	assert_str(t.tooltip_text).is_equal("Allow this player to see your cards")
 	assert_bool(bool(t.get_meta("allowed"))).is_false()
 	t.pressed.emit()
-	assert_bool(await _wait(func():
+	assert_bool(await wait_until(func():
 		var t2: BaseButton = gs.spectate.panel.find_child("EyeToggle*", true, false)
 		return t2 != null and t2.tooltip_text == "Stop this player seeing your cards")).is_true()
 	var t3: BaseButton = gs.spectate.panel.find_child("EyeToggle*", true, false)
 	assert_bool(bool(t3.get_meta("allowed"))).is_true()
-	assert_bool(host.spectator_allow[0].has(spec.spectator_id)).is_true()
+	assert_bool(host.spectators.may_see(0, spec.spectator_id)).is_true()
 	t3.pressed.emit()
-	assert_bool(await _wait(func(): return host.spectator_allow[0].is_empty())).is_true()
+	assert_bool(await wait_until(func(): return not host.spectators.anyone_may_see(0))).is_true()
 
 
 func test_spectator_screen_is_locked_and_leaving_sends_nothing(timeout := 30000) -> void:
@@ -173,6 +167,6 @@ func test_spectator_screen_is_locked_and_leaving_sends_nothing(timeout := 30000)
 	var n := int(gs.pv(gs.me())["counts"]["hand"])
 	assert_int(gs.board.own_backs_box.get_child_count()).is_equal(mini(n, GameBoardView.OPP_HAND_MAX))
 	var before := gs.debug_sent
-	gs.menu.confirm_forfeit(false)
-	assert_object(gs.menu.dialog()).is_null()
+	gs.leave.ask(false)
+	assert_object(gs.leave.dialog()).is_null()
 	assert_int(gs.debug_sent).is_equal(before)

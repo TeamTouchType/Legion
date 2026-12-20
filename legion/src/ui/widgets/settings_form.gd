@@ -4,7 +4,8 @@ extends HBoxContainer
 ## Settings panel and the in-game settings are both built here, so they match. Two columns 44 px apart:
 ##   Display    display mode and anti-aliasing (GiltSelect, 210 x 40)
 ##   Sound      music and sound effects: a GiltSlider, the value in Cinzel and a speaker icon that
-##              mutes (struck speaker while muted); then "Mute when the game is in the background"
+##              mutes (struck speaker while muted); then "Mute when the game is in the background".
+##              A volume is heard at once and saved when the drag ends, or when the form closes before that
 ##   Interface  reduced motion, fast animations, the custom cursor
 ##   Keys       Cancel and Accept, two key caps each (owner, 18 Dec 2026, #9; KeyBinds, KeyCap)
 ##   Gameplay   sharing the anonymous statistics with its info icon (the privacy note in the icon's tooltip)
@@ -44,7 +45,8 @@ var left: VBoxContainer
 var right: VBoxContainer
 
 var _on_reduce_motion: Callable
-var _values: Dictionary = {}
+## Volumes changed by a drag that has not ended: {key: the function that saves it}.
+var _unsaved: Dictionary = {}
 
 
 ## `on_reduce_motion(on)` runs after the reduced-motion option is saved (the game screen settles its
@@ -68,8 +70,10 @@ func _init(on_reduce_motion: Callable = Callable()) -> void:
 	_gap(left)
 	# Sound
 	_section(left, "Sound")
-	_volume_row("Music", "music", Music.get_volume(), Music.is_muted(), Music.set_volume, Music.set_muted)
-	_volume_row("Sound effects", "sfx", Sfx.get_volume(), Sfx.is_muted(), Sfx.set_volume, Sfx.set_muted)
+	_volume_row("Music", "music", Music.get_volume(), Music.is_muted(), Music.set_volume, Music.save_volume, Music.set_muted)
+	_volume_row("Sound effects", "sfx", Sfx.get_volume(), Sfx.is_muted(), Sfx.set_volume, Sfx.save_volume, Sfx.set_muted)
+	hidden.connect(_save_volumes)
+	tree_exiting.connect(_save_volumes)
 	_toggle(left, "mute_unfocused", "Mute when the game is in the background", Sfx.mute_when_unfocused(),
 		func(on): Sfx.set_mute_when_unfocused(on))
 	# Interface
@@ -163,7 +167,8 @@ func _select(items: Array, is_current: Callable) -> GiltSelect:
 	return s
 
 
-func _volume_row(text: String, key: String, value: float, muted: bool, set_volume: Callable, set_muted: Callable) -> void:
+func _volume_row(text: String, key: String, value: float, muted: bool, set_volume: Callable, save_volume: Callable,
+		set_muted: Callable) -> void:
 	var cell := HBoxContainer.new()
 	cell.add_theme_constant_override("separation", 12)
 	var sl := GiltSlider.new(SLIDER_W)
@@ -180,12 +185,15 @@ func _volume_row(text: String, key: String, value: float, muted: bool, set_volum
 	cell.add_child(val)
 	var last_tick := [int(floor(value / TICK_STEP + 0.001))]
 	sl.value_changed.connect(func(v: float):
-		set_volume.call(v)
+		set_volume.call(v, not sl.is_dragging())
+		if sl.is_dragging():
+			_unsaved[key] = save_volume
 		val.text = str(roundi(v * 100.0))
 		var t := int(floor(v / TICK_STEP + 0.001))
 		if t != last_tick[0]:
 			last_tick[0] = t
 			Sfx.slider_tick())   # L1: a bead click per step
+	sl.drag_ended.connect(_save_volumes)
 	if key == "sfx":
 		sl.drag_ended.connect(func(): Sfx.play("select"))
 	var sp := SpeakerToggle.new(muted)
@@ -200,6 +208,13 @@ func _volume_row(text: String, key: String, value: float, muted: bool, set_volum
 	controls[key] = sl
 	controls[key + "_value"] = val
 	controls[key + "_mute"] = sp
+
+
+## Saves the volumes a drag changed.
+func _save_volumes() -> void:
+	for key in _unsaved:
+		_unsaved[key].call()
+	_unsaved.clear()
 
 
 ## The row of `action`'s two key caps. A change redraws every cap (a key can move from one action to the other).
@@ -263,57 +278,6 @@ func reset_defaults() -> void:
 		(controls[k] as BaseButton).button_pressed = bool(DEFAULTS[k])
 	KeyBinds.reset()
 	_redraw_caps()
-
-
-## The house dropdown look for an OptionButton (kept for the card browser's filters).
-static func style_dropdown(ob: OptionButton) -> void:
-	var n := UIStyle.flat(UIStyle.PANEL_INK, Color(UIStyle.BRONZE, 0.9), 1, 6)
-	var h := UIStyle.flat(UIStyle.PANEL_INK.lightened(0.04), Color(UIStyle.GOLD, 0.95), 1, 6)
-	var p := UIStyle.flat(UIStyle.PANEL_INK.darkened(0.2), UIStyle.GOLD_HI, 1, 6)
-	for sb in [n, h, p]:
-		sb.content_margin_left = UIStyle.sp("md")
-		sb.content_margin_right = UIStyle.sp("md")
-		sb.content_margin_top = 4
-		sb.content_margin_bottom = 4
-		sb.border_width_top = 1
-	UIStyle.lift(n, UIStyle.DEPTH_RAISED)
-	UIStyle.lift_style(h, Color(UIStyle.GOLD, 0.25), 6, 0)
-	for st in ["normal", "focus"]:
-		ob.add_theme_stylebox_override(st, n)
-	ob.add_theme_stylebox_override("hover", h)
-	ob.add_theme_stylebox_override("pressed", p)
-	ob.add_theme_stylebox_override("hover_pressed", p)
-	ob.add_theme_font_size_override("font_size", 15)
-	ob.add_theme_color_override("font_color", UIStyle.TEXT)
-	ob.add_theme_color_override("font_hover_color", UIStyle.GOLD_HI)
-	ob.add_theme_color_override("font_pressed_color", UIStyle.GOLD_HI)
-	ob.add_theme_color_override("font_focus_color", UIStyle.TEXT)
-
-
-## The house dropdown look (style_dropdown) for any button that opens a list (the card browser's
-## MultiFilter MenuButton).
-static func style_dropdown_button(b: Button) -> void:
-	var n := UIStyle.flat(UIStyle.PANEL_INK, Color(UIStyle.BRONZE, 0.9), 1, 6)
-	var h := UIStyle.flat(UIStyle.PANEL_INK.lightened(0.04), Color(UIStyle.GOLD, 0.95), 1, 6)
-	var p := UIStyle.flat(UIStyle.PANEL_INK.darkened(0.2), UIStyle.GOLD_HI, 1, 6)
-	for sb in [n, h, p]:
-		sb.content_margin_left = UIStyle.sp("md")
-		sb.content_margin_right = UIStyle.sp("md")
-		sb.content_margin_top = 4
-		sb.content_margin_bottom = 4
-		sb.border_width_top = 1
-	UIStyle.lift(n, UIStyle.DEPTH_RAISED)
-	UIStyle.lift_style(h, Color(UIStyle.GOLD, 0.25), 6, 0)
-	for st in ["normal", "focus"]:
-		b.add_theme_stylebox_override(st, n)
-	b.add_theme_stylebox_override("hover", h)
-	b.add_theme_stylebox_override("pressed", p)
-	b.add_theme_stylebox_override("hover_pressed", p)
-	b.add_theme_font_size_override("font_size", 15)
-	for k in ["font_color", "font_focus_color"]:
-		b.add_theme_color_override(k, UIStyle.TEXT)
-	for k in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(k, UIStyle.GOLD_HI)
 
 
 ## Info icon (the Lucide "info", 15 px): its tooltip carries an explanation (the statistics-sharing

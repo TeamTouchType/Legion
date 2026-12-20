@@ -17,14 +17,12 @@ const PLAYLISTS := {
 }
 const BUS := "Music"
 const SETTINGS_PATH := "user://music_settings.cfg"
-## Automated runs read and write this file instead, so a test never depends on or changes the player's own
-## audio settings (9 Dec 2026, batch 4: a muted player's file failed the sound-counting tests).
 const TEST_SETTINGS_PATH := "user://test_music_settings.cfg"
 
 
-## The settings file in use: TEST_SETTINGS_PATH in automated runs (DeckStore's test switch), else SETTINGS_PATH.
+## The settings file in use (automated runs: TEST_SETTINGS_PATH, so a test never depends on the player's volume).
 static func settings_path() -> String:
-	return TEST_SETTINGS_PATH if DeckStore.PATH == DeckStore.TEST_PATH else SETTINGS_PATH
+	return RunMode.user_path(SETTINGS_PATH, TEST_SETTINGS_PATH)
 ## Owner, 11 Dec 2026: "the music in the game is quite loud, having the setting on about 15 is comfortable, can we make
 ## whatever that volume is be the max volume". The slider's full range now maps onto 0..MAX_GAIN of the old output, so
 ## 100 sounds like the old 15 (about -16.5 dB); settings saved before the change are converted once (SCALE_KEY).
@@ -68,23 +66,17 @@ static func set_mode(mode: String) -> void:
 	d._switch(mode)
 
 
-## The playlist currently playing ("" before the first song).
-static func current_mode() -> String:
-	return _director._mode if is_instance_valid(_director) else ""
-
-
-## Path of the song currently playing (or fading in), "" when none.
-static func current_track() -> String:
-	if not is_instance_valid(_director) or _director._players.is_empty():
-		return ""
-	var p: AudioStreamPlayer = _director._players[_director._active]
-	return p.stream.resource_path if p.stream != null else ""
-
-
-## Sets the music volume (linear 0..1, clamped) and persists it.
-static func set_volume(linear: float) -> void:
+## Sets the music volume (linear 0..1, clamped). `keep` false applies it without writing the file (a slider under way):
+## call save_volume() when it stops.
+static func set_volume(linear: float, keep: bool = true) -> void:
 	_volume = clampf(linear, 0.0, 1.0)
 	_apply()
+	if keep:
+		_save()
+
+
+## Writes the volume now in use.
+static func save_volume() -> void:
 	_save()
 
 
@@ -112,14 +104,15 @@ static func load_settings() -> void:
 	if _loaded:
 		return
 	_loaded = true
-	var cf := ConfigFile.new()
-	if cf.load(settings_path()) == OK:
-		_volume = clampf(float(cf.get_value("music", "volume", DEFAULT_VOLUME)), 0.0, 1.0)
-		_muted = bool(cf.get_value("music", "muted", false))
-		if cf.has_section_key("music", "volume") and not bool(cf.get_value("music", SCALE_KEY, false)):
-			# Saved on the old scale: keep how loud it sounds (old 0.15 -> 1.0; louder than the new max -> the max).
-			_volume = rescaled(_volume)
-			_save()
+	var cf := AtomicFile.read_config(settings_path())
+	if not cf.has_section("music"):
+		return
+	_volume = clampf(float(cf.get_value("music", "volume", DEFAULT_VOLUME)), 0.0, 1.0)
+	_muted = bool(cf.get_value("music", "muted", false))
+	if cf.has_section_key("music", "volume") and not bool(cf.get_value("music", SCALE_KEY, false)):
+		# Saved on the old scale: keep how loud it sounds (old 0.15 -> 1.0; louder than the new max -> the max).
+		_volume = rescaled(_volume)
+		_save()
 
 
 ## A volume saved on the old full-loudness scale, on the new scale (same loudness, capped at the new maximum).
@@ -208,11 +201,7 @@ func _process(_d: float) -> void:
 
 
 static func _save() -> void:
-	var cf := ConfigFile.new()
-	cf.set_value("music", "volume", _volume)
-	cf.set_value("music", "muted", _muted)
-	cf.set_value("music", SCALE_KEY, true)
-	cf.save(settings_path())
+	AtomicFile.update_config(settings_path(), "music", {"volume": _volume, "muted": _muted, SCALE_KEY: true})
 
 
 static func _ensure_bus() -> int:
@@ -222,7 +211,7 @@ static func _ensure_bus() -> int:
 		idx = AudioServer.bus_count - 1
 		AudioServer.set_bus_name(idx, BUS)
 		AudioServer.set_bus_send(idx, "Master")
-		Sfx._apply_focus_mute()   # an agent's run is silent from its first note (Sfx.agent_muted)
+		Sfx.apply_focus_mute()   # an agent's run is silent from its first note (Sfx.agent_muted)
 	return idx
 
 

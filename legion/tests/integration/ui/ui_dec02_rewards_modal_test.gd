@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## Owner playtest of 2 Dec 2026, item 2: "the side panel should be interactable during the rewards
 ## screen and the reward modal moved over to be centred on the field". On the real series and match
 ## screen: the rewards modal is centred on the field (left of the sidebar) and fits it, its dim stops at
@@ -27,13 +27,6 @@ func _series_at_rewards() -> Series:
 	s.submit(1, {"t": "pick_starter", "index": 1})
 	s.submit(0, {"t": "concede"})
 	return s
-
-
-func _host(s: Series) -> LocalHost:
-	var host: LocalHost = auto_free(LocalHost.new())
-	add_child(host)
-	host.start({"resume": s})
-	return host
 
 
 func _screen(host: LocalHost, sz: Vector2) -> GameScreen:
@@ -72,7 +65,7 @@ func test_rewards_page_fills_the_window_at_1777x1000() -> void:
 	# Arrange: 1600x900 and 1280x720 windows both stretch to this logical size.
 	var s := _series_at_rewards()
 	# Act
-	var gs := await _screen(_host(s), Vector2(1777, 1000))
+	var gs := await _screen(resume_host(s), Vector2(1777, 1000))
 	# Assert
 	assert_str(String(gs.view.get("stage", ""))).is_equal(Series.STAGE_REWARDS)
 	_check_rewards_page(gs)
@@ -81,7 +74,7 @@ func test_rewards_page_fills_the_window_at_1777x1000() -> void:
 func test_rewards_page_scales_into_a_small_window() -> void:
 	# Arrange: a rect smaller than the 1600 x 1000 design lays the page out at the design size, scaled down.
 	var s := _series_at_rewards()
-	var gs := await _screen(_host(s), Vector2(1280, 720))
+	var gs := await _screen(resume_host(s), Vector2(1280, 720))
 	# Act
 	gs.overlays.rewards.choose_mode("add")
 	for i in 4:
@@ -94,17 +87,16 @@ func test_rewards_page_scales_into_a_small_window() -> void:
 func test_rewards_page_covers_the_sidebar() -> void:
 	# Arrange
 	var s := _series_at_rewards()
-	var gs := await _screen(_host(s), Vector2(1777, 1000))
+	var gs := await _screen(resume_host(s), Vector2(1777, 1000))
 	var p := Vector2(_field_right(gs) + gs.sidebar_w / 2.0, gs.size.y / 2.0)
 	# Act / Assert: the full page takes the whole window, the sidebar included.
 	assert_bool(gs.overlays.overlay.get_global_rect().has_point(p)).is_true()
-	assert_bool(gs.overlays.sidebar_live()).is_false()
 
 
 func test_next_game_modal_still_dims_the_whole_window() -> void:
 	# Arrange
 	var s := _series_at_rewards()
-	var host := _host(s)
+	var host := resume_host(s)
 	var gs := await _screen(host, Vector2(1777, 1000))
 	# Act
 	host.handle(0, {"t": "reward_finish"})

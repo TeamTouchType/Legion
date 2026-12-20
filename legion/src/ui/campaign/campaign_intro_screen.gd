@@ -1,11 +1,10 @@
 class_name CampaignIntroScreen
 extends Control
-## The boss / elite intro (owner, 10 Dec 2026 b, #7): between the map and an elite or boss fight, the opponent's cutout
-## rises out of the dark with a glow, says its line in a speech bubble at the bottom of the screen (typed in, a soft tick
-## per letter or two), then waits for the player (owner, 14 Dec 2026, #9: "should make you click to progress not auto
-## progress to the duel"): once the line is complete the small Skip button in the bottom right gives way to the Fight
-## button, and a click anywhere, Enter or Space (or Fight) sends `finished` (Main fades to the battle). Skip (and Esc,
-## at any time) goes to the battle at once; a click, Enter or Space while the line is typing shows it whole. What it
+## The boss / elite intro: between the map and an elite or boss fight, the opponent's cutout rises out of the dark with a
+## glow, says its line in a speech bubble at the bottom of the screen (typed in, a soft tick per letter or two), then waits for
+## the player: once the line is complete the small Skip button in the bottom right gives way to the Fight button, and a click
+## anywhere, Enter or Space (or Fight) sends `finished` (Main fades to the battle). Skip (and Esc, at any time) goes to the
+## battle at once; a click, Enter or Space while the line is typing shows it whole. What it
 ## shows comes from CampaignIntro.for_room.
 ##
 ## Every animation is a function of the screen's own clock `t`, advanced by `advance(dt)` (from _process, or by a test
@@ -17,7 +16,7 @@ extends Control
 ## complete line).
 signal finished(skipped: bool)
 
-const STAGE := Vector2(1600, 1000)
+const STAGE := StageLayout.STAGE
 ## The timeline (seconds on the screen's clock): the cutout enters at ENTER_AT over ENTER_DUR, the bubble at BUBBLE_AT
 ## over BUBBLE_DUR, the line types from TYPE_AT at CPS characters a second; once it is complete the screen waits.
 const ENTER_AT := 0.25
@@ -97,11 +96,7 @@ func _ready() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
-	stage = Control.new()
-	stage.name = "Stage"
-	stage.size = STAGE
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(stage)
+	stage = StageLayout.make(self)
 	aura = Aura.new(col)
 	aura.name = "Aura"
 	aura.size = STAGE
@@ -189,10 +184,9 @@ func _figure(tex: Texture2D, sz: Vector2, nm: String) -> TextureRect:
 
 
 ## The stage fills the window's width or height, centred across it and standing on its foot (the figure rises from the
-## window's bottom edge). The embers, the vignette and the buttons take the whole window (owner, 18 Dec 2026, #17: on the
-## stage alone they left a lighter border each side of a wide one).
+## window's bottom edge). The embers, the vignette and the buttons take the whole window.
 func _fit() -> void:
-	var k := minf(size.x / STAGE.x, size.y / STAGE.y) if size.x > 0.0 and size.y > 0.0 else 1.0
+	var k := StageLayout.fit(size)
 	stage.scale = Vector2(k, k)
 	stage.position = Vector2(floorf((size.x - STAGE.x * k) / 2.0), floorf(size.y - STAGE.y * k))
 	# The window in stage px.
@@ -408,16 +402,7 @@ class Aura extends Control:
 	func _init(c: Color) -> void:
 		col = c
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_bloom = GradientTexture2D.new()
-		_bloom.fill = GradientTexture2D.FILL_RADIAL
-		_bloom.fill_from = Vector2(0.5, 0.5)
-		_bloom.fill_to = Vector2(0.5, 0.0)
-		_bloom.width = 256
-		_bloom.height = 256
-		var g := Gradient.new()
-		g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
-		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.35), Color(1, 1, 1, 0)])
-		_bloom.gradient = g
+		_bloom = RadialTexture.of([Color(1, 1, 1, 1), Color(1, 1, 1, 0.35), Color(1, 1, 1, 0)], [0.0, 0.45, 1.0], 256)
 
 	func _draw() -> void:
 		if power <= 0.0:
@@ -465,11 +450,11 @@ class Embers extends Control:
 	var t := 0.0
 	var _p: Array = []
 
-	func _init(c: Color, seed: int) -> void:
+	func _init(c: Color, seed_value: int) -> void:
 		col = c.lerp(Color("ffc27a"), 0.5)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var rng := RandomNumberGenerator.new()
-		rng.seed = seed
+		rng.seed = seed_value
 		for i in N:
 			_p.append([rng.randf_range(160, 1440), rng.randf_range(28, 70), rng.randf_range(0, 1100), rng.randf_range(1.0, 2.6),
 				rng.randf_range(0, TAU), rng.randf_range(10, 34)])

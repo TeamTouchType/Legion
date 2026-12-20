@@ -33,9 +33,23 @@ static func to_battle(m: MatchEngine) -> void:
 	assert(m.submit(m.active, {"t": "next_phase"}) == "")
 
 
+## A card instance of `id` owned by player `p`, in no zone yet; returns its uid. (The engine makes cards for its own decks;
+## a test that wants one more goes through here, so only this one place names the engine's private call.)
+static func instance(m: MatchEngine, id: int, p: int) -> int:
+	return m._create_instance(id, p)
+
+
+## Answers every pending choice of `m` with its first option, up to `n` of them.
+static func answer_all(m: MatchEngine, n: int = 12) -> void:
+	for i in n:
+		if m.pending.is_empty():
+			return
+		m.submit(m.pending["player"], {"t": "choose", "id": m.pending["id"], "indices": [0]})
+
+
 ## Creates a card of `id` for player p in the given zone; returns its uid.
 static func card(m: MatchEngine, p: int, id: int, zone: String = "hand") -> int:
-	var uid := m._create_instance(id, p)
+	var uid := instance(m, id, p)
 	m.cards[uid]["zone"] = zone
 	m.players[p][zone].append(uid)
 	return uid
@@ -43,7 +57,7 @@ static func card(m: MatchEngine, p: int, id: int, zone: String = "hand") -> int:
 
 ## Places a unit directly on the field (summoned on an earlier turn by default).
 static func unit(m: MatchEngine, p: int, id: int, slot: int, stance: String = "atk", atk = null, def = null, new_this_turn: bool = false) -> int:
-	var uid := m._create_instance(id, p)
+	var uid := instance(m, id, p)
 	m.cards[uid]["zone"] = "limbo"
 	m.place_unit(uid, p, slot, stance)
 	m.cards[uid]["summoned_turn"] = m.turn if new_this_turn else m.turn - 1
@@ -55,7 +69,7 @@ static func unit(m: MatchEngine, p: int, id: int, slot: int, stance: String = "a
 
 
 static func set_card(m: MatchEngine, p: int, id: int, col: int) -> int:
-	var uid := m._create_instance(id, p)
+	var uid := instance(m, id, p)
 	m.cards[uid]["zone"] = "backrow"
 	m.cards[uid]["slot"] = col
 	m.cards[uid]["ctl"] = p
@@ -65,7 +79,7 @@ static func set_card(m: MatchEngine, p: int, id: int, col: int) -> int:
 
 
 static func power(m: MatchEngine, p: int, id: int, slot: int = 0) -> int:
-	var uid := m._create_instance(id, p)
+	var uid := instance(m, id, p)
 	m.cards[uid]["zone"] = "power"
 	m.cards[uid]["slot"] = slot
 	m.cards[uid]["face_up"] = true
@@ -156,7 +170,7 @@ static func kill(m: MatchEngine, uid: int, by: int = -1) -> void:
 
 ## Puts a unit (any category) onto the Field as a summon and resolves its On Summon triggers.
 static func special(m: MatchEngine, p: int, id: int, slot: int, stance: String = "atk") -> int:
-	var uid := m._create_instance(id, p)
+	var uid := instance(m, id, p)
 	m.cards[uid]["zone"] = "limbo"
 	m.place_unit(uid, p, slot, stance)
 	m.emit("summoned", {"self": uid, "ctl": p, "player": p})

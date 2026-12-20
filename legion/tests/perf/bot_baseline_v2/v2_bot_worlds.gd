@@ -160,7 +160,7 @@ static func background(known: Dictionary) -> Dictionary:
 			wv = W_SEEN_ID
 		elif shared and cat == "unit":
 			wv = W_SHARED_TRAIT
-		elif not Series.is_offerable(id):
+		elif not CardOffers.is_offerable(id):
 			continue
 		main.append([id, wv])
 		if not by_cat.has(cat):

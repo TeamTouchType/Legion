@@ -1,8 +1,7 @@
 class_name CardStamps
 extends RefCounted
 ## Card upgrade stamps (owner, 24 Nov 2026; design/quick-specs/rewards-v2-upgrades.md): every upgrade a
-## card copy carries is a round wax seal pressed over the left edge of its art, stacked down the side under
-## the cost gem. Owner (11 Dec 2026): just a circle wax seal, no ribbons or flags hanging off it. They are
+## card copy carries is a round wax seal down the right edge of its face (GiltCardFace._stamps). Owner (11 Dec 2026): just a circle wax seal, no ribbons or flags hanging off it. They are
 ## deliberately unlike the round enamelled status badges on the art's lower edge (CardStatusIcons): a
 ## different place, an irregular pooled-wax edge, an impressed ring with a bead border and an embossed glyph.
 ## A used upgrade (its once-per-game trigger has fired) is drawn desaturated and dimmed until the next game.
@@ -17,18 +16,6 @@ extends RefCounted
 
 const DATA_PATH := "res://data/card_upgrades.json"
 const ART_DIR := "res://assets/art/upgrades/"
-## Seal radius (base units) on the tall faces (hand, mini, big) and on the 85x128 field faces. Owner
-## (24 Nov, second look): a bit smaller than the first 16 / 11, about two thirds (21 px across on a
-## hand-size card).
-const R_TALL := 10.7
-const R_FIELD := 7.3
-## Base units between the card's left edge and the seal's left edge (it lies over the frame border).
-const EDGE_IN := 1.0
-## Largest step between neighbouring seals, as a share of the diameter (two sit side by side), and
-## the smallest, as a share of the radius: more seals overlap like real ones, each showing at least
-## this much, and shrink when even that does not fit.
-const STEP_K := 0.96
-const MIN_STEP_K := 1.3
 ## The PNG art (256 px square, a round wax seal with a soft shadow down-right): the seal's diameter as a
 ## share of the image width, and its centre as a share of the image size (tools/gen_upgrade_seals.py: R, CX, CY).
 const ART_SEAL_K := 0.84
@@ -170,62 +157,6 @@ static func entries(view: Dictionary) -> Array:
 
 # ---------------------------------------------------------------- card face
 
-## Lays the view's stamps down the left edge of the art of layout `g` (CardLayouts.FIELD / TALL), under
-## the cost gem, overlapping when there are many; records a hit per stamp.
-static func draw_row(pt: CardPainter, g: Dictionary) -> void:
-	var list := entries(pt.view)
-	if list.is_empty():
-		return
-	var tall := float(g["w"]) > 100.0
-	var pos := column_layout(g, String(pt.view.get("cost_kind", "ap")), list.size(), R_TALL if tall else R_FIELD)
-	var r: float = pos["r"]
-	var centres: Array = pos["centres"]
-	var s := pt.s
-	# Top seal first: each lower seal lies over the one above it, like shingles.
-	for i in list.size():
-		var c: Vector2 = centres[i] * s
-		pt.upright_begin(c)
-		draw_seal(pt.ci, c, r * s, String(list[i]["key"]), bool(list[i]["used"]))
-		pt.upright_end()
-	# Hits lowest first: where two seals overlap, the one drawn on top answers the pointer.
-	for i in range(list.size() - 1, -1, -1):
-		var c: Vector2 = centres[i] * s
-		var k := String(list[i]["key"])
-		var face := Rect2(c - Vector2(r, r) * s * 1.05, Vector2(r, r) * s * 2.1)
-		pt.hits.append({"rect": pt.face_xform() * face, "label": name_of(k), "detail": text_of(k), "key": "", "stamp": k})
-
-
-## Where `n` stamps of radius `r` (base units) sit on layout `g` for a card of cost kind `kind`:
-## {"r": radius, "centres": [Vector2 base units]}. Owner (24 Nov): to the side, not over the middle of
-## the art. They stack down the art's left edge, pressed over the frame border, from just under the
-## cost gem to the top of the ATK badge (tall faces) or of the status rows (field faces). They are
-## `STEP_K` diameters apart at most, closer (overlapping) when the room runs out, and smaller when
-## even MIN_STEP_K radii apart they would not fit.
-static func column_layout(g: Dictionary, kind: String, n: int, r: float) -> Dictionary:
-	var gc := CardLayouts.gem_center(g, kind)
-	var top := gc.y + float(g["gem_r"]) * CardFaceParts.gem_reach(kind) + 1.0
-	var bottom := column_bottom(g)
-	var avail := bottom - top
-	var rr := minf(r, avail / (2.0 + MIN_STEP_K * float(maxi(n - 1, 0))))
-	var step := 2.0 * rr * STEP_K
-	if n > 1:
-		step = minf(step, (avail - 2.0 * rr) / float(n - 1))
-	var x := rr + EDGE_IN
-	var out: Array = []
-	for i in n:
-		out.append(Vector2(x, top + rr + step * float(i)))
-	return {"r": rr, "centres": out}
-
-
-## The lowest point (base units) the stamp column of layout `g` may reach: the ATK badge's top on the
-## tall faces, the top of the two status rows on the field faces.
-static func column_bottom(g: Dictionary) -> float:
-	if float(g["w"]) > 100.0:
-		return float(g["atk"][1])
-	var ic: Array = g["icons"]
-	return float(ic[2]) - float(ic[3]) * float(ic[4])
-
-
 # ---------------------------------------------------------------- one stamp
 
 ## The stamp art of upgrade `key` (null when there is no PNG: the procedural seal is drawn).
@@ -356,12 +287,12 @@ static func art_rect(c: Vector2, r: float) -> Rect2:
 
 ## The seal's irregular wax outline (the same wobble every time for one key).
 static func _blob(c: Vector2, r: float, key: String) -> PackedVector2Array:
-	var seed := float(absi(hash(key)) % 1000) / 1000.0 * TAU
+	var seed_phase := float(absi(hash(key)) % 1000) / 1000.0 * TAU
 	var n := 22
 	var pts := PackedVector2Array()
 	for i in n:
 		var a := TAU * float(i) / float(n)
-		var k := 1.0 + 0.055 * sin(3.0 * a + seed) + 0.035 * sin(7.0 * a + seed * 2.0) + 0.02 * sin(11.0 * a + seed * 3.0)
+		var k := 1.0 + 0.055 * sin(3.0 * a + seed_phase) + 0.035 * sin(7.0 * a + seed_phase * 2.0) + 0.02 * sin(11.0 * a + seed_phase * 3.0)
 		pts.append(c + Vector2(cos(a), sin(a)) * r * k)
 	return pts
 

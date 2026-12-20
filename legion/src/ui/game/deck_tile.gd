@@ -64,11 +64,6 @@ func can_choose() -> bool:
 	return blocked == "" and not locked
 
 
-## Kept for older callers: the full list is the View full list modal.
-func set_open(_v: bool) -> void:
-	pass
-
-
 func _on_pressed() -> void:
 	if can_choose() and not selected:
 		picked.emit()

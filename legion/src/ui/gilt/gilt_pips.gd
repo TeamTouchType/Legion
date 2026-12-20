@@ -36,10 +36,9 @@ func _resize() -> void:
 
 func _draw() -> void:
 	var y := size.y / 2.0
-	var dark := Color("2a221a")
 	for i in count:
 		var c := Vector2(pip_px / 2.0 + i * (pip_px + gap), y)
 		if i < filled:
 			GiltDraw.diamond(self, c, pip_px)
 		else:
-			GiltDraw.diamond(self, c, pip_px, pip_px, 1.0, [dark, dark, dark], Gilt.GOLD_D)
+			GiltDraw.empty_pip(self, c, pip_px)

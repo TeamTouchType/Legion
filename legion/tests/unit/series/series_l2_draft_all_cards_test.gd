@@ -56,9 +56,9 @@ func test_l2_every_non_basic_card_is_in_its_draft_pool() -> void:
 	for d in CardDB.all():
 		if d["category"] == "basic_unit":
 			continue
-		var offered := int(d["id"]) in s._draft_pool(_cat(int(d["id"])))
+		var offered := int(d["id"]) in CardOffers.pool(_cat(int(d["id"])))
 		# L23: transformation-only cards (Symbiote Larva, Siphonophore) are never offered, nor (2026-11-10) a
-		# disabled card (CardDB.DISABLED); every other card is.
+		# disabled card (CardDB.is_disabled); every other card is.
 		if offered != (CardDB.is_collectible(int(d["id"])) and not CardDB.is_disabled(int(d["id"]))):
 			missing.append("%d %s" % [int(d["id"]), d["name"]])
 	assert_array(missing).is_empty()
@@ -69,7 +69,7 @@ func test_l2_every_non_basic_card_drafts_into_the_right_deck() -> void:
 	var n := 0
 	for d in CardDB.all():
 		var id := int(d["id"])
-		if d["category"] == "basic_unit" or not Series.is_offerable(id):
+		if d["category"] == "basic_unit" or not CardOffers.is_offerable(id):
 			continue   # L23: transformation-only cards are not draftable; 2026-11-10: nor disabled ones
 		var s := _draft_one(id)
 		var want := "extra" if CardDB.is_extra_category(String(d["category"])) else "main"
@@ -77,7 +77,7 @@ func test_l2_every_non_basic_card_drafts_into_the_right_deck() -> void:
 			wrong.append("%d %s: in deck %s, zone '%s' (want %s)" % [id, d["name"], id in s.decks[0], _zone_of(s.game, 0, id) if s.game != null else "-", want])
 		n += 1
 	assert_array(wrong).is_empty()
-	assert_int(n).is_equal(CardDB.all().filter(func(d): return d["category"] != "basic_unit" and Series.is_offerable(int(d["id"]))).size())
+	assert_int(n).is_equal(CardDB.all().filter(func(d): return d["category"] != "basic_unit" and CardOffers.is_offerable(int(d["id"]))).size())
 
 
 func test_l2_the_three_new_cards_draft_into_the_right_deck() -> void:

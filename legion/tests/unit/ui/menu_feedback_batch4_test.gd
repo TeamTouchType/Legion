@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## The owner's main-menu notes of 9 Dec 2026, batch 4 (design/ui-feedback-2026-12-09-menus.md): a modal's lone
 ## footer button is centred; the campaign panels (centred header, no close, no seed, centred buttons); the
 ## profile chooser (Profile, Customisation, Statistics) in place of the cog's Customisation and Statistics; the
@@ -38,17 +38,9 @@ func _wipe() -> void:
 	GemBank.reset_cache()
 
 
-func _host() -> Control:
-	var host := Control.new()
-	host.size = Vector2(1600, 1000)
-	add_child(host)
-	auto_free(host)
-	return host
-
-
 func _menu() -> MainMenu:
 	var mm := MainMenu.new(SessionOptions.new())
-	_host().add_child(mm)
+	host_control().add_child(mm)
 	return mm
 
 
@@ -72,7 +64,7 @@ func test_modal_lone_footer_button_is_centred_and_its_spacer_folds() -> void:
 	var ok := GiltButton.new("Done", "primary")
 	m.footer.add_child(ok)
 	# Act
-	m.open(_host())
+	m.open(host_control())
 	await await_idle_frame()
 	await await_idle_frame()
 	# Assert
@@ -88,7 +80,7 @@ func test_modal_second_button_restores_the_footer_alignment() -> void:
 	var sp := _spacer()
 	m.footer.add_child(sp)
 	m.footer.add_child(GiltButton.new("Close"))
-	m.open(_host())
+	m.open(host_control())
 	assert_bool(m.footer_centred()).is_true()
 	# Act: a second button joins
 	m.footer.add_child(GiltButton.new("Defaults"))
@@ -106,14 +98,14 @@ func test_modal_footer_with_other_content_keeps_its_alignment() -> void:
 	m.footer.add_child(Label.new())
 	m.footer.add_child(_spacer())
 	m.footer.add_child(GiltButton.new("Close"))
-	m.open(_host())
+	m.open(host_control())
 	assert_bool(m.footer_centred()).is_false()
 	assert_int(m.footer.alignment).is_equal(BoxContainer.ALIGNMENT_END)
 
 
 func test_confirm_dialog_with_one_choice_centres_it() -> void:
 	# Arrange / Act
-	var d := ConfirmDialog.open_choices(_host(), "Lobby closed", "", [ConfirmDialog.choice("OK")], "Online")
+	var d := ConfirmDialog.open_choices(host_control(), "Lobby closed", "", [ConfirmDialog.choice("OK")], "Online")
 	await await_idle_frame()
 	await await_idle_frame()
 	# Assert
@@ -165,7 +157,7 @@ func test_new_campaign_header_is_centred_without_close_or_seed_and_its_buttons_c
 	var b := leaf.find_child("StartRun", true, false) as Control
 	var mid := (a.get_global_rect().position.x + b.get_global_rect().end.x) / 2.0
 	# Design review m14: the pair sits PAIR_NUDGE right of its node-bound centre (the ribbon's faded hairlines)
-	assert_float(mid).is_equal_approx(_centre_x(leaf.panel) + MainMenu.PAIR_NUDGE, 1.0)
+	assert_float(mid).is_equal_approx(_centre_x(leaf.panel) + CampaignPanel.PAIR_NUDGE, 1.0)
 
 
 func test_current_campaign_header_is_centred_without_close_or_seed() -> void:
@@ -177,7 +169,7 @@ func test_current_campaign_header_is_centred_without_close_or_seed() -> void:
 	mm.pick("@campaign")
 	# Assert
 	var leaf := mm.page_view.find_child("Leaf_campaign", true, false) as MenuLeaf
-	assert_str(leaf.title_label.text).is_equal(MainMenu.CAMPAIGN_SAVED_TITLE)
+	assert_str(leaf.title_label.text).is_equal(CampaignPanel.SAVED_TITLE)
 	assert_bool(leaf.close_button.visible).is_false()
 	assert_int(leaf.title_label.horizontal_alignment).is_equal(HORIZONTAL_ALIGNMENT_CENTER)
 	assert_object(leaf.find_child("Seed", true, false)).is_null()
@@ -223,12 +215,12 @@ func test_profile_chooser_customisation_and_statistics_open_centred_over_the_dim
 		pm.row_for(id).pressed.emit()
 		# Assert
 		assert_bool(mm.dialog_open()).override_failure_message(id).is_false()
-		assert_str(mm._menu_leaf).is_equal(id)
+		assert_str(UiProbe.menu_leaf(mm)).is_equal(id)
 		assert_bool(mm._scrim.visible).override_failure_message(id).is_true()
-		assert_vector(mm._menu_center.position).is_equal(Vector2.ZERO)   # #21: the section centres itself (MenuLeaf.centre)
+		assert_vector(UiProbe.menu_center(mm).position).is_equal(Vector2.ZERO)   # #21: the section centres itself (MenuLeaf.centre)
 		# Esc returns to the menu.
 		mm.step_back()
-		assert_str(mm._menu_leaf).is_equal("")
+		assert_str(UiProbe.menu_leaf(mm)).is_equal("")
 
 
 func test_profile_chooser_esc_closes_it() -> void:
@@ -245,7 +237,7 @@ func test_cogs_no_longer_offer_customisation_or_statistics() -> void:
 	var ids := MenuCog.ITEMS.map(func(it): return String(it[1]))
 	assert_array(ids).not_contains(["customisation", "stats"])
 	# Their panels are still built (the profile chooser opens them).
-	var host := _host()
+	var host := host_control()
 	for id in ["customisation", "stats"]:
 		var p: Control = MenuCog.build_section(id, host)
 		assert_object(p).override_failure_message(id).is_not_null()
@@ -317,7 +309,7 @@ func test_menu_page_shows_the_gem_count_with_the_gem_art() -> void:
 func test_statistics_has_one_title_no_kicker_and_no_footer() -> void:
 	# Design review M5, m7, m8: "Statistics", no kicker, no Close, no sync line (the × closes it)
 	var d := StatsDialog.make()
-	d.show_in(_host())
+	d.show_in(host_control())
 	assert_str(d.leaf.title_label.text).is_equal("Statistics")
 	assert_bool(d.leaf.eyebrow_label.visible).is_false()
 	assert_int(d.leaf.footer.get_child_count()).is_equal(0)
@@ -348,24 +340,24 @@ func test_versus_bot_draft_moves_the_selection_and_closes_up_the_panel() -> void
 	assert_float(_centre_x(start)).is_equal_approx(_centre_x(leaf.panel), 1.0)
 	# Owner, 10 Dec 2026, batch b (#18): nothing is preselected; Custom decks shows the check
 	assert_bool(check.visible).is_false()
-	mm._rows_decks.buttons[0].pressed.emit()
+	mm.rows.decks.buttons[0].pressed.emit()
 	await await_idle_frame()
 	await await_idle_frame()
 	assert_bool(check.visible).is_true()
 	var h := leaf.rect.size.y
 	# Act: the player clicks the Draft tile
-	mm._rows_decks.buttons[1].pressed.emit()
+	mm.rows.decks.buttons[1].pressed.emit()
 	await await_idle_frame()
 	await await_idle_frame()
 	# Assert: Draft is the chosen tile, the check hides and the panel closes up (Start series still centred)
-	assert_int(mm._rows_decks.selected).is_equal(1)
-	assert_bool(mm._rows_decks.buttons[1].chosen).is_true()
-	assert_bool(mm._rows_decks.buttons[0].chosen).is_false()
+	assert_int(mm.rows.decks.selected).is_equal(1)
+	assert_bool(mm.rows.decks.buttons[1].chosen).is_true()
+	assert_bool(mm.rows.decks.buttons[0].chosen).is_false()
 	assert_bool(check.visible).is_false()
 	assert_float(leaf.rect.size.y).is_less(h - 20.0)
 	assert_float(_centre_x(start)).is_equal_approx(_centre_x(leaf.panel), 1.0)
 	# And back: Custom decks shows the check and the panel opens again
-	mm._rows_decks.buttons[0].pressed.emit()
+	mm.rows.decks.buttons[0].pressed.emit()
 	await await_idle_frame()
 	await await_idle_frame()
 	assert_float(leaf.rect.size.y).is_equal_approx(h, 1.0)
@@ -384,7 +376,7 @@ func test_page_panels_are_titled_by_function_with_the_campaign_head() -> void:
 
 func test_menu_modals_have_no_bottom_close_and_no_kicker() -> void:
 	# Design review M5, m7: the × closes Credits, Customisation, Settings and Statistics; titles alone
-	var host := _host()
+	var host := host_control()
 	for id in ["settings", "credits", "customisation", "stats"]:
 		var p: Control = MenuCog.build_section(id, host)
 		var leaf: MenuLeaf = p.leaf if p is StatsDialog else p
@@ -394,8 +386,8 @@ func test_menu_modals_have_no_bottom_close_and_no_kicker() -> void:
 
 
 func test_customisation_footer_is_preview_table_alone_centred() -> void:
-	var leaf := MenuCog.build_section("customisation", _host()) as MenuLeaf
-	leaf.open(_host())
+	var leaf := MenuCog.build_section("customisation", host_control()) as MenuLeaf
+	leaf.open(host_control())
 	var buttons := leaf.footer.get_children().filter(func(c): return c is GiltButton and (c as Control).visible)
 	assert_int(buttons.size()).is_equal(1)
 	assert_str((buttons[0] as GiltButton).text).is_equal("Preview table")
@@ -483,7 +475,6 @@ func test_a_splayed_fan_folds_when_a_modal_opens_without_the_pointer_moving() ->
 	assert_object(fan.hovered).is_null()
 
 
-
 # ---------------------------------------------------------------- design review 2 (N2, N4)
 
 func test_saved_series_row_shows_numbers_only_no_bot_line_and_a_short_date() -> void:
@@ -516,7 +507,7 @@ func test_saved_series_modal_is_centred() -> void:
 	mm.pick("saves")
 	await await_idle_frame()
 	await await_idle_frame()
-	var leaf := mm._menu_center.find_child("Leaf_saves", true, false) as MenuLeaf
+	var leaf := UiProbe.menu_center(mm).find_child("Leaf_saves", true, false) as MenuLeaf
 	assert_float(_centre_x(leaf.panel)).is_equal_approx(800.0, 1.0)
 	assert_float(leaf.panel.get_global_rect().get_center().y).is_equal_approx(500.0, 2.0)
 
@@ -532,7 +523,7 @@ func test_join_game_friends_panel_has_a_centred_title_and_shrinks_when_empty() -
 	SteamBridge._ok = was_ok
 	# Assert
 	var t := fp.find_child("HeadTitle", true, false) as Label
-	assert_str(t.text).is_equal("Friends")
+	assert_str(t.text).is_equal("Players")
 	assert_int(t.horizontal_alignment).is_equal(HORIZONTAL_ALIGNMENT_CENTER)
 	assert_bool(fp.empty.visible).is_true()
 	assert_float(fp.size.y).is_less(FriendsPanel.RECT.size.y / 2.0)
@@ -541,7 +532,7 @@ func test_join_game_friends_panel_has_a_centred_title_and_shrinks_when_empty() -
 func test_join_game_title_stays_centred_without_a_count() -> void:
 	SteamBridge.fake_friends = []
 	var fp := FriendsPanel.new(func(_f): pass)
-	_host().add_child(fp)
+	host_control().add_child(fp)
 	await await_idle_frame()
 	await await_idle_frame()
 	var t := fp.find_child("HeadTitle", true, false) as Label

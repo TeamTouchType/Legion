@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## 2026-11-10: the Divine Serpent 30-damage combo is gone from the cards, so the tests that played it
 ## for real were removed; FxSerpent stays reachable only through hand-built events.
 ## B5 (owner feedback 2026-10-20): a Divine Serpent whose On Summon destroys it in the same batch must be
@@ -24,13 +24,6 @@ func _serpent_batch() -> Array:
 	return events
 
 
-func _screen() -> GameScreen:
-	var gs: GameScreen = auto_free(GameScreen.new())
-	gs.size = Vector2(1600, 1000)
-	add_child(gs)
-	return gs
-
-
 func _first(plan: Array, prefix: String) -> Dictionary:
 	for s in plan:
 		if String(s["tag"]).begins_with(prefix):
@@ -38,13 +31,11 @@ func _first(plan: Array, prefix: String) -> Dictionary:
 	return {}
 
 
-
-
 func test_summoned_serpent_ghost_is_visible_in_its_slot() -> void:
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	gs.fx.play(_serpent_batch(), {})
-	await await_millis(int(FxPlayer.TRANSIENT_HOLD * 0.8 * 1000.0 * UIStyle.dur(1.0)) + 60)
+	await await_millis(int(FxBatchPlanner.TRANSIENT_HOLD * 0.8 * 1000.0 * UIStyle.dur(1.0)) + 60)
 	var slot_c := gs.fx_slot_global_rect(0, "unit", 4).get_center()
 	var found := false
 	for n in gs.fx_layer.get_children():

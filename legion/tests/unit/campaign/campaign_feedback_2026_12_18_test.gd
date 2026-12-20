@@ -61,14 +61,14 @@ func _rewards_peek(kind: String = "combat", sz: Vector2 = CampaignMapScreen.STAG
 	return s
 
 
-func _release(node: CampaignMapScreen.MapRoom) -> void:
+func _release(node: MapRoom) -> void:
 	var ev := InputEventMouseButton.new()
 	ev.button_index = MOUSE_BUTTON_LEFT
 	ev.pressed = false
 	node._gui_input(ev)
 
 
-func _char_amt(node: CampaignMapScreen.MapRoom) -> float:
+func _char_amt(node: MapRoom) -> float:
 	var v = ((node.card as CanvasItem).material as ShaderMaterial).get_shader_parameter("char_amt")
 	return float(v) if v != null else 0.0
 
@@ -111,7 +111,7 @@ func test_the_draft_card_is_closed_once_the_draft_is_done() -> void:
 func test_the_room_with_open_rewards_shows_the_present_unburnt() -> void:
 	for kind in ["combat", "elite"]:
 		var s := _rewards_peek(kind)
-		var node: CampaignMapScreen.MapRoom = s.rooms[s.open_room]
+		var node: MapRoom = s.rooms[s.open_room]
 		assert_str(node.frame.mark).override_failure_message(kind).is_equal("gift")
 		assert_float(_char_amt(node)).override_failure_message(kind).is_equal(0.0)
 		assert_bool(node.visited).is_false()
@@ -123,7 +123,7 @@ func test_the_room_with_open_rewards_shows_the_present_unburnt() -> void:
 
 func test_a_rest_still_open_keeps_its_own_back_under_the_present() -> void:
 	var s := _rewards_peek("rest")
-	var node: CampaignMapScreen.MapRoom = s.rooms[s.open_room]
+	var node: MapRoom = s.rooms[s.open_room]
 	assert_str(node.frame.mark).is_equal("gift")
 	assert_object((node.card as TextureRect).texture).is_same(node.back_tex)
 
@@ -134,7 +134,7 @@ func test_clicking_the_present_card_returns_to_the_rewards() -> void:
 	var entered := [0]
 	s.peek_closed.connect(func(): back[0] += 1)
 	s.room_chosen.connect(func(_id): entered[0] += 1)
-	var node: CampaignMapScreen.MapRoom = s.rooms[s.open_room]
+	var node: MapRoom = s.rooms[s.open_room]
 	_release(node)
 	assert_int(back[0]).is_equal(1)
 	assert_int(entered[0]).is_equal(0)
@@ -153,8 +153,8 @@ func test_the_other_rooms_done_keep_the_check_beside_the_present() -> void:
 	s.peek = true
 	s.open_room = b
 	_show(s, CampaignMapScreen.STAGE)
-	assert_str((s.rooms[a] as CampaignMapScreen.MapRoom).frame.mark).is_equal("check")
-	assert_str((s.rooms[b] as CampaignMapScreen.MapRoom).frame.mark).is_equal("gift")
+	assert_str((s.rooms[a] as MapRoom).frame.mark).is_equal("check")
+	assert_str((s.rooms[b] as MapRoom).frame.mark).is_equal("gift")
 
 
 func test_once_the_rewards_are_done_the_room_burns_then_gets_the_check() -> void:
@@ -166,7 +166,7 @@ func test_once_the_rewards_are_done_the_room_burns_then_gets_the_check() -> void
 	r.current = id
 	r._arrive(id)
 	var s := _screen(r)
-	var node: CampaignMapScreen.MapRoom = s.rooms[id]
+	var node: MapRoom = s.rooms[id]
 	# Before the burn: the present, unburnt, and not a way back (nothing is left to pick).
 	assert_str(node.frame.mark).is_equal("gift")
 	assert_bool(node.leads_back).is_false()
@@ -197,7 +197,7 @@ func test_the_way_back_wears_the_other_bar_icons_colour() -> void:
 func test_the_present_and_the_check_on_a_card_share_the_bar_icons_colour() -> void:
 	var s := _screen(_run())
 	var deck := s.find_child("DeckButton", true, false) as GiltIconButton
-	assert_object(CampaignMapScreen.MARK_COL).is_equal(deck.color)
+	assert_object(MapRoom.MARK_COL).is_equal(deck.color)
 
 
 func test_the_draft_icons_lines_are_as_thin_as_its_neighbours() -> void:
@@ -264,7 +264,7 @@ func test_the_map_follows_a_window_that_changes_shape() -> void:
 func test_a_hovered_rooms_preview_stays_at_the_bottom_right_of_a_wide_window() -> void:
 	var s := _screen(_run(), false, "rewards", Vector2(2389, 1000))
 	await await_idle_frame()
-	(s.rooms[s.run.reachable()[0]] as CampaignMapScreen.MapRoom).set_hover(true)
+	(s.rooms[s.run.reachable()[0]] as MapRoom).set_hover(true)
 	var r := s.preview.get_global_rect()
 	var menu := s.menu_cog.get_global_rect()
 	assert_bool(s.preview.visible).is_true()
@@ -279,4 +279,4 @@ func test_a_question_room_just_done_shows_no_present_before_it_flips() -> void:
 	r.current = id
 	r._arrive(id)
 	var s := _screen(r)
-	assert_str((s.rooms[id] as CampaignMapScreen.MapRoom).frame.mark).is_equal("")
+	assert_str((s.rooms[id] as MapRoom).frame.mark).is_equal("")

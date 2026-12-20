@@ -1,7 +1,7 @@
 class_name CardRulesBack
 extends RefCounted
 ## The card's rules back: the side a card turns to when it flips (hover off the field, the deck builder's and
-## pile lists' floating previews, the draft panes). Drawn by GiltCardFace.draw_rules_back (which forwards here).
+## pile lists' floating previews, the draft panes).
 ##
 ## Owner, 10 Dec 2026 ("slightly redesign the card backs, please follow these designs": "A · Ribbon Headers, each
 ## title sits on a ribbon that fades out from a solid colour edge"): the art faint under a dark wash, the
@@ -83,15 +83,9 @@ static func draw(pt: CardPainter) -> void:
 	pt.ci.draw_colored_polygon(pts, GiltCardFace.BACK_FILL)
 	var t := CardArt.texture_for(v)
 	if t != null:
-		var ts := Vector2(t.get_size())
-		var kk := maxf(face.size.x / ts.x, face.size.y / ts.y)
-		var vis := face.size / (ts * kk)
-		var off := (Vector2.ONE - vis) / 2.0
-		var uvs := PackedVector2Array()
-		for p in pts:
-			uvs.append(off + (p / face.size) * vis)
-		pt.ci.draw_colored_polygon(pts, Color(0.9, 0.84, 0.78, 0.46), uvs, t)
-	GiltCardFace._vgrad_in(pt, face, rad, [[0.0, 0.651], [0.6, 0.922], [1.0, 0.922]], GiltCardFace.BACK_FILL)
+		pt.ci.draw_colored_polygon(pts, Color(0.9, 0.84, 0.78, 0.46),
+			CardGeometry.uvs_in(pts, face, CardGeometry.cover_uv(t.get_size(), face.size)), t)
+	GiltCardFace.vgrad_in(pt, face, rad, [[0.0, 0.651], [0.6, 0.922], [1.0, 0.922]], GiltCardFace.BACK_FILL)
 	var cat := String(v.get("category", "unit"))
 	var b := GiltCardFace.BORDER
 	GiltDraw.tex(pt.ci, Gilt.part_for("border", cat), Rect2(b.position * m, b.size * m))
@@ -151,16 +145,8 @@ static func _ribbon(pt: CardPainter, it: Dictionary, at: Vector2) -> void:
 	if pt.tracing:
 		var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		pt.trace.append(["line", txt, fs, Vector2(tx, base_y), tw * xk, HORIZONTAL_ALIGNMENT_LEFT, xk, "ribbon"])
-	var back := pt._xf
-	if xk < 0.999:
-		pt.ci.draw_set_transform_matrix(back * Transform2D(0.0, Vector2(xk, 1.0), 0.0, Vector2(tx, 0.0)))
-		tx = 0.0
-	pt.ci.draw_string(font, Vector2(tx, base_y + maxf(0.5, fs * 0.06)), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
-		Color(0, 0, 0, 0.55), TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, pt.text_os)
-	pt.ci.draw_string(font, Vector2(tx, base_y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, TITLE_INK,
-		TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, pt.text_os)
-	if xk < 0.999:
-		pt.ci.draw_set_transform_matrix(back)
+	CardPainter.line_condensed(pt.ci, pt.xf, font, Vector2(tx, base_y), txt, fs, TITLE_INK, xk, pt.text_os,
+		Color(0, 0, 0, 0.55), maxf(0.5, fs * 0.06))
 
 
 ## The ribbon itself in `r` on any canvas item (shared with GiltRibbonHeader, the details pane's and the Card Details
@@ -290,7 +276,7 @@ static func layout_k(v: Dictionary, sections: Array, w: float, m: float, k: floa
 ## The back's items at body scale `s` (px per master unit) and head scale `hs` (the name, the race line, the
 ## divider and the ribbons; < 0: the same as `s`). Each item: kind ("name", "sub", "rule", "head" = a ribbon,
 ## "text"), h, gap (below it), and per kind its font, size "fs", text and colours.
-static func layout_at(v: Dictionary, sections: Array, w: float, s: float, m: float, hs: float = -1.0) -> Dictionary:
+static func layout_at(v: Dictionary, sections: Array, w: float, s: float, _m: float, hs: float = -1.0) -> Dictionary:
 	if hs < 0.0:
 		hs = s
 	var items: Array = []

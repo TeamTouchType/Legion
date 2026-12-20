@@ -1,8 +1,6 @@
 class_name FxFizzle
 extends Control
-## Owner feedback of 14 Dec 2026 (#23): "a sound effect for an effect being activated but not resolving, i.e. snow
-## tiger paladin prevents contracted sweeper, or plan B prevents a battle from resolving ... like a shutdown/fizzle".
-## The look of a "fizzle" event (EffectEngine.fizzle_fx) on the card it fizzles on: the card drains to a cold grey
+## The look of a "fizzle" event (EffectEngine.fizzle_fx: an effect was used but did not resolve) on the card it fizzles on: the card drains to a cold grey
 ## and recovers, a few sparks gutter out, and a short wisp of grey smoke curls up off it. About LENGTH seconds,
 ## presentation only and click-through. Under reduce motion: the grey drain only (no smoke, no sparks).
 ## FxPlayer schedules it (and the "effect_fizzle" cue, Sfx.for_fx) and frees it through finish_all().
@@ -32,7 +30,7 @@ var _seeds: Array[float] = []
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for i in PUFFS * 3 + SPARKS * 2:
+	for i in PUFFS * 3 + SPARKS:
 		_seeds.append(randf())
 
 
@@ -44,14 +42,10 @@ func _set_t(v: float) -> void:
 ## Plays the fizzle look on the board card at `at` ({"p", "zone", "slot"}) through FxPlayer `fx`. Nothing when the
 ## slot is empty or not on screen.
 static func play(fx: FxPlayer, at: Dictionary) -> void:
-	if at.is_empty() or fx.screen == null:
+	var card := fx.slot_card(at)
+	if card == null or not card.w.visible:
 		return
-	var it: Dictionary = fx.screen.fx_slot_item(int(at.get("p", 0)), String(at.get("zone", "unit")), int(at.get("slot", 0)))
-	if it.is_empty():
-		return
-	var w: CardWidget = it["widget"]
-	if not w.visible:
-		return
+	var w := card.w
 	# The drain: the card loses its colour, then comes back.
 	# Colour channels only: the card's alpha may belong to another effect running on it.
 	fx.add_cleanup_on(w, func(c: CardWidget) -> void:
@@ -77,10 +71,7 @@ static func play(fx: FxPlayer, at: Dictionary) -> void:
 	art.size = fx.fx_pos(rect.end) - a
 	art.z_as_relative = false
 	art.z_index = UiLayers.FX
-	fx.add_node(art)
-	var tw := fx.tail_tween()
-	tw.tween_property(art, "t", 1.0, UIStyle.dur(LENGTH))
-	tw.tween_callback(fx.free_node.bind(art))
+	fx.play_t(art, LENGTH, null, true)
 
 
 func _draw() -> void:

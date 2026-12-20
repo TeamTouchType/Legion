@@ -1,13 +1,7 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## L9 (owner feedback 2026-11-05): Hypnotise's control events glide the unit to its new zone with a
 ## violet swirl (FxControlMove) and play their own sound once; a unit sent to Spent on its return
 ## swirls in its old zone and flies to the pile.
-
-func _screen() -> GameScreen:
-	var gs: GameScreen = auto_free(GameScreen.new())
-	gs.size = Vector2(1600, 1000)
-	add_child(gs)
-	return gs
 
 
 func _tags(plan: Array, prefix: String) -> Array:
@@ -16,7 +10,7 @@ func _tags(plan: Array, prefix: String) -> Array:
 
 func test_taking_control_glides_the_unit_with_one_steal_sound() -> void:
 	# Arrange
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var ev := [{"k": "control", "from": {"p": 1, "zone": "unit", "slot": 2}, "to": {"p": 0, "zone": "unit", "slot": 5},
 		"p": 0, "id": 13, "back": false}]
@@ -31,7 +25,7 @@ func test_taking_control_glides_the_unit_with_one_steal_sound() -> void:
 
 
 func test_a_return_to_spent_swirls_and_flies_to_the_pile_without_a_destroy_sound() -> void:
-	var gs := _screen()
+	var gs := game_screen()
 	await await_idle_frame()
 	var ev := [{"k": "control", "from": {"p": 0, "zone": "unit", "slot": 5}, "to": {}, "p": 1, "id": 13, "back": true, "dest": "spent"}]
 	gs.fx.play(ev, {})

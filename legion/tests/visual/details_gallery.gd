@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://src/dev/dev_driver.gd"
 ## Visual gallery for CardDetailsPanel and the PlayerPlate AP slots (F02-06 / F02-08).
 ## Run WINDOWED (needs a renderer):
 ##   godot --path legion -s res://tests/visual/details_gallery.gd -- <out dir>
@@ -8,10 +8,9 @@ extends SceneTree
 const SIDEBAR_W := 340
 const REGION_H := 470
 
-var out_dir := "user://details_gallery"
 
-
-func _initialize() -> void:
+func _prepare() -> void:
+	out_dir = "user://details_gallery"
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		out_dir = args[0]

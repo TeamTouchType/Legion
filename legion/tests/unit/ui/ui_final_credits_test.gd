@@ -13,7 +13,7 @@ var _opened: Array = []
 
 
 func after_test() -> void:
-	MainMenu.link_opener = MainMenu.default_link_opener
+	CreditsView.link_opener = CreditsView.open_in_browser
 
 
 func _bodies(n: Node, out: Array) -> void:
@@ -24,7 +24,7 @@ func _bodies(n: Node, out: Array) -> void:
 
 
 func test_credits_body_is_comfortably_readable() -> void:
-	var cv: Control = auto_free(MainMenu.credits_view())
+	var cv: Control = auto_free(CreditsView.new())
 	var lines := []
 	_bodies(cv, lines)
 	assert_int(lines.size()).is_greater(5)
@@ -45,7 +45,7 @@ func _shown(n: Node, out: Array) -> void:
 
 
 func test_no_raw_url_path_is_printed() -> void:
-	var cv: Control = auto_free(MainMenu.credits_view())
+	var cv: Control = auto_free(CreditsView.new())
 	var texts := []
 	_shown(cv, texts)
 	assert_int(texts.size()).is_greater(5)
@@ -55,8 +55,8 @@ func test_no_raw_url_path_is_printed() -> void:
 
 
 func test_every_credit_link_is_https_and_opens_on_click() -> void:
-	MainMenu.link_opener = func(u: String) -> void: _opened.append(u)
-	var cv: Control = auto_free(MainMenu.credits_view())
+	CreditsView.link_opener = func(u: String) -> void: _opened.append(u)
+	var cv: Control = auto_free(CreditsView.new())
 	var lines := []
 	_bodies(cv, lines)
 	var urls := []

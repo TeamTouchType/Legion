@@ -107,7 +107,6 @@ func test_a_click_marks_no_card_selected() -> void:
 		assert_bool(cw.selected).is_false()
 		assert_int(cw.z_index).is_equal(0)
 		assert_float(cw.modulate.a).is_equal_approx(1.0, 0.001)
-	assert_int(o.selected).is_equal(-1)
 
 
 func test_folded_cards_take_no_more_clicks() -> void:
@@ -208,3 +207,18 @@ func test_basic_picker_keeps_the_choice_and_the_now_card() -> void:
 	assert_str(String(p.chosen().get("type", ""))).is_equal("Fire")
 	assert_str(String(p.current().get("type", ""))).is_equal("Water")
 	assert_str((p.find_child("Copies", true, false) as Label).text).contains("6")
+
+
+## A card claimed while the offer still flips open: the others fold away and none flips back in.
+func test_a_folded_card_stays_folded_while_the_offer_is_still_opening() -> void:
+	var motion := UIStyle.reduce_motion
+	UIStyle.reduce_motion = false
+	var o := _offer(5)
+	add_child(o)
+	o.reveal()
+	await get_tree().create_timer(0.05).timeout
+	o.claim(0)
+	o.fold_others(0, 0.3)
+	await get_tree().create_timer(0.9).timeout
+	UIStyle.reduce_motion = motion
+	assert_array(o.cards.map(func(w): return snappedf(w.modulate.a, 0.01))).is_equal([1.0, 0.0, 0.0, 0.0, 0.0])

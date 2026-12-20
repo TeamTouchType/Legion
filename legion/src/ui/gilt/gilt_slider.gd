@@ -3,6 +3,7 @@ extends Range
 ## Gilt slider: a 2 px dark track, a dark-to-pale gold fill up to the value and an 18 px gradient diamond
 ## knob with a soft warm glow (settings volumes). Drag or click anywhere on it; the wheel steps it.
 
+## The mouse let go of the knob (a wheel step is not a drag).
 signal drag_ended
 
 var _drag := false
@@ -19,6 +20,11 @@ func _init(w: float = 170.0) -> void:
 	value_changed.connect(func(_v): queue_redraw())
 	mouse_entered.connect(func(): _hover = true; queue_redraw())
 	mouse_exited.connect(func(): _hover = false; queue_redraw())
+
+
+## True while the mouse holds the knob: `value` is then still on its way.
+func is_dragging() -> bool:
+	return _drag
 
 
 func _track() -> Rect2:
@@ -58,7 +64,7 @@ func _draw() -> void:
 	var fx := t.position.x + t.size.x * k
 	if fx > t.position.x:
 		GiltDraw.hline(self, Vector2(t.position.x, t.get_center().y), Vector2(fx, t.get_center().y),
-			Color("8a6230"), Color("f3dda4"), 2.0)
+			Gilt.GOLD_GRAD[2], Gilt.GOLD_L, 2.0)
 	var c := Vector2(fx, size.y / 2.0)
 	var glow := 0.55 if (_hover or _drag) else 0.4
 	for i in 3:

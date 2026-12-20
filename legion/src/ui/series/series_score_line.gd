@@ -15,7 +15,7 @@ func _init(names: Array = ["You", ""], scores: Array = [0, 0], best_of: int = 3,
 	add_theme_constant_override("separation", gap)
 	alignment = BoxContainer.ALIGNMENT_CENTER
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var need := maxi(1, best_of / 2 + 1)
+	var need := maxi(1, int(best_of / 2.0) + 1)
 	var l := Gilt.eyebrow(String(names[0]), 15, Gilt.PARCH, 2.0)
 	l.name = "LeftName"
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER

@@ -93,7 +93,8 @@ func test_every_deck_of_the_game_loads_and_can_be_played() -> void:
 	# Assert: the file is there, and every deck's cards (and main card) exist.
 	assert_bool(decks.is_empty()).override_failure_message("data/campaign_decks.json missing or empty").is_false()
 	for dk in decks:
-		assert_str(CampaignDecks.problem(dk)).is_empty()
+		for id in dk["main"] + dk["extra"]:
+			assert_bool(CardDB.has(int(id))).override_failure_message("%s: unknown card %d" % [dk["id"], int(id)]).is_true()
 		assert_bool(int(dk["main_card"]) in (dk["main"] + dk["extra"])).override_failure_message("%s: main card not in the deck" % dk["id"]).is_true()
 		assert_int(int(dk["tier"])).is_between(1, CampaignDecks.BOSS_TIER)
 	# 4 combat and 2 elite decks per floor, 3 bosses (owner).
@@ -368,11 +369,11 @@ func test_a_won_fight_lists_claim_draft_and_remove_with_nothing_pending() -> voi
 	var s := _won_fight("CLAIMLIST")
 	var v: Dictionary = s.view_for(0)["rewards"]
 	assert_array(v["kinds"]).is_equal(["claim", "draft", "remove"])
-	assert_bool(GameRewardPanels.pending_kind(v) == "").is_true()
+	assert_bool(RewardRules.pending_kind(v) == "").is_true()
 	assert_int((v["spoils"] as Array).size()).is_equal(3)
 	# Owner, 10 Dec 2026: the series' category pennants, not one "All cards".
 	assert_array(v["types"]).is_equal(Series.REWARD_TYPES)
-	assert_int(GameRewardPanels.cost_of("claim", v)).is_equal(0)
+	assert_int(RewardRules.cost_of("claim", v)).is_equal(0)
 
 
 func test_claim_reward_is_free_and_taken_once() -> void:
@@ -396,7 +397,7 @@ func test_campaign_draft_offers_cards_of_the_chosen_category_for_gold() -> void:
 	assert_str(s.submit(0, {"t": "reward_type", "category": "all"})).is_not_equal("")
 	assert_str(s.submit(0, {"t": "reward_type", "category": "unit"})).is_equal("")
 	assert_int(int(s.rewards[0]["left"])).is_equal(gold - int(s.reward_costs()["draft"]))
-	var pool := Series.reward_pool("unit")
+	var pool := CardOffers.pool("unit")
 	var offer: Array = s.rewards[0]["offer"]
 	assert_int(offer.size()).is_equal(3)
 	for id in offer:
@@ -405,14 +406,6 @@ func test_campaign_draft_offers_cards_of_the_chosen_category_for_gold() -> void:
 	assert_str(s.submit(0, {"t": "reward_claim", "index": 0})).is_not_equal("")
 	assert_str(s.submit(0, {"t": "reward_add", "index": 0})).is_equal("")
 	assert_str(s.submit(0, {"t": "reward_claim", "index": 0})).is_equal("")
-
-
-func test_the_all_pool_holds_every_draftable_category() -> void:
-	var cats := {}
-	for id in Series.reward_pool("all"):
-		cats[String(CardDB.get_def(int(id))["category"])] = true
-	for c in ["unit", "spell", "trap", "power", "fusion", "arcane", "spirit"]:
-		assert_bool(cats.has(c)).override_failure_message(c).is_true()
 
 
 func test_a_run_won_by_beating_the_boss_shows_the_last_floor_on_its_page() -> void:
@@ -441,16 +434,16 @@ func test_nothing_left_once_the_reward_is_claimed_and_the_gold_is_spent() -> voi
 	s.rewards[0]["left"] = int(s.reward_costs()["draft"])   # gold for one draft only
 	var deck: Array = s.decks[0].map(func(i): return Series.card_summary(int(i)))
 	var v: Dictionary = s.view_for(0)["rewards"]
-	assert_bool(GameRewardPanels.nothing_left(v, deck)).is_false()
+	assert_bool(RewardRules.nothing_left(v, deck)).is_false()
 	assert_str(s.submit(0, {"t": "reward_claim", "index": 0})).is_equal("")
 	assert_str(s.submit(0, {"t": "reward_type", "category": "spell"})).is_equal("")
 	v = s.view_for(0)["rewards"]
-	assert_bool(GameRewardPanels.nothing_left(v, deck)).is_false()      # the drafted offer waits for its pick
+	assert_bool(RewardRules.nothing_left(v, deck)).is_false()      # the drafted offer waits for its pick
 	assert_str(s.submit(0, {"t": "reward_add", "index": 0})).is_equal("")
 	deck = s.decks[0].map(func(i): return Series.card_summary(int(i)))
 	v = s.view_for(0)["rewards"]
 	assert_int(int(v["left"])).is_equal(0)
-	assert_bool(GameRewardPanels.nothing_left(v, deck)).is_true()
+	assert_bool(RewardRules.nothing_left(v, deck)).is_true()
 	assert_str(s.stage).is_equal(Series.STAGE_REWARDS)                 # Continue (reward_finish) leaves
 
 

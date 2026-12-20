@@ -69,8 +69,7 @@ func test_c020_the_optional_any_buff_pick_can_be_skipped() -> void:
 
 ## 2026-12-09 (owner): the status texts are the sheet's verbatim for every viewer (no "you" / "your opponent" re-wording).
 func test_status_help_is_the_same_for_every_viewer() -> void:
-	assert_str(StatusHelp.describe("poison", true)).is_equal(String(CardDB.STATUS_HELP["poison"]))
-	assert_str(StatusHelp.describe("poison", false)).is_equal(String(CardDB.STATUS_HELP["poison"]))
+	assert_str(StatusHelp.describe("poison")).is_equal(String(CardDB.STATUS_HELP["poison"]))
 
 
 func test_card_views_say_whose_card_it_is() -> void:

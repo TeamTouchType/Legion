@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 
 
 func _tile() -> Array:
-	var t: GameDetails.MethodTile = auto_free(GameDetails.MethodTile.new())
+	var t: GameFusionPicker.MethodTile = auto_free(GameFusionPicker.MethodTile.new())
 	add_child(t)
 	var b := UIStyle.button("Cast", 14)
 	t.col.add_child(b)
@@ -17,7 +17,7 @@ func _tile() -> Array:
 
 func test_hover_lights_the_rim_and_the_button_together() -> void:
 	var r := _tile()
-	var t: GameDetails.MethodTile = r[0]
+	var t: GameFusionPicker.MethodTile = r[0]
 	var b: Button = r[1]
 	t.set_hover(true)
 	var sb := t.get_theme_stylebox("panel") as StyleBoxFlat
@@ -29,7 +29,7 @@ func test_hover_lights_the_rim_and_the_button_together() -> void:
 
 func test_click_on_the_tile_picks_the_method() -> void:
 	var r := _tile()
-	var t: GameDetails.MethodTile = r[0]
+	var t: GameFusionPicker.MethodTile = r[0]
 	var e := InputEventMouseButton.new()
 	e.button_index = MOUSE_BUTTON_LEFT
 	e.pressed = true
@@ -38,4 +38,4 @@ func test_click_on_the_tile_picks_the_method() -> void:
 
 
 func test_method_card_is_150_px_wide() -> void:
-	assert_float(GameDetails.METHOD_CARD.x).is_equal(150.0)
+	assert_float(GameFusionPicker.METHOD_CARD.x).is_equal(150.0)

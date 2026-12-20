@@ -2,11 +2,21 @@ extends GdUnitTestSuite
 ## Bot v2 (owner, 8 Dec 2026: "plan moves ahead ... knowledge of opponent's cards it's seen ... what their
 ## traps could be ... hard to beat"): the belief copy, the possible worlds and the whole-turn planner.
 
+const BotBudget := preload("res://tests/helpers/bot_budget.gd")
+
 const BOT := 1
 const HUMAN := 0
 const SEEDS := [1, 2, 3]
 const DAMAGE_CONVERSION := 47      # Trap, cost 1
 const LONE_WARRIOR := 38           # Unit, cost 2, 24/16
+
+
+func before_test() -> void:
+	BotBudget.brisk()
+
+
+func after_test() -> void:
+	BotBudget.restore()
 
 
 ## Bot (seat 1) to move in its turn-2 Setup Phase.
@@ -77,7 +87,7 @@ func test_worlds_fill_the_opponents_hand_with_cards_it_is_known_to_own_first() -
 	var in_hand := 0
 	for i in 20:
 		# Act
-		var w := BotWorlds.sample(b, BOT, {LONE_WARRIOR: 2}, rng)
+		var w := BotWorlds.sample(b, BOT, {LONE_WARRIOR: 2}, rng, BotWeights.new())
 		var hand := 0
 		var all := 0
 		for u in w.cards:
@@ -103,7 +113,7 @@ func test_worlds_make_face_down_cards_spells_or_traps_and_prefer_traps_it_has_se
 	rng.seed = 9
 	var seen_trap := 0
 	for i in 20:
-		var w := BotWorlds.sample(b, BOT, {DAMAGE_CONVERSION: 1}, rng)
+		var w := BotWorlds.sample(b, BOT, {DAMAGE_CONVERSION: 1}, rng, BotWeights.new())
 		var cat := String(CardDB.get_def(int(w.cards[s]["id"]))["category"])
 		assert_bool(cat in ["spell", "trap"]).override_failure_message(cat).is_true()
 		if int(w.cards[s]["id"]) == DAMAGE_CONVERSION:
@@ -119,7 +129,7 @@ func test_worlds_never_read_the_real_hidden_cards() -> void:
 	assert_int(int(b.cards[h]["id"])).is_equal(BotBrain.PLACEHOLDER_ID)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
-	var w := BotWorlds.sample(b, BOT, {}, rng)
+	var w := BotWorlds.sample(b, BOT, {}, rng, BotWeights.new())
 	assert_bool(w.cards[h].get("hidden", false)).is_false()
 
 
@@ -177,3 +187,21 @@ func test_look_ahead_answers_the_bots_own_prompt_by_judging_it_not_by_taking_the
 	# Assert
 	assert_str(String(sim.cards[weak]["zone"])).is_not_equal("unit")
 	assert_str(String(sim.cards[a]["zone"])).is_equal("unit")
+
+
+## A stand-in must give nothing away: after make_fresh only the card's place is left of what it was. A field added to
+## GameCore._create_instance has to join one of the two.
+func test_a_stand_in_keeps_only_its_place() -> void:
+	# Arrange
+	const PLACE := ["uid", "owner", "ctl", "zone", "slot", "face_up", "stance", "summoned_turn", "summoned_phase", "attacked_turn",
+		"moved_turn", "opt", "orig_slot", "control_until", "set_turn"]
+	var m := TB.make()
+	var fresh: Dictionary = m.cards[m._create_instance(LONE_WARRIOR, 0)].duplicate(true)
+	var inst: Dictionary = fresh.duplicate(true)
+	for key: String in inst:
+		if not key in PLACE:
+			inst[key] = "what it was"
+	# Act
+	BotWorlds.make_fresh(inst, LONE_WARRIOR)
+	# Assert
+	assert_dict(inst).is_equal(fresh)

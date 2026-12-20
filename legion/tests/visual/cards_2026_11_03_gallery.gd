@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://src/dev/dev_driver.gd"
 ## Visual evidence for the 3 November 2026 main-deck card changes
 ## (design/card-database-update-2026-11-03.md): the new Trap Do Not Open Box and changed cards,
 ## drawn by the real CardWidget from MatchView.card_view of real match instances. Run WINDOWED:
@@ -11,7 +11,7 @@ const IDS := [191, 12, 21, 135, 45, 67]
 var _out_dir := "user://cards_2026_11_03"
 
 
-func _initialize() -> void:
+func _prepare() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		_out_dir = args[0]

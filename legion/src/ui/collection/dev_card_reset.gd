@@ -67,15 +67,15 @@ static func summary(r: Dictionary) -> String:
 
 
 ## Shows the toast for reset `r` over `host`'s screen (the outermost Control above it), replacing one already there.
-static func show_toast(host: Node, r: Dictionary) -> Toast:
+static func show_toast(host: Node, r: Dictionary) -> ResetToast:
 	var screen: Node = host
 	while screen.get_parent() is Control:
 		screen = screen.get_parent()
-	var old := screen.get_node_or_null(Toast.NODE_NAME)
+	var old := screen.get_node_or_null(ResetToast.NODE_NAME)
 	if old != null:
 		screen.remove_child(old)
 		old.queue_free()
-	var t := Toast.new()
+	var t := ResetToast.new()
 	screen.add_child(t)
 	t.show_reset(r)
 	return t
@@ -83,7 +83,7 @@ static func show_toast(host: Node, r: Dictionary) -> Toast:
 
 ## The dev toast: a dark pill at the bottom centre (above the deck builder's undo toast when that shows) with a DEV tag, the
 ## reset icon, the card's name and what went. Rises in, stays LIFE_S, fades; a click dismisses it.
-class Toast extends PanelContainer:
+class ResetToast extends PanelContainer:
 	const NODE_NAME := "DevResetToast"
 	const HEIGHT := 48.0
 	## Gap to the screen's bottom (the deck builder's undo toast's place); with the undo toast showing it sits GAP above.
@@ -104,19 +104,7 @@ class Toast extends PanelContainer:
 		name = NODE_NAME
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		z_index = 40
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color("100d0bf2")
-		sb.border_color = Color(DEV_RED, 0.6)
-		sb.set_border_width_all(1)
-		sb.set_corner_radius_all(int(HEIGHT / 2.0))
-		sb.content_margin_left = 10
-		sb.content_margin_right = 22
-		sb.content_margin_top = 8
-		sb.content_margin_bottom = 8
-		sb.anti_aliasing = true
-		sb.shadow_color = Color(0, 0, 0, 0.5)
-		sb.shadow_size = 14
-		add_theme_stylebox_override("panel", sb)
+		add_theme_stylebox_override("panel", Toast.pill(Color(DEV_RED, 0.6), HEIGHT, 10.0, 22.0, 8.0))
 		custom_minimum_size = Vector2(0, HEIGHT)
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 10)
@@ -153,7 +141,7 @@ class Toast extends PanelContainer:
 		detail_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(detail_label)
 		gui_input.connect(func(e: InputEvent):
-			if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
+			if GiltPress.is_click(e):
 				_fade_out())
 
 	## Fills the toast for reset `r` and shows it (the clock starts).

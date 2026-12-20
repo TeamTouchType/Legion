@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://src/dev/dev_driver.gd"
 ## Dev capture tool for F05-03 (hover lift without text reflow). Run WINDOWED, like the game
 ## (canvas_items stretch, 1600x1000 base, expand); it quits itself:
 ##   godot --path legion -s res://tests/visual/card_lift_reflow.gd -- <output dir> <tag>
@@ -15,7 +15,7 @@ var _tag := "shot"
 var _uid := 700
 
 
-func _initialize() -> void:
+func _prepare() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		_out = args[0]

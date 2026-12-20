@@ -46,18 +46,3 @@ func test_chosen_cards_stay_two_to_a_row_in_a_narrower_row() -> void:
 		var card := (kids[0] as ChosenReward).card_px
 		assert_float(card.y / card.x).is_equal_approx(1.5, 0.01)
 		assert_float((kids[0] as Control).size.x * 2.0 + GameRewardPanels.CHOSEN_GAP.x).is_greater(row_w - 6.0)
-
-
-## Owner, 8 Dec 2026: "Picks left gems should use the empty gem image not darken them".
-func test_spent_picks_show_the_empty_gem_not_a_darkened_gold_gem() -> void:
-	# Arrange: 4 picks, 1 left
-	var p: PickPips = auto_free(PickPips.new())
-	p.total = 4
-	p.left = 1
-	# Act
-	var spent := p.slot_look(3)
-	var kept := p.slot_look(0)
-	# Assert
-	assert_object(spent["tex"]).is_same(ApGemRow.empty_texture())
-	assert_object(spent["mod"]).is_equal(Color.WHITE)
-	assert_object(kept["tex"]).is_same(Gilt.part("cost_gem"))

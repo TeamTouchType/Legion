@@ -1,14 +1,11 @@
-extends SceneTree
+extends "res://src/dev/dev_driver.gd"
 ## Boots the main scene and runs the L22 cursor gallery (src/dev/cursor_gallery_shots.gd) in it,
 ## without a command-line hook in main.gd. Run NOT headless:
 ##   godot --path legion -s res://src/dev/cursor_gallery_boot.gd -- <absolute dir> --cursor-shots
 ## "--cursor-shots" makes Main use the development save paths (as every *shots run).
 
 
-func _initialize() -> void:
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-	DisplayServer.window_set_size(Vector2i(1600, 1000))
-	root.size = Vector2i(1600, 1000)
+func _prepare() -> void:
 	_go.call_deferred()
 
 

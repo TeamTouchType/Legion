@@ -1,26 +1,17 @@
 class_name PostGameScreen
 extends Control
-## The post-game gem screen (owner, 9 Dec 2026, batch 4): VICTORY or DEFEAT over the battlefield, the series line
-## ("GAME 2 · BEST OF 3", "You 1 — 1 The Ashen Court"), the ruby in its halo and ring, "+50 GEMS" and Claim.
-## Layout, type and colours are the owner's design (Pencil frame "Gilt Post-Game C · Sockets · Victory",
-## victory.html, 1600 x 1000), drawn on a 1600 x 1000 stage scaled to fit the window like the other Gilt screens;
-## the backdrop and its grade cover the whole window. Defeat is the same layout over the burned-city backdrop, with
-## a colder grade and an ash title.
+## The post-game gem screen: VICTORY or DEFEAT over the battlefield, the series line ("GAME 2 · BEST OF 3", "You 1 — 1 The
+## Ashen Court"), the ruby in its halo and ring, "+50 GEMS" and Claim. Laid out on the 1600 x 1000 stage; the backdrop and its
+## grade cover the whole window. Defeat is the same layout over the burned-city backdrop, with a colder grade and an ash
+## title. At the top right the live gem count and the settings cog, as on the campaign map. The ring of little diamonds around
+## the gem turns slowly and the gem's halo breathes (both still under Reduced motion).
 ##
-## The design's faint balance in the top right is the live gem count (the gem art and the total, in the design's
-## "Gem Balance" pill) with the settings cog in a pill to its right, as on the campaign map; the cog opens Settings.
-## The ring of little diamonds around the gem turns slowly and the gem's halo breathes (both still under Reduce
-## motion).
-##
-## Claim: the gems are added to GemBank at once (exactly once: on Claim, or when the screen is freed unclaimed, so
-## a shown screen's gems are never lost), then they fly one by one from the gem to the count, a fixed
-## each leaving sooner after the last than the one before (leave_time: owner, 9 Dec 2026, batch 4, "exponentially
-## increase in speed for every gem", so a campaign's few hundred never drag: 50 gems about 2.4 s, 300 about 3.6 s),
-## FLIGHT_S each; each arrival adds one to the
-## count with a small pulse, and "+50" counts down as they leave. A click, Enter, Space or the gamepad's accept
-## button lands the rest at once. Reduce motion: no flight, the count runs up in REDUCED_COUNT_S. A short beat after
-## the last gem, `finished` is emitted; the screen then fades out and frees itself (callers need not free it; doing
-## so is safe).
+## Claim: the gems are added to GemBank at once (exactly once: on Claim, or when the screen is freed unclaimed, so a shown
+## screen's gems are never lost), then they fly one by one from the gem to the count, each leaving sooner after the last than
+## the one before (leave_time) and flying FLIGHT_S; each arrival adds one to the count with a small pulse, and "+50" counts
+## down as they leave. A click, Enter, Space or the gamepad's accept button lands the rest at once. Reduced motion: no flight,
+## the count runs up in REDUCED_COUNT_S. A short beat after the last gem, `finished` is emitted; the screen then fades out and
+## frees itself (callers need not free it; doing so is safe).
 ##
 ##   var pg := PostGameScreen.open(parent, {"won": true, "gems": 50, "kicker": "GAME 2 · BEST OF 3",
 ##       "left": "You", "score": "1 — 1", "right": "The Ashen Court"})
@@ -29,14 +20,14 @@ extends Control
 ## Options: "won" (bool), "gems" (int), "kicker", "left", "score", "right" (Strings; "" hides one), and the optional
 ## "key" (String): a payout key for GemBank.add_once (a multiplayer series' seat), so a payout is never made twice,
 ## or "keys" ({key: gems}, SeriesGems.payout: the series' games still unpaid, GemBank.add_once_many; it wins over "key"
-## and a game banked meanwhile, on a way out, is not paid again). "banked" (bool, owner 14 Dec 2026: the tutorial's first
+## and a game banked meanwhile, on a way out, is not paid again). "banked" (bool: the tutorial's first
 ## completion, TutorialReward): the gems were already added to GemBank; the screen only shows them landing (from the
 ## total less "gems" to the total) and pays nothing.
 
 ## The gems have all landed (a beat after the last one); the screen fades out and frees itself next.
 signal finished
 
-const STAGE := Vector2(1600, 1000)
+const STAGE := StageLayout.STAGE
 const ART_DIR := "res://assets/art/post_game/"
 const BACKDROP_VICTORY := ART_DIR + "backdrop_victory.webp"
 const BACKDROP_DEFEAT := ART_DIR + "backdrop_defeat.webp"
@@ -117,10 +108,11 @@ const FLIGHT_S := 0.6
 const SPAWN_FIRST_S := 0.07
 const SPAWN_DECAY := 0.97
 const SPAWN_MIN_S := 0.004
-## The longest the gems take to land, from Claim to the last landing (owner, 14 Dec 2026: gem rewards doubled, a run's
-## ~1,500 gems took about 7 s). Up to max_flights() gems each still fly alone at the pace above; a bigger amount flies
+## The longest the gems take to land, from Claim to the last landing. Up to max_flights() gems each still fly alone at the pace above; a bigger amount flies
 ## that many gems, each carrying its share, so the count climbs in bigger steps and lands within this.
 const LANDING_MAX_S := 3.0
+## A click this soon after Claim (s) is the second one of a double click: it does not end the flight.
+const CLICK_GUARD_S := 0.35
 ## The beat between the last gem landing and `finished`.
 const END_BEAT_S := 0.55
 ## Reduce motion: the count runs up in this long, whatever the amount.
@@ -143,13 +135,11 @@ const FLY_PX := 30.0
 const TEXT_CLEARANCE := 30.0
 const KICK_DECAY_S := 0.09
 ## The landing tick at most this often (s, on the screen's own clock) and how loud (dB): a soft patter, never a roll. A
-## big amount (gems carrying several each, LANDING_MAX_S) spaces its ticks a little wider still (owner, 14 Dec 2026: it
-## must not machine-gun); the last landing is louder (LAST_DB).
+## big amount (gems carrying several each, LANDING_MAX_S) spaces its ticks a little wider still; the last landing is louder (LAST_DB).
 const TICK_EVERY_S := 0.08
 const TICK_EVERY_BIG_S := 0.12
-# Owner, 11 Dec 2026: "the little tick sound that plays when you collect gems should be louder" (was -9 dB).
 const TICK_DB := -2.0
-## The last gem's landing chime (reward_pick), louder than the ticks (owner, 14 Dec 2026).
+## The last gem's landing chime (reward_pick), louder than the ticks.
 const LAST_DB := 1.0
 
 ## Victory and defeat looks: title gradient (top, middle, bottom; CSS 0deg: light at the bottom), its middle stop
@@ -208,6 +198,7 @@ var _spawned := 0
 var _landed := 0
 var _clock := 0.0
 var _life := 0.0
+var _claimed_at := 0.0
 var _kick := 0.0
 var _gem_kick := 0.0
 var _last_tick_t := -100.0
@@ -226,6 +217,9 @@ var _amount_gone := false
 var _count_row: HBoxContainer
 var _gem_pill: PanelContainer
 var _settle: SceneTreeTimer
+## The amount row's rise as the screen opens, and the count under Reduced motion: what ends them early stops them.
+var _row_tw: Tween
+var _count_tw: Tween
 
 
 ## Opens the screen over `parent` (full window) with `opts` (see the header) and returns it.
@@ -276,11 +270,7 @@ func _ready() -> void:
 	add_child(_backdrop)
 	_grade = Grade.new(look["wash"])
 	add_child(_grade)
-	stage = Control.new()
-	stage.name = "Stage"
-	stage.size = STAGE
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(stage)
+	stage = StageLayout.make(self)
 	_build_stage(look)
 	resized.connect(_fit)
 	_fit()
@@ -292,10 +282,10 @@ func _ready() -> void:
 
 
 func _build_stage(look: Dictionary) -> void:
-	var light := _radial("CentreLight", CENTRE_LIGHT, [look["light"], Color(look["light"], 0.0)], [0.0, 1.0])
+	var light := GiltDraw.glow_rect("CentreLight", CENTRE_LIGHT, [look["light"], Color(look["light"], 0.0)], [0.0, 1.0])
 	stage.add_child(light)
 	var hs: Array = look["halo"]
-	halo = _radial("GemHalo", HALO_RECT, hs, [0.0, 0.5, 1.0])
+	halo = GiltDraw.glow_rect("GemHalo", HALO_RECT, hs, [0.0, 0.5, 1.0])
 	halo.pivot_offset = HALO_RECT.size / 2.0
 	stage.add_child(halo)
 	ring = HaloRing.new()
@@ -326,7 +316,7 @@ func _build_stage(look: Dictionary) -> void:
 	title.position = Vector2(0, TITLE_TOP)
 	title.size = Vector2(STAGE.x, title.line_size().y)
 	stage.add_child(title)
-	var k := Gilt._label(kicker, KICKER_PX, look["kicker"], Gilt.font("l", SMALL_ITALIC_WEIGHT, KICKER_TRACK))
+	var k := Gilt.label(kicker, KICKER_PX, look["kicker"], Gilt.font("l", SMALL_ITALIC_WEIGHT, KICKER_TRACK))
 	k.name = "Kicker"
 	k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# Centred with its trailing tracking, as CSS centres it.
@@ -352,19 +342,6 @@ func _build_stage(look: Dictionary) -> void:
 	stage.add_child(flights)
 
 
-## A CSS radial gradient (circle) filling `rect`: `cols` at `offs` from the centre (0) to the edge (1).
-static func _radial(n: String, rect: Rect2, cols: Array, offs: Array) -> TextureRect:
-	var t := TextureRect.new()
-	t.name = n
-	t.texture = Grade.radial_texture(cols, offs)
-	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	t.stretch_mode = TextureRect.STRETCH_SCALE
-	t.position = rect.position
-	t.size = rect.size
-	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return t
-
-
 ## "You  1 — 1  The Ashen Court": Cormorant Garamond bold italic names, the score in Cinzel, centred.
 func _score_row() -> HBoxContainer:
 	var row := HBoxContainer.new()
@@ -379,9 +356,9 @@ func _score_row() -> HBoxContainer:
 			continue
 		var l: Label
 		if part[2]:
-			l = Gilt._label(String(part[1]), NAME_PX, Gilt.PARCH, Gilt.font("l", 700, 0.0))
+			l = Gilt.label(String(part[1]), NAME_PX, Gilt.PARCH, Gilt.font("l", 700, 0.0))
 		else:
-			l = Gilt._label(String(part[1]), SCORE_PX, Gilt.IVORY, Gilt.font("h", 600, 2.0))
+			l = Gilt.label(String(part[1]), SCORE_PX, Gilt.IVORY, Gilt.font("h", 600, 2.0))
 		l.name = String(part[0])
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(l)
@@ -390,7 +367,7 @@ func _score_row() -> HBoxContainer:
 
 ## "+50 GEMS": the amount in gilded Cinzel on a 76 px line, GEMS in spaced italic, both on the line's foot, the pair
 ## centred. As the amount counts down the pair stays centred (it glides to its new centre, _place_amount); it never
-## reads "+0": the group fades out as the last gem leaves (design review 1, M1 and m1).
+## reads "+0": the group fades out as the last gem leaves.
 func _amount() -> Control:
 	var row := Control.new()
 	row.name = "GemAmount"
@@ -412,7 +389,7 @@ func _amount() -> Control:
 	amount.trail = AMOUNT_TRACK
 	amount.refresh()
 	var gf := Gilt.font("l", SMALL_ITALIC_WEIGHT, GEMS_TRACK)
-	_unit = Gilt._label("GEMS", GEMS_PX, Gilt.GOLD, gf)
+	_unit = Gilt.label("GEMS", GEMS_PX, Gilt.GOLD, gf)
 	_unit.name = "GemsLabel"
 	# Measured from the font (a Label's minimum size is not known before it is in the tree); CSS counts the
 	# tracking after the last letter of both.
@@ -456,8 +433,8 @@ func _hide_amount() -> void:
 	if _amount_gone:
 		return
 	_amount_gone = true
-	var tw := create_tween()
-	tw.tween_property(_amount_row, "modulate:a", 0.0, UIStyle.dur(AMOUNT_FADE_S)).set_trans(Tween.TRANS_SINE)
+	_row_tw = UIStyle.retween(self, _row_tw)
+	_row_tw.tween_property(_amount_row, "modulate:a", 0.0, UIStyle.dur(AMOUNT_FADE_S)).set_trans(Tween.TRANS_SINE)
 
 
 ## The gem count (the design's "Gem Balance" pill: the gem and the total) and the settings cog in its own pill,
@@ -495,8 +472,7 @@ func _balance() -> HBoxContainer:
 	count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	h.add_child(count_label)
 	row.add_child(_gem_pill)
-	# The menu button in its own round container (#24), a true circle as tall as the gem pill (owner, 14 Dec 2026, #19: it
-	# sat in a 56 x 44 pill, the 28 px button plus the pill's 14 px sides, so its top and bottom were flat).
+	# The menu button in its own round container, a true circle as tall as the gem pill.
 	cog = MenuCog.new()
 	cog.ring_d = PILL_H
 	cog.ring_fill = PILL_FILL
@@ -565,9 +541,7 @@ func gem_centre() -> Vector2:
 
 
 func _fit() -> void:
-	var k := minf(size.x / STAGE.x, size.y / STAGE.y) if size.x > 0.0 and size.y > 0.0 else 1.0
-	stage.scale = Vector2(k, k)
-	stage.position = ((size - STAGE * k) / 2.0).floor()
+	var k := StageLayout.place(stage, size)
 	if _grade != null:
 		_grade.frame = Rect2(stage.position, STAGE * k)
 		_grade.size = size
@@ -597,6 +571,8 @@ func _intro() -> void:
 		c.position = to + (p[2] as Vector2)
 		c.modulate.a = 0.0
 		var t := create_tween().set_parallel(true)
+		if c == _amount_row:
+			_row_tw = t
 		t.tween_property(c, "modulate:a", 1.0, UIStyle.dur(0.5)).set_delay(UIStyle.dur(float(p[1])))
 		t.tween_property(c, "position", to, UIStyle.dur(0.6)).set_delay(UIStyle.dur(float(p[1]))) \
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -647,6 +623,7 @@ func claim() -> void:
 	claim_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_commit()
 	state = State.CLAIMING
+	_claimed_at = _life
 	_clock = 0.0
 	_spawned = 0
 	_landed = 0
@@ -656,9 +633,8 @@ func claim() -> void:
 		_landed_all()
 		return
 	if UIStyle.reduce_motion:
-		var tw := create_tween()
-		tw.tween_method(_count_to, 0.0, 1.0, REDUCED_COUNT_S)
-		tw.tween_callback(_landed_all)
+		_count_tw = UIStyle.ease_to(self, _count_tw, _count_to, 0.0, 1.0, REDUCED_COUNT_S)
+		_count_tw.tween_callback(_landed_all)
 
 
 ## Adds the gems to GemBank once (Claim, or an unclaimed screen being freed).
@@ -709,13 +685,13 @@ static func max_flights() -> int:
 
 ## How many gems fly for an amount of `gems`: one each up to max_flights() (today's pace), then max_flights() gems
 ## carrying the amount between them.
-static func flight_count(gems: int) -> int:
-	return clampi(gems, 0, max_flights())
+static func flight_count(gem_count: int) -> int:
+	return clampi(gem_count, 0, max_flights())
 
 
 ## Seconds from Claim to the last landing for `gems` (0 for none): never more than LANDING_MAX_S.
-static func landing_time(gems: int) -> float:
-	var n := flight_count(gems)
+static func landing_time(gem_count: int) -> float:
+	var n := flight_count(gem_count)
 	return 0.0 if n <= 0 else leave_time(n - 1) + FLIGHT_S
 
 
@@ -741,7 +717,7 @@ func _fly(_delta: float) -> void:
 
 ## A new flight leaving at `t0`: from the gem (a little scattered) out in a burst up and to the right, then curving
 ## into the count. The burst and the approach keep right of the kicker and the score line, so no gem crosses the
-## text (design review 1, m3).
+## text.
 func _new_flight(t0: float) -> Dictionary:
 	var p0 := gem_centre() + Vector2(_rng.randf_range(-34.0, 34.0), _rng.randf_range(-22.0, 22.0))
 	var a := deg_to_rad(_rng.randf_range(-62.0, -14.0))
@@ -772,6 +748,8 @@ func _land() -> void:
 func skip() -> void:
 	if state != State.CLAIMING:
 		return
+	if _count_tw != null:
+		_count_tw.kill()
 	flights.clear()
 	_spawned = _flights_n
 	_landed = _flights_n
@@ -833,12 +811,13 @@ func _input(e: InputEvent) -> void:
 			skip()
 
 
-## A click anywhere but the cog lands the flying gems at once.
+## A click anywhere but the cog lands the flying gems at once (CLICK_GUARD_S after Claim).
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and (e as InputEventMouseButton).pressed \
 			and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT and state == State.CLAIMING:
 		accept_event()
-		skip()
+		if _life - _claimed_at >= CLICK_GUARD_S:
+			skip()
 
 
 # ---------------------------------------------------------------- parts
@@ -854,22 +833,8 @@ class Grade extends Control:
 		name = "BackdropGrade"
 		wash = p_wash
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_tex = Grade.radial_texture([Color(PostGameScreen.GRADE_EDGE, 0.0), Color(PostGameScreen.GRADE_EDGE, 0.0),
-			PostGameScreen.GRADE_EDGE], [0.0, PostGameScreen.GRADE_INNER_STOP, 1.0])
-
-	## A radial gradient texture: `cols` at `offs` (0 centre .. 1 edge of the square), the last colour beyond.
-	static func radial_texture(cols: Array, offs: Array) -> GradientTexture2D:
-		var g := Gradient.new()
-		g.offsets = PackedFloat32Array(offs)
-		g.colors = PackedColorArray(cols)
-		var t := GradientTexture2D.new()
-		t.gradient = g
-		t.fill = GradientTexture2D.FILL_RADIAL
-		t.fill_from = Vector2(0.5, 0.5)
-		t.fill_to = Vector2(1.0, 0.5)
-		t.width = 512
-		t.height = 512
-		return t
+		_tex = RadialTexture.of([Color(PostGameScreen.GRADE_EDGE, 0.0), Color(PostGameScreen.GRADE_EDGE, 0.0),
+			PostGameScreen.GRADE_EDGE], [0.0, PostGameScreen.GRADE_INNER_STOP, 1.0], 512)
 
 	func _draw() -> void:
 		var full := Rect2(Vector2.ZERO, size)
@@ -941,8 +906,7 @@ class FlightLayer extends Control:
 		_screen = screen
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_tex = load(PostGameScreen.GEM_SMALL_ART)
-		_glow_tex = Grade.radial_texture([Color(1.0, 0.42, 0.33, 0.55), Color(1.0, 0.42, 0.33, 0.18), Color(1.0, 0.42, 0.33, 0.0)],
-			[0.0, 0.45, 1.0])
+		_glow_tex = RadialTexture.of([Color(1.0, 0.42, 0.33, 0.55), Color(1.0, 0.42, 0.33, 0.18), Color(1.0, 0.42, 0.33, 0.0)], [0.0, 0.45, 1.0], 512)
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		_glow_layer = Control.new()
 		_glow_layer.name = "Glow"

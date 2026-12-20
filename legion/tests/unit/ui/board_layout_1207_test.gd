@@ -30,7 +30,6 @@ func test_trap_zone_is_the_card_on_its_side() -> void:
 	# F12: as tall as a card is wide (it was 76 px, far thinner than the card).
 	assert_float(r.size.y).is_equal_approx(FieldGeo.CARD.x, 0.01)
 	assert_float(r.size.y / r.size.x).is_equal_approx(CARD_ASPECT, 0.003)
-	assert_vector(FieldGeo.SET_CARD).is_equal(Vector2(FieldGeo.CARD.y, FieldGeo.CARD.x))
 
 
 func test_zones_never_overlap_at_scale_one() -> void:

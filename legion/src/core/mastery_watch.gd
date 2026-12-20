@@ -73,14 +73,3 @@ static func take() -> Array:
 			out.append({"id": int(id), "tier": t, "from": was, "reward": String(d["reward"]), "label": String(d["label"])})
 	_base = now
 	return out
-
-
-## True when some card's tier rose since the baseline (without taking it).
-static func has_pending() -> bool:
-	if not _primed or _path != CardCollection.PATH:
-		return false
-	var now := current()
-	for id in now:
-		if int(now[id]) > int(_base.get(id, 0)) and CardCollection.earns_mastery(int(id)):
-			return true
-	return false

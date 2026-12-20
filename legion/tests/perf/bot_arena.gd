@@ -9,14 +9,15 @@ extends SceneTree
 ## Options (all optional):
 ##   --pairs=N        deck pairings to play (each pairing is 4 games: both seats x both decks)
 ##   --seed=S         base seed (the whole run is deterministic for a seed)
-##   --a=new|v2|v1|old brain A (default new)  --b=new|v2|v1|old brain B (default old; v1 = the bot of 8 Dec 2026,
-##                    v2 = the bot of 0.8.23)
+##   --a=new|easy|normal|hard|expert|v3|v2|v1|old brain A (default new)  --b=new|v3|v2|v1|old brain B (default old; v1 = the bot of
+##                    8 Dec 2026, v2 = the bot of 0.8.23, v3 = the bot of 0.8.27)
 ##   --draft=F        share of decks that are random drafts instead of Structure decks (0..1)
 ##   --series=N       also play N full bot-vs-bot best-of-3 series (starter + draft) as a smoke run
 ##   --out=PATH       write the JSON report there
 ##   --verbose        one line per game
 ##   --log=K          print the full public log of game K (0-based, in play order)
-##   --tune=K=V,K=V   override BotBrain tuning weights (BotBrain.tune) for this run
+##   --tune=K=V,K=V   override weights of the current bot (BotWeights.tune) for this run; a list is written 4:4:8
+##   --ta=K=V  --tb=K=V   the same for brain A or B alone, when it is "new"; fast=1 makes it the quick stand-in
 ##   --nocap          no time cap on a plan for either brain (repeatable on a loaded machine)
 ##
 ## Fairness: brain A and brain B each see the same MatchEngine; the current BotBrain redacts it
@@ -29,6 +30,9 @@ const V1Brain = preload("res://tests/perf/bot_baseline_v1/v1_bot_brain.gd")
 ## Bot v2 as released in 0.8.23 (14 Dec 2026, before the owner's "make bot smarter" fixes).
 const V2Brain = preload("res://tests/perf/bot_baseline_v2/v2_bot_brain.gd")
 const V2Planner = preload("res://tests/perf/bot_baseline_v2/v2_bot_planner.gd")
+## Bot v3 as released in 0.8.27 (19 Dec 2026, before plans were played out to the end of the game).
+const V3Brain = preload("res://tests/perf/bot_baseline_v3/v3_bot_brain.gd")
+const V3Weights = preload("res://tests/perf/bot_baseline_v3/v3_bot_weights.gd")
 
 const TURN_LIMIT := 150
 const STEP_LIMIT := 6000
@@ -51,26 +55,44 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-func _brain(kind: String, seat: int, seed_value: int):
+## A brain of kind `kind` for side "a" or "b" (its own --ta / --tb weights).
+func _brain(kind: String, seat: int, seed_value: int, side: String):
 	match kind:
-		"new": return BotBrain.new(seat, seed_value)
+		"new":
+			var w := BotWeights.new()
+			var own := _tune_values(String(opts.get("t" + side, "")))
+			for key in own:
+				if key != "fast":
+					w.set(key, own[key])
+			var b := BotBrain.new(seat, seed_value, w)
+			b.fast = own.has("fast")
+			return b
+		"easy", "normal", "hard", "expert": return BotBrain.new(seat, seed_value, BotWeights.for_level(kind))
 		"v1": return V1Brain.new(seat, seed_value)
 		"v2": return V2Brain.new(seat, seed_value)
+		"v3": return V3Brain.new(seat, seed_value)
 	return OldBrain.new(seat, seed_value)
+
+
+## Weights written K=V,K=V; a list is written 4:4:8.
+static func _tune_values(text: String) -> Dictionary:
+	var d := {}
+	for pair in text.split(",", false):
+		var kv := pair.split("=")
+		d[kv[0]] = Array(kv[1].split(":")).map(func(v): return int(v)) if ":" in kv[1] else float(kv[1])
+	return d
 
 
 func _run() -> void:
 	CardDB.ensure_loaded()
 	if opts.get("nocap", false):
 		# No time cap on a plan (both brains): decisions independent of the machine's load, so runs are repeatable.
-		BotPlanner.TIME_CAP_MS = 0
+		BotWeights.tune({"TIME_CAP_MS": 0})
 		V2Planner.TIME_CAP_MS = 0
+		V3Weights.tune({"time_cap_ms": 0})
 	if String(opts.get("tune", "")) != "":
-		var d := {}
-		for pair in String(opts["tune"]).split(","):
-			var kv2 := pair.split("=")
-			d[kv2[0]] = float(kv2[1])
-		var bad := BotBrain.tune(d)
+		var d := _tune_values(String(opts["tune"]))
+		var bad := BotWeights.tune(d)
 		print("TUNE %s%s" % [d, "  unknown: %s" % [bad] if not bad.is_empty() else ""])
 	var base_seed := int(opts["seed"])
 	var pairs := int(opts["pairs"])
@@ -87,7 +109,7 @@ func _run() -> void:
 		var names := []
 		for k in 2:
 			if rng.randf() < draft_share:
-				decks.append(_random_draft(rng))
+				decks.append(random_draft(rng))
 				names.append("draft")
 			else:
 				var s: Dictionary = starters[rng.randi_range(0, starters.size() - 1)]
@@ -175,7 +197,7 @@ func _stats(arr: Array) -> Dictionary:
 
 ## A random draft deck (the J26 composition: 3 basic units, 4 Units, 2 Spells, 2 Traps, 1 Power,
 ## 3 Extra Deck cards), each pick the best-looking of a 3-card offer at random.
-func _random_draft(rng: RandomNumberGenerator) -> Array:
+static func random_draft(rng: RandomNumberGenerator) -> Array:
 	var quota := {"unit": 4, "spell": 2, "trap": 2, "power": 1, "extra": 3}
 	var basics := []
 	for d in CardDB.all():
@@ -201,7 +223,7 @@ func _play(decks: Array, first: int, seed_value: int, a_seat: int) -> Dictionary
 	var brains := []
 	for p in 2:
 		var kind: String = opts["a"] if p == a_seat else opts["b"]
-		brains.append(_brain(kind, p, seed_value * 2 + p))
+		brains.append(_brain(kind, p, seed_value * 2 + p, "a" if p == a_seat else "b"))
 	var refusals := 0
 	var samples := []
 	var stall := false

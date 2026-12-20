@@ -9,6 +9,11 @@ preset in legion/export_presets.cfg (the .app's Info.plist), and the expected ve
 legion/tests/unit/ui/main_menu_identity_test.gd. Every file must hold the current version exactly where
 expected, or nothing is written.
 """
+
+import sys
+if sys.argv[1:] in (["-h"], ["--help"]):   # help first: nothing runs and no library below is needed
+    print(__doc__)
+    sys.exit(0)
 import os
 import re
 import sys

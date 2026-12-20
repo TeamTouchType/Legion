@@ -12,6 +12,11 @@ origin of each key, in SVG units, is printed for SplashScreens.KEY_BOXES (legion
 
 Needs rsvg-convert (librsvg). Deterministic.
 """
+
+import sys
+if sys.argv[1:] in (["-h"], ["--help"]):   # help first: nothing runs and no library below is needed
+    print(__doc__)
+    sys.exit(0)
 import os
 import re
 import subprocess

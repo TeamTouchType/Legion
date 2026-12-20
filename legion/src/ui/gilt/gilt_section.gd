@@ -6,10 +6,10 @@ extends HBoxContainer
 var title: Label
 
 
-func _init(text: String, size: int = 13, line: bool = true) -> void:
+func _init(text: String, font_size: int = 13, line: bool = true) -> void:
 	add_theme_constant_override("separation", 12)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title = Gilt.eyebrow(text.to_upper(), size, Gilt.GOLD, 4.0)
+	title = Gilt.eyebrow(text.to_upper(), font_size, Gilt.GOLD, 4.0)
 	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	add_child(title)
 	if line:

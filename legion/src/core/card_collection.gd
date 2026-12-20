@@ -27,9 +27,8 @@ const PLAYER_PATH := "user://card_collection.json"
 const TEST_PATH := "user://test_card_collection.json"
 const DATA_PATH := "res://data/card_collection.json"
 
-## The collection file. Automated runs (GdUnit, `-s` scripts, shot drivers) use TEST_PATH so a test never touches
-## the player's real collection; tests may also point it anywhere and call reset_cache().
-static var PATH := TEST_PATH if DeckStore._default_path() == DeckStore.TEST_PATH else PLAYER_PATH
+## The collection file (automated runs: TEST_PATH); tests may also point it anywhere and call reset_cache().
+static var PATH := RunMode.user_path(PLAYER_PATH, TEST_PATH)
 ## Bumped by every save; CloudProfile and open screens watch it.
 static var revision: int = 0
 
@@ -290,28 +289,18 @@ static func _st() -> Dictionary:
 ## Reads and validates a collection file; anything missing, oversized or malformed reads as empty (or is dropped
 ## entry by entry). Never fails.
 static func _read(path: String) -> Dictionary:
-	if not FileAccess.file_exists(path):
+	if not AtomicFile.exists(path):
 		return _empty_state()
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		return _empty_state()
-	if f.get_length() > MAX_FILE_BYTES:
-		f.close()
-		_set_aside(path)
-		return _empty_state()
-	var j := JSON.new()
-	var text := f.get_as_text()
+	var too_big := f.get_length() > MAX_FILE_BYTES
 	f.close()
-	if j.parse(text) != OK or not (j.data is Dictionary):
-		_set_aside(path)
+	var d: Variant = null if too_big else AtomicFile.read_json(path)
+	if not (d is Dictionary):
+		AtomicFile.set_aside(path)   # the next save replaces it; the cloud backup merges the copies back
 		return _empty_state()
-	return clean(j.data)
-
-
-## Keeps an unreadable collection file as <path>.corrupt (the next save would overwrite it; the cloud backup merges
-## the copies back).
-static func _set_aside(path: String) -> void:
-	DirAccess.copy_absolute(path, path + ".corrupt")
+	return clean(d)
 
 
 ## A collection dictionary (a file's content or a cloud copy) validated and bounded: unknown keys dropped, copies
@@ -409,18 +398,8 @@ static func _clean_copy(c: Variant) -> Dictionary:
 
 ## Saves the loaded state; bumps `revision` and fires events().changed. False when the file cannot be written.
 static func _save() -> bool:
-	var text := JSON.stringify(_st())
-	var tmp := PATH + ".tmp"
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
+	if AtomicFile.write_json(PATH, _st()) != OK:
 		return false
-	f.store_string(text)
-	f.close()
-	# Written whole first, then moved over the old file: a crash mid-write never leaves a half collection.
-	if DirAccess.rename_absolute(tmp, PATH) != OK:
-		DirAccess.remove_absolute(PATH)
-		if DirAccess.rename_absolute(tmp, PATH) != OK:
-			return false
 	revision += 1
 	events().changed.emit()
 	return true
@@ -428,7 +407,7 @@ static func _save() -> bool:
 
 ## True when a collection file exists on this install (CloudProfile restores the cloud copy when it is missing).
 static func has_saved() -> bool:
-	return FileAccess.file_exists(PATH)
+	return AtomicFile.exists(PATH)
 
 
 ## The whole collection for the cloud backup (a deep copy of the validated state).

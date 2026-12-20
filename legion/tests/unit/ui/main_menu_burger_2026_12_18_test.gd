@@ -49,7 +49,7 @@ func test_its_menu_is_settings_and_quit() -> void:
 	mm.cog.pressed.emit()
 	assert_array(mm.cog_menu.rows.map(func(r): return r.label)).is_equal(["Settings", "Quit to desktop"])
 	mm.cog_menu.rows[0].pressed.emit()
-	assert_str(mm._menu_leaf).is_equal("settings")
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("settings")
 	assert_bool(mm._scrim.visible).is_true()
 
 
@@ -59,4 +59,4 @@ func test_the_list_has_them_too_at_its_end() -> void:
 	var labels := items.map(func(it): return it.label_text)
 	assert_array(labels.slice(-4)).is_equal(["Play", "Collection", "Settings", "Quit"])
 	items[items.size() - 2].pressed.emit()
-	assert_str(mm._menu_leaf).is_equal("settings")
+	assert_str(UiProbe.menu_leaf(mm)).is_equal("settings")

@@ -45,7 +45,7 @@ func _laid_out(c: Control) -> Control:
 
 ## Every text the credits print, joined.
 func _credits_text() -> String:
-	var cv: Control = auto_free(MainMenu.credits_view())
+	var cv: Control = auto_free(CreditsView.new())
 	var out: Array = []
 	_collect(cv, out)
 	return "\n".join(out)

@@ -1,34 +1,22 @@
 class_name GemShopScreen
-extends Control
-## The gem shop (owner, 10 Dec 2026, batch b, #35; design gems.png, "Gilt Gem Shop", 1600 x 1000): opened by
-## clicking the gem count at the top right of the main menu (MainMenu.gem_shop_requested). The game's own top bar
-## (GiltTopBar: "< MAIN MENU", "GEM SHOP" between diamonds, the live gem count and the menu button) over the menu
-## painting (GiltBackdrop "menu_page", as the menu's pages), then on a 1600 x 1000 stage scaled to fit the window:
-## "THE TREASURY" over the gilded GEMS title and a Gilt rule, and the packs of GemShop.packs() side by side (PackCard:
-## the ruby pile on the panel, the amount, GEMS, the bonus pill, the price plate; MOST POPULAR / BEST VALUE ribbons;
-## the featured pack taller with a gold edge and a red glow), and the footer line.
+extends ScreenPage
+## The gem shop (gems.png): the game's own top bar over the menu painting, then on a stage scaled to fit the window (StageLayout)
+## "THE TREASURY" over the gilded GEMS title and a Gilt rule, the packs of GemShop.packs() side by side (PackCard) and the
+## footer line.
 ##
-## For now a pack is not paid for (owner: "for now just make clicking on the gem should for now instantly award you
-## the gems"): clicking it (or Enter / Space / the gamepad's accept on a focused pack) adds its gems to GemBank at
-## once (GemShop.buy), plays the "gem_purchase" cue and opens the success screen over the shop
-## (GemPurchaseOverlay); a click there comes back here. Back, Esc and the gamepad's cancel go to the main menu
-## (`closed`). The packs rise in one by one as the screen opens and lift and light on hover or focus (still under
-## Reduce motion: no lift, no rise).
+## A pack is not paid for yet: clicking it (or Enter / Space on a focused pack) adds its gems to GemBank at once
+## (GemShop.buy), plays the "gem_purchase" cue and opens the success screen over the shop (GemPurchaseOverlay); a click there
+## comes back here. The packs rise in one by one as the screen opens and lift and light on hover or focus (still under
+## Reduce motion).
 ##
-## Owner, 11 Dec 2026: #17 "we need a close button on the gems purchase screen": the Gilt round close (x, as the
-## modals') at the bar's right, after the menu button; it leaves as Back does. #1: every other screen whose top bar
-## shows the gems opens this shop over itself (open_over: the crumb names that screen, the shop fades in over it and
-## out again on Back / x / Esc, the screen underneath untouched and its keys held off while the shop shows); the main
-## menu still opens it as a screen of its own (Main). The gem counts update by themselves (GemBank.revision).
+## The main menu opens the shop as a screen of its own (Main); every other screen whose top bar shows the gems opens it over
+## itself (open_over: the crumb names that screen, the screen underneath stays untouched and its keys are held off). Back, Esc
+## and the round close button leave it (`closed`).
 
 ## Seconds the shop takes to fade in and out when opened over another screen (open_over).
 const OVER_FADE_IN_S := 0.2
 const OVER_FADE_OUT_S := 0.18
 
-## Emitted once when the screen is closed (Back, Esc).
-signal closed
-
-const STAGE := Vector2(1600, 1000)
 ## The title stack (design: top 104, 10 px apart): THE TREASURY, GEMS, the rule.
 const KICKER_TOP := 104.0
 const KICKER_PX := 15
@@ -48,19 +36,17 @@ const FOOTER_TOP := 950.0
 const RISE_STAGGER_S := 0.08
 const RISE_PX := 26.0
 
-var header: GiltTopBar
 ## The scaled design stage and its parts (tests and dev drivers read them).
 var stage: Control
 var cards: Array[PackCard] = []
 ## The success screen while it shows, else null.
 var overlay: GemPurchaseOverlay
 
-## The bar's close button (#17).
+## The bar's close button.
 var close_button: GiltRoundButton
 ## True when opened over another screen (open_over): Back fades this out and frees it, the screen below stays.
 var over := false
 
-var _leaving := false
 var _back_text := "Main menu"
 
 
@@ -69,9 +55,8 @@ func _init(back_text: String = "Main menu") -> void:
 	_back_text = back_text
 
 
-## Opens the shop over `host` (#1, owner 11 Dec 2026: from any screen whose top bar shows the gems): full window, the
-## crumb reading `back_text` ("" = the host's own bar's title or active tab), faded in; Back, x and Esc fade it out and
-## free it, and `host` shows again as it was. Returns the shop (null without a host).
+## Opens the shop over `host`: full window, the crumb reading `back_text` ("" = the host's own bar's title or active tab),
+## faded in; leaving fades it out and frees it, and `host` shows again as it was. Returns the shop (null without a host).
 static func open_over(host: Control, back_text: String = "") -> GemShopScreen:
 	if host == null or not is_instance_valid(host):
 		return null
@@ -108,44 +93,35 @@ static func crumb_for(host: Control) -> String:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(GiltBackdrop.new("menu_page"))
-	stage = Control.new()
-	stage.name = "Stage"
-	stage.size = STAGE
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(stage)
+	add_backdrop("menu_page")
+	stage = StageLayout.make(self)
 	_build_stage()
 	mouse_filter = Control.MOUSE_FILTER_STOP   # over another screen nothing below takes a click
-	header = GiltTopBar.new(_back_text, "Gem shop", true)
-	add_child(header)
-	header.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	header.offset_bottom = GiltTopBar.H
-	header.back_pressed.connect(_on_back)
+	add_top_bar(_back_text, "Gem shop")
 	var own := header.find_child("Gems", true, false) as GiltTopBar.GemCount
 	if own != null:
 		own.clickable = false   # already here
-	# #17 (owner, 11 Dec 2026): the modals' round close, last in the bar.
 	close_button = GiltChips.round_button("x")
 	close_button.name = "Close"
 	close_button.tooltip_text = "Close"
 	close_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_button.set_meta(Sfx.BUTTON_META, "back")
-	close_button.pressed.connect(_on_back)
+	close_button.pressed.connect(back)
 	header.right_box.add_child(close_button)
-	resized.connect(_fit)
-	_fit()
+	resized.connect(func(): StageLayout.place(stage, size))
+	StageLayout.place(stage, size)
 	_intro()
 
 
 func _build_stage() -> void:
-	var glow := PostGameScreen._radial("TreasuryGlow", GLOW_RECT,
+	var glow := GiltDraw.glow_rect("TreasuryGlow", GLOW_RECT,
 		[Color("e8564a1f"), Color("f0c06a10"), Color("f0c06a00")], [0.0, 0.5, 1.0])
 	stage.add_child(glow)
-	var k := Gilt._label("THE TREASURY", KICKER_PX, Gilt.GOLD, Gilt.font("l", 600, KICKER_TRACK))
+	var k := Gilt.label("THE TREASURY", KICKER_PX, Gilt.GOLD, Gilt.font("l", 600, KICKER_TRACK))
 	k.name = "Kicker"
 	k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	k.position = Vector2(-KICKER_TRACK / 2.0, KICKER_TOP)
-	k.size = Vector2(STAGE.x, 0)
+	k.size = Vector2(StageLayout.STAGE.x, 0)
 	stage.add_child(k)
 	var t := PostGameText.new("GEMS", Gilt.font("h", 600, TITLE_TRACK), TITLE_PX)
 	t.name = "Title"
@@ -156,7 +132,7 @@ func _build_stage() -> void:
 	t.trail = TITLE_TRACK
 	t.refresh()
 	t.position = Vector2(0, TITLE_TOP)
-	t.size = Vector2(STAGE.x, t.line_size().y)
+	t.size = Vector2(StageLayout.STAGE.x, t.line_size().y)
 	stage.add_child(t)
 	var rule := RuleLine.new()
 	rule.name = "Rule"
@@ -165,7 +141,7 @@ func _build_stage() -> void:
 	stage.add_child(rule)
 	var packs := GemShop.packs()
 	var w := packs.size() * PackCard.W + maxf(0.0, packs.size() - 1) * CARD_GAP
-	var x := (STAGE.x - w) / 2.0
+	var x := (StageLayout.STAGE.x - w) / 2.0
 	for i in packs.size():
 		var c := PackCard.new(packs[i])
 		c.name = "Pack%d" % i
@@ -189,15 +165,8 @@ func _build_stage() -> void:
 		fl.name = "Text"
 		foot.add_child(fl)
 		foot.position = Vector2(0, FOOTER_TOP)
-		foot.size = Vector2(STAGE.x, 20)
+		foot.size = Vector2(StageLayout.STAGE.x, 20)
 		stage.add_child(foot)
-
-
-## The stage fills the window's height or width (whichever is reached first), centred; the bar spans the window.
-func _fit() -> void:
-	var k := minf(size.x / STAGE.x, size.y / STAGE.y) if size.x > 0.0 and size.y > 0.0 else 1.0
-	stage.scale = Vector2(k, k)
-	stage.position = ((size - STAGE * k) / 2.0).floor()
 
 
 ## Buys pack `i` (GemShop.buy: its gems are the player's now) and shows the success screen. Returns it (null while one
@@ -207,7 +176,7 @@ func buy(i: int) -> GemPurchaseOverlay:
 		return null
 	var res := GemShop.buy(cards[i].pack)
 	Sfx.play("gem_purchase")
-	overlay = GemPurchaseOverlay.open(self, int(res["gems"]), int(res["before"]), int(res["total"]), cards[i].pack)
+	overlay = GemPurchaseOverlay.open(self, int(res["gems"]), int(res["before"]), int(res["total"]))
 	var card := cards[i]
 	var keyed := card.has_focus()
 	overlay.finished.connect(func():
@@ -221,12 +190,11 @@ func overlay_open() -> bool:
 	return overlay != null and is_instance_valid(overlay) and not overlay.is_queued_for_deletion()
 
 
-func _on_back() -> void:
-	if _leaving:
+## Over another screen the shop takes itself away; Main frees it as a screen of its own.
+func leave() -> void:
+	if is_leaving():
 		return
-	Sfx.play("back")
-	_leaving = true
-	closed.emit()
+	super()
 	if over:
 		_fade_out()
 
@@ -242,19 +210,9 @@ func _fade_out() -> void:
 	tw.tween_callback(queue_free)
 
 
-## True while the shop is closing (over another screen: fading out).
-func is_leaving() -> bool:
-	return _leaving
-
-
-func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or overlay_open() or _leaving:
-		return   # the success screen takes its own keys
-	if KeyBinds.is_cancel(event):
-		if header != null and header.cog != null and header.cog.menu_open():
-			return   # the menu's dropdown closes itself first
-		get_viewport().set_input_as_handled()
-		_on_back()
+## The success screen takes its own keys.
+func popup_open() -> bool:
+	return overlay_open() or super()
 
 
 ## Over another screen, no key reaches that screen's shortcuts (+ / - in the deck builder, the arrows of a list...):
@@ -383,7 +341,7 @@ class PackCard extends BaseButton:
 		amount.position = Vector2(0, top)
 		amount.size = Vector2(W, amount.line_size().y)
 		add_child(amount)
-		unit = Gilt._label("GEMS", 15, Gilt.GOLD, Gilt.font("l", 600, 8.0))
+		unit = Gilt.label("GEMS", 15, Gilt.GOLD, Gilt.font("l", 600, 8.0))
 		unit.name = "Unit"
 		unit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		unit.position = Vector2(-4.0, top + amount.line_size().y + 2.0)
@@ -404,20 +362,13 @@ class PackCard extends BaseButton:
 		queue_redraw()
 
 	func _hover(on: bool) -> void:
-		if _tw != null and _tw.is_valid():
-			_tw.kill()
-		_tw = create_tween()
-		_tw.tween_method(func(k: float):
+		_tw = UIStyle.ease_to(self, _tw, func(k: float):
 			hover_k = k
 			_place()
-			queue_redraw(), hover_k, 1.0 if on else 0.0, UIStyle.dur(0.16 if on else 0.22)) \
-			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			queue_redraw(), hover_k, 1.0 if on else 0.0, UIStyle.dur(0.16 if on else 0.22), Tween.TRANS_CUBIC, Tween.EASE_OUT)
 
 	func _press(on: bool) -> void:
-		if _ptw != null and _ptw.is_valid():
-			_ptw.kill()
-		_ptw = create_tween()
-		_ptw.tween_method(func(k: float):
+		_ptw = UIStyle.ease_to(self, _ptw, func(k: float):
 			press_k = k
 			_place(), press_k, 1.0 if on else 0.0, UIStyle.dur(0.08 if on else 0.14))
 

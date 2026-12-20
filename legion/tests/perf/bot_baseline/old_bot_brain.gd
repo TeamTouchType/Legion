@@ -253,7 +253,7 @@ func series_command(s: Series) -> Dictionary:
 						var bd := CardDB.get_def(Series.default_basic())
 						return {"t": "draft_basic", "basic_type": String(bd["type"]), "basic_race": String(bd["race"])}
 					return {"t": "draft_confirm"}
-				s._ensure_offer(me)
+				s.drafting.ensure_offer(s, me)
 				return {"t": "draft_pick", "index": rng.randi_range(0, maxi(0, s.draft[me]["offer"].size() - 1))}
 			if s.bot_deck_pick():
 				return {}   # J24: the player chooses this seat's deck (LocalHost "bot_deck")

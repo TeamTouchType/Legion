@@ -226,7 +226,7 @@ func test_the_cursor_waits_while_the_opponent_decides() -> void:
 	# Owner, 11 Dec 2026 (#7): only while the "Opponent is choosing" notice is up, never for the opponent's turn alone.
 	# Arrange
 	var gs := await _screen()
-	var wn := gs.prompt.wait_chip as WaitNotice
+	var wn := gs.notices.wait_chip as WaitNotice
 	# Act / Assert: the opponent's turn, nothing asked of them: no stopwatch
 	gs.mv["active"] = 1 - gs.me()
 	gs.mv["pending"] = {}
@@ -234,7 +234,7 @@ func test_the_cursor_waits_while_the_opponent_decides() -> void:
 	assert_str(String(gs.cursor.want_mode())).is_not_equal("wait")
 	# A choice of theirs, its notice up (after its appear delay): the stopwatch.
 	gs.mv["pending"] = {"id": 4, "mine": false, "player": 1 - gs.me(), "kind": "choose"}
-	gs.prompt.show_wait("Opponent is choosing…")
+	gs.notices.show_wait("Opponent is choosing…")
 	assert_bool(gs.cursor.opponent_deciding()).is_false()        # not before the notice shows
 	await get_tree().create_timer(WaitNotice.APPEAR_DELAY + 0.15).timeout
 	assert_bool(wn.shown()).is_true()
@@ -245,10 +245,10 @@ func test_the_cursor_waits_while_the_opponent_decides() -> void:
 	assert_bool(gs.cursor.opponent_deciding()).is_false()
 	# The notice leaves: no stopwatch, even with their choice still listed.
 	gs.mv["pending"] = {"id": 4, "mine": false, "player": 1 - gs.me(), "kind": "choose"}
-	gs.prompt.show_wait("")
+	gs.notices.show_wait("")
 	assert_bool(gs.cursor.opponent_deciding()).is_false()
 	# Spectators never see it.
-	gs.prompt.show_wait("Opponent is choosing…")
+	gs.notices.show_wait("Opponent is choosing…")
 	await get_tree().create_timer(WaitNotice.APPEAR_DELAY + 0.15).timeout
 	gs.view["spectator"] = true
 	assert_bool(gs.cursor.opponent_deciding()).is_false()
@@ -341,12 +341,12 @@ func test_the_transform_set_piece_covers_a_power_zone() -> void:
 	gs.skip_effects()
 	var e := {"k": "transform", "at": {"p": gs.me(), "zone": "power", "slot": 0}, "from": OBSESSIVE, "to": REGRET}
 	# Act
-	var prep := gs.fx._transform.prepare(e, gs.mv)
+	var prep := gs.fx.transform.prepare(e, gs.mv)
 	# Assert: the Spell's look covers the Power zone until the set piece plays.
 	assert_bool(prep.is_empty()).is_false()
 	assert_int(int((prep["ghost"] as CardWidget).view.get("id", -1))).is_equal(OBSESSIVE)
 	assert_str((prep["ghost"] as CardWidget).size_kind).is_equal("power")
-	gs.fx._transform.play(e, prep)
+	gs.fx.transform.play(e, prep)
 	gs.fx.finish_all()
 
 

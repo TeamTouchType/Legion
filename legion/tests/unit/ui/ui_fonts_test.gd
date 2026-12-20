@@ -40,7 +40,7 @@ func test_project_default_font_is_the_body_face() -> void:
 	var custom_theme := String(ProjectSettings.get_setting("gui/theme/custom", ""))
 	# Assert
 	assert_str(custom_font).is_equal(UIStyle.FONT_BODY)
-	assert_str(custom_theme).is_equal(UIStyle.BASE_THEME)
+	assert_str(custom_theme).is_equal("res://assets/themes/base_theme.tres")
 	assert_str(_base_path(ThemeDB.fallback_font)).is_equal(BODY)
 
 

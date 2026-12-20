@@ -92,7 +92,7 @@ func test_c043_unit_that_leaves_and_returns_is_a_new_card() -> void:
 	var u := TB.unit(m, 0, 162, 0)                          # Diggie 6/2 (2026-11-03)
 	TB.cast(m, 0, 43)
 	assert_int(m.atk_of(u)).is_equal(2)                     # switched: ATK reads its DEF
-	m._leave_field(u, "spent", "test")
+	m._leave_field(u, "spent")
 	m.players[0]["spent"].erase(u)
 	m.place_unit(u, 0, 0, "atk")
 	assert_int(m.atk_of(u)).is_equal(6)

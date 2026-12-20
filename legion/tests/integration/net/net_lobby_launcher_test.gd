@@ -1,4 +1,4 @@
-extends GdUnitTestSuite
+extends "res://tests/helpers/ui_suite.gd"
 ## The Host Game screen's lobby as Main runs it through SessionLauncher (owner feedback 6 Dec 2026):
 ## the guest's join path (Steam invite, Steam's "Join Game", Join Game's Join all call the same
 ## join_lobby_* path) no longer lands on an empty field: no game screen exists while the guest waits in
@@ -6,9 +6,9 @@ extends GdUnitTestSuite
 ## Host Game screen leaves the session; opening it again never leaves a second lobby behind. ENet stands
 ## in for Steam (same NetSession lobby paths).
 
-const PORT := 24851
 const CFG := {"seed": 17, "best_of": 3, "deck_mode": "starter"}
 
+var port := 0
 var roots: Array = []
 var host_l: SessionLauncher
 var guest_l: SessionLauncher
@@ -17,6 +17,8 @@ var guest_root: Control
 
 
 func before_test() -> void:
+	SteamOff.begin()
+	port = NetTestPorts.one()
 	SeriesStore.DIR = "user://test_saves"
 	host_root = _root()
 	guest_root = _root()
@@ -25,6 +27,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	SteamOff.end()
 	for l in [host_l, guest_l]:
 		l.clear()
 	for n in roots:
@@ -44,20 +47,11 @@ func _root() -> Control:
 	return c
 
 
-func _wait(cond: Callable, frames: int = 600) -> bool:
-	var deadline := Time.get_ticks_msec() + frames * 1000 / 60
-	while Time.get_ticks_msec() < deadline:
-		if cond.call():
-			return true
-		await get_tree().process_frame
-	return cond.call()
-
-
 ## Host opens the lobby; the guest joins and has the host's lobby view.
 func _joined() -> void:
-	assert_str(host_l.open_host_lobby_enet(PORT, CFG.duplicate(true))).is_empty()
-	assert_str(guest_l.join_lobby_enet("127.0.0.1", PORT)).is_empty()
-	assert_bool(await _wait(func(): return guest_l.net.in_lobby and host_l.net.remote_peer != 0)).is_true()
+	assert_str(host_l.open_host_lobby_enet(port, CFG.duplicate(true))).is_empty()
+	assert_str(guest_l.join_lobby_enet("127.0.0.1", port)).is_empty()
+	assert_bool(await wait_until(func(): return guest_l.net.in_lobby and host_l.net.remote_peer != 0)).is_true()
 
 
 func _net_sessions(root: Node) -> Array:
@@ -96,15 +90,15 @@ func test_the_start_brings_both_to_a_game_screen_with_content() -> void:
 	assert_str(host_l.start_lobby_series()).is_equal("Your guest is not ready.")
 	assert_object(host_l.screen).is_null()
 	guest_l.net.set_lobby_deck_mode("starter")   # owner, 10 Dec 2026, batch b (#18): the guest chooses before readying
-	assert_bool(await _wait(func(): return host_l.net.guest_deck_mode == "starter")).is_true()
+	assert_bool(await wait_until(func(): return host_l.net.guest_deck_mode == "starter")).is_true()
 	guest_l.net.set_lobby_ready(true)
-	assert_bool(await _wait(func(): return host_l.net.lobby_can_start())).is_true()
+	assert_bool(await wait_until(func(): return host_l.net.lobby_can_start())).is_true()
 	# Act
 	assert_str(host_l.start_lobby_series()).is_empty()
 	# Assert: the host's screen shows the deck choice at once; the guest is told, then shows it too
 	assert_object(host_l.screen).is_not_null()
 	assert_str(String(host_l.screen.view.get("stage", ""))).is_equal(Series.STAGE_DECKS)
-	assert_bool(await _wait(func(): return started[0] > 0)).is_true()
+	assert_bool(await wait_until(func(): return started[0] > 0)).is_true()
 	guest_l.attach_net_screen()
 	await get_tree().process_frame
 	assert_str(String(guest_l.screen.view.get("stage", ""))).is_equal(Series.STAGE_DECKS)
@@ -121,20 +115,20 @@ func test_closing_the_lobby_leaves_the_session() -> void:
 	# Assert: the session is gone (presence back to online) and the guest is told
 	assert_object(host_l.net).is_null()
 	assert_str(String(SteamBridge.presence["state"])).is_equal("online")
-	assert_bool(await _wait(func(): return guest_l.net.lobby_closed)).is_true()
+	assert_bool(await wait_until(func(): return guest_l.net.lobby_closed)).is_true()
 	await get_tree().process_frame
 	assert_bool(is_instance_valid(net)).is_false()
 
 
 func test_reopening_the_host_screen_leaves_one_lobby() -> void:
 	# Act: open, close, open again at once (the same port: the first must be closed right away)
-	assert_str(host_l.open_host_lobby_enet(PORT, CFG.duplicate(true))).is_empty()
+	assert_str(host_l.open_host_lobby_enet(port, CFG.duplicate(true))).is_empty()
 	var first := host_l.net
 	host_l.close_lobby()
-	assert_str(host_l.open_host_lobby_enet(PORT, CFG.duplicate(true))).is_empty()
+	assert_str(host_l.open_host_lobby_enet(port, CFG.duplicate(true))).is_empty()
 	# And open over an open one
 	var second := host_l.net
-	assert_str(host_l.open_host_lobby_enet(PORT, CFG.duplicate(true))).is_empty()
+	assert_str(host_l.open_host_lobby_enet(port, CFG.duplicate(true))).is_empty()
 	await get_tree().process_frame
 	# Assert
 	assert_bool(is_instance_valid(first)).is_false()

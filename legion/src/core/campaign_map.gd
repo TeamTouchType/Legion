@@ -146,6 +146,15 @@ static func _within(rooms: Array, a: Array, b: Array, max_links: int) -> bool:
 	return true
 
 
+## The rooms that lead into each room: {id: [ids]}; a room nothing leads to has no entry.
+static func _parents(rooms: Array) -> Dictionary:
+	var out := {}
+	for r in rooms:
+		for to in r["links"]:
+			out.get_or_add(int(to), []).append(int(r["id"]))
+	return out
+
+
 static func _link(rooms: Array, from: int, to: int, inc: Dictionary) -> void:
 	if not (to in rooms[from]["links"]):
 		rooms[from]["links"].append(to)
@@ -157,12 +166,7 @@ static func _assign_kinds(rooms: Array, floors: Array, cfg: Dictionary, rng: Ran
 	var weights: Dictionary = cfg.get("weights", {"combat": 0.62, "unknown": 0.16, "elite": 0.11, "rest": 0.11})
 	var elite_from := int(cfg.get("elite_from_tier", 3))
 	var rest_from := int(cfg.get("rest_from_tier", 3))
-	var parents := {}
-	for r in rooms:
-		for to in r["links"]:
-			if not parents.has(to):
-				parents[to] = []
-			parents[to].append(r["id"])
+	var into := _parents(rooms)
 	for t in floors.size():
 		for id in floors[t]:
 			var room: Dictionary = rooms[id]
@@ -177,7 +181,7 @@ static func _assign_kinds(rooms: Array, floors: Array, cfg: Dictionary, rng: Ran
 			if t < rest_from:
 				w.erase("rest")
 			# Two elites or two rests never follow each other.
-			for par in parents.get(id, []):
+			for par in into.get(id, []):
 				var pk := String(rooms[par]["kind"])
 				if pk in ["elite", "rest"]:
 					w.erase(pk)
@@ -193,12 +197,7 @@ static func _balance_kinds(rooms: Array, cfg: Dictionary, rng: RandomNumberGener
 	if counts.is_empty():
 		return
 	var from := {"elite": int(cfg.get("elite_from_tier", 3)), "rest": int(cfg.get("rest_from_tier", 3)), "unknown": 1}
-	var parents := {}
-	for r in rooms:
-		for to in r["links"]:
-			if not parents.has(to):
-				parents[to] = []
-			parents[to].append(r["id"])
+	var into := _parents(rooms)
 	var of_kind := func(k: String) -> Array:
 		return rooms.filter(func(r): return String(r["kind"]) == k).map(func(r): return int(r["id"]))
 	for k in ["rest", "elite", "unknown"]:
@@ -220,7 +219,7 @@ static func _balance_kinds(rooms: Array, cfg: Dictionary, rng: RandomNumberGener
 			var id: int = pool[rng.randi_range(0, pool.size() - 1)]
 			pool.erase(id)
 			if k in ["elite", "rest"]:
-				var near: Array = (rooms[id]["links"] as Array) + (parents.get(id, []) as Array)
+				var near: Array = (rooms[id]["links"] as Array) + (into.get(id, []) as Array)
 				if near.any(func(n): return String(rooms[n]["kind"]) == k):
 					continue
 			rooms[id]["kind"] = k
@@ -315,23 +314,7 @@ static func floor_ids(m: Dictionary, t: int) -> Array:
 
 ## The rooms that lead into room `id`.
 static func parents(m: Dictionary, id: int) -> Array:
-	var out := []
-	for r in m["rooms"]:
-		if id in r["links"]:
-			out.append(int(r["id"]))
-	return out
-
-
-## True when every room can reach the boss and every room past the first floor can be reached (no dead ends).
-static func connected(m: Dictionary) -> bool:
-	var boss := int(m["boss"])
-	for r in m["rooms"]:
-		var id := int(r["id"])
-		if id != boss and (r["links"] as Array).is_empty():
-			return false
-		if int(r["tier"]) > 0 and parents(m, id).is_empty():
-			return false
-	return true
+	return _parents(m["rooms"]).get(id, [])
 
 
 ## The rooms reachable going on from room `from` along the links (`from` itself not included); -1 (the start, before
@@ -354,12 +337,7 @@ static func ahead(m: Dictionary, from: int) -> Dictionary:
 
 ## The rooms that lead to room `to` along the links (`to` itself not included).
 static func behind(m: Dictionary, to: int) -> Dictionary:
-	var into := {}
-	for r in m["rooms"]:
-		for l in r["links"]:
-			if not into.has(int(l)):
-				into[int(l)] = []
-			into[int(l)].append(int(r["id"]))
+	var into := _parents(m["rooms"])
 	var out := {}
 	var todo: Array = (into.get(to, []) as Array).duplicate()
 	while not todo.is_empty():

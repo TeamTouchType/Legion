@@ -49,9 +49,8 @@ func test_deck_builder_list_keeps_its_width_at_the_left_scrolling_beside_a_wider
 	# Act
 	var b := db.browser
 	var panel := db.find_child("DeckPanel", true, false) as Control
-	# Assert: the list scrolls (no pager), four cards across at the old card size, from the page's left edge
-	assert_int(b.paged_rows).is_equal(0)
-	assert_object(b.pager).is_null()
+	# Assert: the list scrolls, four cards across at the old card size, from the page's left edge
+	assert_object(b.scroll).is_not_null()
 	assert_int(b.columns()).is_equal(4)
 	assert_float(b.card_size().x).is_equal_approx(OLD_CARD_W, 4.0)
 	assert_float(b.cell_widget(int(b.visible_ids()[0])).get_global_rect().position.x).is_less(60.0)

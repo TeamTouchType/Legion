@@ -7,14 +7,12 @@ extends RefCounted
 
 ## Fills `rect` with a vertical gradient from `top` to `bottom`.
 static func vgradient(ci: CanvasItem, rect: Rect2, top: Color, bottom: Color) -> void:
-	ci.draw_polygon(PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]),
-		PackedColorArray([top, top, bottom, bottom]))
+	GiltDraw.wash_down(ci, rect, top, bottom)
 
 
 ## Fills `rect` with a horizontal gradient from `left` to `right`.
 static func hgradient(ci: CanvasItem, rect: Rect2, left: Color, right: Color) -> void:
-	ci.draw_polygon(PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]),
-		PackedColorArray([left, right, right, left]))
+	GiltDraw.wash(ci, rect, left, right)
 
 
 ## Points of a rounded rectangle, clockwise from the left end of the top-left arc: radius `rt` on
@@ -41,31 +39,6 @@ static func rounded_points(rect: Rect2, rt: float, rb: float, seg: int = 6) -> P
 			var ang: float = a[2] + PI * 0.5 * float(i) / float(seg)
 			pts.append(c + Vector2(cos(ang), sin(ang)) * r)
 	return pts
-
-
-## Outlines `rect` with its corners rounded to `radius` (a hairline frame, selection or focus ring inside a
-## rounded shape: pass the shape's radius less the inset so the frame stays concentric with its rim).
-static func round_frame(ci: CanvasItem, rect: Rect2, radius: float, col: Color, width: float = 1.0) -> void:
-	if rect.size.x <= 1.0 or rect.size.y <= 1.0:
-		return
-	var ring := rounded_points(rect, maxf(radius, 0.0), maxf(radius, 0.0))
-	ring.append(ring[0])
-	ci.draw_polyline(ring, col, width, true)
-
-
-## Fills a rounded rectangle (see `rounded_points`) with a gradient from `from` to `to`: top to
-## bottom, or left to right when `horizontal`. The colour is set per outline point, so the
-## gradient stays exact across the rounded corners.
-static func rounded_gradient(ci: CanvasItem, rect: Rect2, rt: float, rb: float, from: Color, to: Color, horizontal: bool = false) -> void:
-	if rect.size.x <= 0.5 or rect.size.y <= 0.5:
-		return
-	var pts := rounded_points(rect, rt, rb)
-	var cols := PackedColorArray()
-	cols.resize(pts.size())
-	for i in pts.size():
-		var k := (pts[i].x - rect.position.x) / rect.size.x if horizontal else (pts[i].y - rect.position.y) / rect.size.y
-		cols[i] = from.lerp(to, clampf(k, 0.0, 1.0))
-	ci.draw_polygon(pts, cols)
 
 
 ## A small diamond centred on `c` (half-diagonal `r`).

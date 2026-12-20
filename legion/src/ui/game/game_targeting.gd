@@ -2,7 +2,7 @@ class_name GameTargeting
 extends RefCounted
 ## Targeting arrow and the pending option under the pointer: from the acting card to the
 ## hovered legal target while I pick, or the enemy attack arrow while I decide a Trap
-## response. Read-only: it never sends anything.
+## response. It never sends anything; its one sound is the arming cue of a new choice.
 
 const HOSTILE_COLOR := Color("ff6b5e")
 
@@ -60,55 +60,40 @@ func update_arrow() -> void:
 	var answered := gs.selection.answered()    # L7: the pick is made: no arrow while its answer plays
 	var targeting := not gs.mv.is_empty() and gs.selection.board_targeting()
 	if targeting and not answered:
-		var pid := int(gs.pending().get("id", -1))
-		if pid != _armed_id:
-			_armed_id = pid
-			Sfx.play("target_arm")
-	if not gs.mv.is_empty() and not overlay_up and targeting and not answered:
+		_arm(int(gs.pending().get("id", -1)))
+	if not overlay_up and targeting and not answered:
 		var src := _source_rect()
 		var dst := _hovered_target_rect()
 		if src.size != Vector2.ZERO and dst.size != Vector2.ZERO:
-			var inv := arrow.get_global_transform().affine_inverse()
-			arrow.a = inv * src.get_center()
-			arrow.b = inv * dst.get_center()
-			on = true
+			on = _aim(arrow, src.get_center(), dst.get_center())
 	elif not overlay_up and not answered and not targeting:
 		# Deciding a Trap response to an attack: the enemy's attack arrow, attacker -> its target.
 		var cause: Dictionary = gs.pending().get("cause", {}) if gs.pending().get("mine", false) else {}
 		var at: Dictionary = cause.get("attacker", {})
 		if not at.is_empty():
-			var src2 := gs.fx_slot_global_rect(int(at["p"]), "unit", int(at["slot"]))
-			var tg: Dictionary = cause.get("target", {})
-			var dst2: Vector2 = gs.fx_slot_global_rect(int(tg["p"]), "unit", int(tg["slot"])).get_center() if not tg.is_empty() else gs.side_center(int(cause.get("direct_p", gs.me())))
-			if src2.size != Vector2.ZERO:
-				var inv2 := arrow.get_global_transform().affine_inverse()
-				arrow.a = inv2 * src2.get_center()
-				arrow.b = inv2 * dst2
-				on = true
-				hostile = true
+			var from := gs.fx_slot_global_rect(int(at["p"]), "unit", int(at["slot"]))
+			if from.size != Vector2.ZERO:
+				var tg: Dictionary = cause.get("target", {})
+				on = _aim(arrow, from.get_center(), gs.fx_slot_global_rect(int(tg["p"]), "unit", int(tg["slot"])).get_center() \
+					if not tg.is_empty() else gs.side_center(int(cause.get("direct_p", gs.me()))))
+				hostile = on
 		elif not cause.get("targets", []).is_empty():
-			# N batch (owner, 16 Nov): an enemy effect I may answer has already chosen its targets
-			# (Assassinate's unit): its arrow, from its card to each target, public once chosen.
-			var src3 := _cause_source(cause)
-			if src3 != Vector2.INF:
-				var inv3 := arrow.get_global_transform().affine_inverse()
+			# An enemy effect I may answer has already chosen its targets: its arrow, from its card to each of them.
+			var from := _cause_source(cause)
+			if from != Vector2.INF:
 				for t in cause["targets"]:
 					var r := gs.fx_slot_global_rect(int(t["p"]), String(t["zone"]), int(t["slot"]))
 					if r.size != Vector2.ZERO:
-						ends.append(inv3 * r.get_center())
+						ends.append(arrow.get_global_transform().affine_inverse() * r.get_center())
 				if not ends.is_empty():
-					arrow.a = inv3 * src3
+					on = _aim(arrow, from, Vector2.ZERO)
 					arrow.b = ends.pop_front()
-					on = true
 					hostile = true
 		elif pv.direct_uid() != -1:
-			# #1 (owner, 14 Dec 2026): the pointer is on my unit's "Attack Direct": its indicator, to the opponent.
+			# The pointer is on my unit's "Attack Direct": its arrow, to the opponent.
 			var dit := gs.selection.item_for_uid(pv.direct_uid())
 			if not dit.is_empty():
-				var inv4 := arrow.get_global_transform().affine_inverse()
-				arrow.a = inv4 * (dit["holder"] as Control).get_global_rect().get_center()
-				arrow.b = inv4 * gs.side_center(1 - gs.me())
-				on = true
+				on = _aim(arrow, (dit["holder"] as Control).get_global_rect().get_center(), gs.side_center(1 - gs.me()))
 	var want_col: Color = GameScreen.VERDICT_COLORS.get(pv.verdict, UIStyle.TARGET) if pv.text != "" else UIStyle.TARGET
 	if hostile:
 		want_col = HOSTILE_COLOR
@@ -121,6 +106,21 @@ func update_arrow() -> void:
 		arrow.queue_redraw()
 
 
+## Plays the arming cue once for the board choice `id` (the first frame it can be aimed).
+func _arm(id: int) -> void:
+	if id != _armed_id:
+		_armed_id = id
+		Sfx.play("target_arm")
+
+
+## Points `arrow` from global point `from` to global point `to`. Returns true: the arrow shows.
+static func _aim(arrow: ArrowLayer, from: Vector2, to: Vector2) -> bool:
+	var inv := arrow.get_global_transform().affine_inverse()
+	arrow.a = inv * from
+	arrow.b = inv * to
+	return true
+
+
 ## N batch: where the enemy effect a Trap prompt answers starts its arrow (global): its card on the
 ## Field (a set Spell, a Power, a unit's ability), else its card in the prompt panel (a Spell cast
 ## from the Hand is in no zone), else the middle of my opponent's side; Vector2.INF if none.
@@ -130,8 +130,8 @@ func _cause_source(cause: Dictionary) -> Vector2:
 		var r := gs.fx_slot_global_rect(int(c["p"]), String(c["zone"]), int(c["slot"]))
 		if r.size != Vector2.ZERO:
 			return r.get_center()
-	if gs.prompt != null and gs.prompt.mention_row != null and gs.prompt.mention_row.is_visible_in_tree():
-		for fig in gs.prompt.mention_row.get_children():
+	if gs.prompt != null and gs.prompt.strip.mention_row != null and gs.prompt.strip.mention_row.is_visible_in_tree():
+		for fig in gs.prompt.strip.mention_row.get_children():
 			if fig is Control and String(fig.get_meta("role", "")) == "activated" and (fig as Control).is_visible_in_tree():
 				return (fig as Control).get_global_rect().get_center()
 	return gs.side_center(1 - gs.me())
@@ -184,6 +184,10 @@ func _card_rect(uid: int, zone_hint: String = "") -> Rect2:
 	return Rect2()
 
 
+## The card a prompt names at its end: "... for <card>?".
+static var _FOR_CARD: RegEx = RegEx.create_from_string("for (.+?)[.?:]?$")
+
+
 ## The card my current choice belongs to: the card being placed by a zone choice (G08), else
 ## the card whose action opened it, else the unit the prompt names ("... for X"), else my
 ## selected card; -1 when unknown.
@@ -196,10 +200,7 @@ func source_uid() -> int:
 	var acting := gs.acting_uid
 	if acting != -1 and (gs.hand.items.has(acting) or not gs.selection.item_for_uid(acting).is_empty()):
 		return acting
-	var pd := gs.pending()
-	var re := RegEx.new()
-	re.compile("for (.+?)[.?:]?$")
-	var m := re.search(String(pd.get("prompt", "")))
+	var m := _FOR_CARD.search(String(pd0.get("prompt", "")))
 	if m != null:
 		var nm := m.get_string(1)
 		for c in gs.pv(gs.me())["units"]:
@@ -225,13 +226,31 @@ func _hovered_target_rect() -> Rect2:
 
 
 ## The pending option the pointer is on: a banner/sidebar option button, or a highlighted
-## card / zone on the board or in the Hand. Read-only (arrow and combat preview only).
+## card / zone on the board or in the Hand. Read-only (arrow, cursor and combat preview only).
 func option_under_pointer() -> int:
 	if gs.selection.answered():
 		return -1              # L7: the choice is answered; nothing is aimed at any more
 	if hover_opt != -1:
 		return hover_opt
+	# The arrow, the cursor and the combat preview all ask in one frame: the board is searched once for the same pointer,
+	# view and choice.
 	var m := gs.get_global_mouse_position()
+	var now := [Engine.get_process_frames(), m, int(gs.pending().get("id", -1))]
+	if now != _under_key or not is_same(gs.view, _under_view):
+		_under_key = now
+		_under_view = gs.view
+		_under_opt = _search_option(m)
+	return _under_opt
+
+
+## The option option_under_pointer() last found, and the frame, pointer, choice and view it was searched for.
+var _under_opt: int = -1
+var _under_key: Array = []
+var _under_view: Dictionary = {}
+
+
+## The pending option shown at global point `m` on the board or in the Hand, or -1.
+func _search_option(m: Vector2) -> int:
 	if gs.hover.over_modal(m):
 		return -1              # FB-13: nothing behind a modal is aimed at
 	var sel := gs.selection

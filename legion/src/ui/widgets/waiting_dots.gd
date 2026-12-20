@@ -31,6 +31,13 @@ func _process(delta: float) -> void:
 	_refresh(int(_t / STEP) % 4)
 
 
+## Shows another line of text, its dots filled (they run on from there).
+func set_line(text_base: String) -> void:
+	base = text_base
+	_n = -2
+	_refresh(3 if not UIStyle.reduce_motion else -1)
+
+
 ## Shows `n` dots (0..3); -1 shows a static ellipsis.
 func _refresh(n: int) -> void:
 	if n == _n:

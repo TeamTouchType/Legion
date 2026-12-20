@@ -206,22 +206,22 @@ func test_shield_stopping_a_destruction_sends_the_block_event_before_its_expiry(
 
 
 func test_shield_apply_plays_the_shield_forming_look() -> void:
-	gs.fx._status.apply({"p": 1, "zone": "unit", "slot": 0}, "eternal", 1)
+	gs.fx.status.apply({"p": 1, "zone": "unit", "slot": 0}, "eternal", 1)
 	assert_array(_looks()).contains([["eternal", "apply"]])
 	gs.fx.finish_all()
 
 
 func test_shield_block_plays_the_shield_taking_the_hit() -> void:
-	gs.fx._status.blocked({"p": 1, "zone": "unit", "slot": 1}, "destroy", "eternal", 1)
+	gs.fx.status.blocked({"p": 1, "zone": "unit", "slot": 1}, "destroy", "eternal", 1)
 	assert_array(_looks()).contains([["eternal", "shield_block"]])
 	gs.fx.finish_all()
 
 
 func test_the_last_shield_stack_shatters_and_its_expiry_does_not_fade_it_again() -> void:
 	var at := {"p": 1, "zone": "unit", "slot": 2}
-	gs.fx._status.blocked(at, "destroy", "eternal", 0)
+	gs.fx.status.blocked(at, "destroy", "eternal", 0)
 	assert_array(_looks()).contains([["eternal", "shield_break"]])
-	gs.fx._status.expire(at, "eternal")
+	gs.fx.status.expire(at, "eternal")
 	assert_array(_looks()).not_contains([["eternal", "expire"]])
 	assert_array(_looks()).contains([["eternal", "shield_break"]])
 	gs.fx.finish_all()
@@ -245,8 +245,8 @@ func test_a_shield_block_in_a_batch_is_scheduled_with_its_sound() -> void:
 
 func test_reduce_motion_shows_the_shield_badge_without_the_animation() -> void:
 	UIStyle.reduce_motion = true
-	gs.fx._status.blocked({"p": 1, "zone": "unit", "slot": 3}, "destroy", "eternal", 0)
-	gs.fx._status.apply({"p": 1, "zone": "unit", "slot": 4}, "eternal", 1)
+	gs.fx.status.blocked({"p": 1, "zone": "unit", "slot": 3}, "destroy", "eternal", 0)
+	gs.fx.status.apply({"p": 1, "zone": "unit", "slot": 4}, "eternal", 1)
 	assert_array(_looks()).is_empty()
 	gs.fx.finish_all()
 

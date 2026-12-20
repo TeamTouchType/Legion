@@ -63,7 +63,7 @@ func _opts(m: MatchEngine) -> Array:
 ## Puts a unit on the Field as a summon after `fields` are written on its instance, and resolves
 ## its On Summon triggers (TB.special with a pre-set instance, e.g. Roma's Runes used).
 func _special_with(m: MatchEngine, p: int, id: int, slot: int, fields: Dictionary) -> int:
-	var uid := m._create_instance(id, p)
+	var uid := TB.instance(m, id, p)
 	m.cards[uid]["zone"] = "limbo"
 	for k in fields:
 		m.cards[uid][k] = fields[k]
@@ -499,7 +499,7 @@ func test_c189_bot_values_no_attack_for_a_unit_owlbear_locks() -> void:
 	var m := CF.p1_battle()
 	TB.unit(m, 0, OWLBEAR, 0, "def", null, 2)                             # an easy kill otherwise
 	var mage := TB.unit(m, 1, MAGE_WATER, 0)
-	var off := BotStance.offense(m, mage)
+	var off := BotStance.offense(m, mage, BotWeights.new())
 	assert_float(float(off["value"])).is_equal(0.0)
 	assert_str(String(off["why"])).contains("prevents")
 

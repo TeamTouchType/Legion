@@ -20,6 +20,11 @@ into legion/assets/icons/gilt/ in the format of the other Gilt icons (64 px, whi
 """
 from __future__ import annotations
 
+import sys
+if sys.argv[1:] in (["-h"], ["--help"]):   # help first: nothing runs and no library below is needed
+    print(__doc__)
+    sys.exit(0)
+
 import base64
 import glob
 import io

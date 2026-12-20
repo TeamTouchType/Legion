@@ -65,7 +65,6 @@ func _form(row: HBoxContainer, caption: String, col: Color) -> CardWidget:
 	v.add_child(cap)
 	var w := CardWidget.new()
 	w.auto_hover = false
-	w.show_tooltip = false
 	w.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(w)
 	GameUi.resize_card(w, CARD)
@@ -153,8 +152,8 @@ func _place() -> void:
 	size = sz
 	var parent := get_parent() as Control
 	var bounds := parent.get_global_rect() if parent != null else get_viewport_rect()
-	var tr := trigger.get_global_rect()
-	global_position = place(anchor.get_global_rect(), tr.get_center().y, sz, bounds)
+	var trig_rect := trigger.get_global_rect()
+	global_position = place(anchor.get_global_rect(), trig_rect.get_center().y, sz, bounds)
 
 
 func _set_open(on: bool, instant: bool = false) -> void:

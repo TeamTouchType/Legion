@@ -4,9 +4,15 @@ extends GdUnitTestSuite
 ## 2026-10-18 draft: no setup step, categories drafted in any order (an offer is kept when you
 ## switch away), the basic unit changeable at any time. Design: design/playtest-feedback-06.md.
 
+const BotBudget := preload("res://tests/helpers/bot_budget.gd")
+
 const FIRE_DRAGON := 111
 const WATER_BEAST := 4
 const HEAVENLY_WARRIOR := 107
+
+
+func after_test() -> void:
+	BotBudget.restore()
 
 
 func _rewards_series() -> Series:
@@ -88,14 +94,13 @@ func test_f06_04_no_basic_units_is_explained() -> void:
 
 func test_f06_06_composition_has_no_basic_category() -> void:
 	assert_bool("basic" in Series.DRAFT_CATEGORIES).is_false()
-	assert_bool(Series.DRAFT_LABELS.has("basic")).is_false()
-	assert_bool(Series.default_draft_quota().has("basic")).is_false()
+	assert_bool(SeriesDraft.LABELS.has("basic")).is_false()
 	assert_bool(Series.load_mode_config()["draft"]["quota"].has("basic")).is_false()
 	# A pre-F06-06 override with a basic count is accepted and the count ignored.
 	var s := _draft_series({"basic": 1, "unit": 2})
 	assert_bool(s.cfg["draft"]["quota"].has("basic")).is_false()
 	assert_int(int(s.view_for(0)["draft"]["total"])).is_equal(2)
-	assert_str(Series.validate_draft_quota({"basic": 1, "unit": 2})).is_empty()
+	assert_str(SeriesDraft.validate_quota({"basic": 1, "unit": 2})).is_empty()
 
 
 func test_f06_06_chosen_basic_unit_gives_basic_copies_copies() -> void:
@@ -228,6 +233,7 @@ func test_f06_05_other_seat_offers_are_not_in_the_view() -> void:
 
 
 func test_f06_05_bot_completes_a_draft_series() -> void:
+	BotBudget.small()
 	var s := Series.new()
 	s.setup({"seed": 21, "best_of": 1, "deck_mode": "draft"})
 	var bots := [BotBrain.new(0, 11), BotBrain.new(1, 12)]

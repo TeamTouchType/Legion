@@ -9,7 +9,6 @@ extends RefCounted
 ## height. Positions come from FieldGeo; the board is drawn at `board_scale()` times these (O32).
 const UNIT_SIZE := FieldGeo.UNIT
 const SLOT_GAP := FieldGeo.GAP
-const POWER_W := FieldGeo.SIDE_W
 const TRAP_H := FieldGeo.TRAP_H
 ## Height of the board block at scale 1 (opponent Trap row top to my Trap row bottom).
 const BOARD_H := FieldGeo.BOARD_H
@@ -51,8 +50,6 @@ var slots: Dictionary = {}
 var opp_hand_box: OppHandFan
 ## The count shown beside the fan only when the hand holds more than OPP_HAND_MAX cards (inside the fan).
 var opp_hand_count_label: Label
-## Kept for callers: the fan itself (the count lives in it).
-var opp_hand_chip: Control
 ## Number of opponent hand cards currently shown (-1 until first render).
 var opp_hand_n: int = -1
 ## uid -> true for my cards that can act now (F02-11).
@@ -207,9 +204,9 @@ static func cover_uv(tex: Vector2, art: Vector2) -> Vector4:
 func cosmetics_of(p: int) -> Dictionary:
 	if p == gs.me() and not gs.is_spectator():
 		return Customisation.local_cosmetics()
-	var cos = gs.view.get("cosmetics", null)
-	if cos is Array and p >= 0 and p < (cos as Array).size():
-		var c := Customisation.valid_cosmetics(cos[p])
+	var cosmetics = gs.view.get("cosmetics", null)
+	if cosmetics is Array and p >= 0 and p < (cosmetics as Array).size():
+		var c := Customisation.valid_cosmetics(cosmetics[p])
 		if not c.is_empty():
 			return c
 	return Customisation.local_cosmetics()
@@ -288,7 +285,6 @@ func build() -> void:
 	opp_hand_box = OppHandFan.new()
 	opp_hand_box.name = "OppHand"
 	layer.add_child(opp_hand_box)
-	opp_hand_chip = opp_hand_box
 	opp_hand_count_label = opp_hand_box.count_label
 
 
@@ -306,7 +302,6 @@ func _make_slot(side: int, zone: String, slot: int) -> void:
 		"power": label = "Power %d" % (slot + 1)
 	var bg := CardWidget.new()
 	bg.auto_hover = false
-	bg.show_tooltip = false
 	bg.setup(null, Zones.KIND[zone], label)
 	bg.pressed.connect(gs.selection.on_widget_pressed)
 	bg.double_pressed.connect(gs.selection.on_widget_double)   # b #25: an empty zone's double click is one click
@@ -380,7 +375,7 @@ func _slot_rect(side: int, zone: String, slot: int) -> Rect2:
 ## Display only: slot ids and the cards in them never change.
 static func power_cell(side: int, slot: int) -> Vector2i:
 	var col := slot % 2
-	var row := slot / 2
+	var row := int(slot / 2.0)
 	if side == 0:
 		return Vector2i(1 - col, 1 - row)
 	return Vector2i(col, row)
@@ -657,10 +652,10 @@ func _sync_prompts(want: String) -> void:
 	var have := String(gs.pv(gs.me()).get("trap_prompts", ""))
 	if have == want:
 		return
-	var key := "%d|%s|%d|%s" % [gs.me(), String(gs.view.get("save_id", "")), int(gs.view.get("game_no", 0)), want]
-	if key == _prompts_sent:
+	var cache_key := "%d|%s|%d|%s" % [gs.me(), String(gs.view.get("save_id", "")), int(gs.view.get("game_no", 0)), want]
+	if cache_key == _prompts_sent:
 		return
-	_prompts_sent = key
+	_prompts_sent = cache_key
 	# A seat setting, not a game action: straight to the seat (no toast, not counted as a move).
 	if gs.client != null:
 		gs.client.send({"t": "trap_prompts", "mode": want})
@@ -691,10 +686,10 @@ func _render_hidden_own_hand(have: bool) -> void:
 		own_backs_label = UIStyle.label("", 13, UIStyle.MUTED, false, true)
 		own_backs_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		layer.add_child(own_backs_label)
-	var key := "%d:%s:%s" % [n, gs.pv(gs.me())["name"] if have else "", str(gs.size)]
-	if key == _own_backs_key:
+	var cache_key := "%d:%s:%s" % [n, gs.pv(gs.me())["name"] if have else "", str(gs.size)]
+	if cache_key == _own_backs_key:
 		return
-	_own_backs_key = key
+	_own_backs_key = cache_key
 	for ch in own_backs_box.get_children():
 		ch.queue_free()
 	own_backs_label.visible = n > 0
@@ -710,7 +705,6 @@ func _render_hidden_own_hand(have: bool) -> void:
 	for i in shown:
 		var b := CardWidget.new().setup({"hidden": true, "zone": "hand"}, "mini")
 		b.back_id = side_backs[1]   # #33: the bottom player's own back
-		b.show_tooltip = false
 		b.auto_hover = false
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var t := 0.0 if shown == 1 else (float(i) - float(shown - 1) / 2.0) / (float(shown - 1) / 2.0)
@@ -740,7 +734,7 @@ func _update_piles(side: int, pidx: int, pv: Dictionary) -> void:
 		var ps: PileStack = piles[side][zt[0]]
 		ps.visible = not gs.mv.is_empty()
 		ps.set_pile(int(pv["counts"][zt[0]]), mine, mine and zt[0] == "extra" and extra_ready)
-		ps.set_selected(mine and gs.details.pile_zone == zt[0])
+		ps.set_selected(mine and gs.piles.zone == zt[0])
 
 
 ## F02-11: cards of yours that can act right now (play/summon/set from Hand, manual
@@ -758,13 +752,14 @@ func _compute_ready() -> Dictionary:
 
 
 func _set_slot(side: int, zone: String, slot: int, pidx: int, have: bool, targeting: bool) -> void:
-	var sel := gs.selection
 	var it: Dictionary = slots[key(side, zone, slot)]
 	var w: CardWidget = it["widget"]
 	var cv = null
 	if have:
 		cv = gs.pv(pidx)[Zones.KEY[zone]][slot]
-	var hsh := hash(cv) if cv != null else 0
+	# The same view drawn again (a selection, a hover) keeps its cards: only a new one is compared by content.
+	var hsh: int = it["hash"] if cv != null and is_same(cv, it.get("cv")) else (hash(cv) if cv != null else 0)
+	it["cv"] = cv
 	var bg: CardWidget = it["bg"]
 	w.back_id = side_backs[side]   # #33: a face-down card shows its owner's back (repaints only on a change)
 	if it["hash"] != hsh or it["pidx"] != pidx:
@@ -779,6 +774,15 @@ func _set_slot(side: int, zone: String, slot: int, pidx: int, have: bool, target
 		it["rot"] = rot
 		place_card(it)
 	bg.show_label = have and bool(gs.mv.get("first_turn", false))
+	_mark_slot(it, cv, zone, slot, pidx, targeting)
+
+
+## The marks of one slot showing card view `cv` (null: empty): the target, selection, dim and "can act" states, the zone
+## ring, the order badge. Nothing of the card itself.
+func _mark_slot(it: Dictionary, cv: Variant, zone: String, slot: int, pidx: int, targeting: bool) -> void:
+	var sel := gs.selection
+	var w: CardWidget = it["widget"]
+	var bg: CardWidget = it["bg"]
 	var opt := sel.option_for_ref(pidx, zone, slot)
 	var vis: bool = cv != null and not cv.get("hidden", false)
 	var uid: int = cv.get("uid", -2) if vis else -2
@@ -829,7 +833,19 @@ func set_preview(refs: Array, src: int = -1) -> void:
 		return
 	preview_refs = refs.duplicate()
 	preview_src = src if not refs.is_empty() else -1
-	render()
+	_render_marks()
+
+
+## Puts every slot's marks on again without touching the cards, the plates, the piles or the Hand.
+func _render_marks() -> void:
+	if gs.mv.is_empty():
+		return
+	var targeting := gs.selection.board_targeting()
+	for side in 2:
+		var pidx := gs.me() if side == 1 else 1 - gs.me()
+		for zone in ZONE_SLOTS:
+			for slot in ZONE_SLOTS[zone]:
+				_mark_slot(slots[key(side, zone, slot)], gs.pv(pidx)[Zones.KEY[zone]][slot], zone, slot, pidx, targeting)
 
 
 func _in_preview(pidx: int, zone: String, slot: int) -> bool:
